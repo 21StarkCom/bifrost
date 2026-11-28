@@ -42,7 +42,7 @@ Import a playbook to show it in the landscape of the product. To see, play with 
 its board ([boards.md](boards.md)).
 
 1. In the product repo, run `floorplan import playbook <file> [dir] --in <element>`, such as
-   `floorplan import playbook playbooks/a11y-audit.md docs/architecture --in odin`. `--in` puts the flow inside an
+   `floorplan import playbook agents/a11y/a11y-audit.md docs/architecture --in odin`. `--in` puts the flow inside an
    element that exists, such as the product's system. With no `--in`, the flow is at the top level.
 2. It writes `model/flows/<name>.c4` and `kit/flow.c4`:
    - the flow, with the playbook's `description`, and its `tools`, `roots`, `max_turns`, `wall_clock_s` and
