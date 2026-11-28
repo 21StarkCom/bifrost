@@ -478,6 +478,14 @@ export type SuperMemory = {
 /** A pane's tabs; the Gru pane and the Super-Gru pane have `github`. */
 export type PaneTab = 'overview' | 'log' | 'stats' | 'github' | 'settings'
 
+/**
+ * Whether this session's terminal shows the panes' pictures, as the probe
+ * found: `unknown` before its first answer, `shown`, `tmux` while tmux holds
+ * them back (and inside tmux before the first answer), or `none` where the
+ * terminal draws each picture's words.
+ */
+export type PictureShows = 'unknown' | 'shown' | 'tmux' | 'none'
+
 /** A run's, a job's or a commit's mark: `✓` passed, `✕` failed, `●` running, `○` queued, `–` cancelled, skipped or neutral. */
 export type Mark = '✓' | '✕' | '●' | '○' | '–'
 
@@ -564,6 +572,8 @@ declare module 'claude-code' {
       doneLast: boolean
       /** The pane's own choice: its graphs as pictures, in a terminal. `$.store` keeps it across sessions; Gru never reads it. */
       pictures: boolean
+      /** Whether this terminal shows the pictures, as the probe found; never stored, since a session's terminal is its own. */
+      shows: PictureShows
       /** The ticket pane's model, in a worker's own tab. */
       ticket: Shaped<TicketBoard | null>
       ticketTab: PaneTab

@@ -550,13 +550,39 @@ Under `This pane`, one more row, which only the panes read: `Pictures`, in
 
 In a terminal, the Gru pane, the ticket pane and the Super-Gru pane draw
 their graphs as pictures, with the terminal's `Image` element. kitty, Ghostty (cmux uses it)
-and iTerm2 3.5 or later show them; another terminal draws each picture's
-words (its `alt`) in its place, which say what the text graph says. The
-desktop app's Code tab and the band row draw text.
+and iTerm2 3.5 or later show them, also inside tmux 3.3 or later with
+`allow-passthrough` and `focus-events` on. The desktop app's Code tab and the
+band row draw text.
+
+A terminal that shows no pictures gets each pane's text graphs, not empty
+boxes with the pictures' words in them. The engine gives a mod no fact that
+says if the terminal shows pictures, so each pane asks:
+
+- While the Pictures choice is On, each pane's tab bar ends in the probe: one
+  clear cell, an `Image` with the key `probe` and a space for its words. It
+  shows as a blank cell both ways.
+- At each poll, the mod sends the probe its own picture again (`$.ui.blit`)
+  in a placed pane, until the engine answers. A picture taken (`{}`) means
+  the pictures show. A refusal with the code `fix: 'tmux-passthrough'` means
+  tmux holds them back; one whose words say the `Image` draws its `alt` means
+  the terminal shows none. Any other refusal (a pane not drawn yet) says
+  nothing, and the mod asks again at the next poll.
+- After its first answer, the mod asks no more: the engine reads the terminal
+  and tmux once, when the session starts. The answer lives in the session's
+  state (`shows`), never in a store: another session can run in another
+  terminal.
+- Inside tmux (`TMUX` is set), a pane starts as text, before the first answer,
+  and turns to pictures when the answer says they show. Outside tmux, a pane
+  starts with pictures, and turns to text when the answer says they do not.
+- While tmux holds the pictures back, the `Pictures` row in Settings says so,
+  and names the engine's own steps: `tmux set -g allow-passthrough on`, `tmux
+  set -g focus-events on`, a detach and attach of tmux, and a new Claude Code
+  session. The fleet's tmux config (stark-kit's `files/tmux.conf`) sets both.
 
 The choice is `Pictures`, a row under `This pane` on the Settings tab of
 each pane, On by default; `p` flips it there. Off, each pane draws the text
-that the sections above describe. The plugin's own store (`$.store`, key
+that the sections above describe, with no probe. The probe never changes the
+choice. The plugin's own store (`$.store`, key
 `pictures`) keeps it across sessions, one choice for the three panes: it is never
 in a settings file, and no worker reads it. It loads in the background at
 session start, and presses apply one at a time behind it. A store that cannot
@@ -1080,8 +1106,12 @@ write: its counts are in memory after that.
   several rows (the tickets done over the run, an hour's chart) stands in the
   middle of its box, so in a terminal whose cells are taller than 16 by 34
   its axis's words stand a little outside its top and bottom lines.
-- A way to tell if the terminal shows pictures: the engine gives the mod no
-  such fact, so a terminal that shows none draws each picture's words.
+- Text forms of the graphs that only pictures draw (the run clock, the token
+  board, the tickets done over the run, the share bars, the Log and GitHub
+  time lines, and the Super-Gru pane's run so far and epics board): a
+  terminal with no pictures shows the text graphs and leaves these out.
+- A probe that asks again after its first answer: the engine reads tmux once,
+  at session start, so a later `tmux set` needs a new session.
 - A press or a hover on a picture: the engine's `Image` takes neither.
 
 ## Develop

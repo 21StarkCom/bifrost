@@ -1,7 +1,19 @@
 import { atom, read, update } from 'claude-code'
 import type { Elements, EngineInterface, Register } from 'claude-code'
 
-import type { Cell, GitSignal, GruSettings, PaneTab, Row, Seg, SuperMemory, SuperSettings, TicketSettings, Tone } from '../types'
+import type {
+  Cell,
+  GitSignal,
+  GruSettings,
+  PaneTab,
+  PictureShows,
+  Row,
+  Seg,
+  SuperMemory,
+  SuperSettings,
+  TicketSettings,
+  Tone,
+} from '../types'
 import { beatFile, callEnded, callStarted, newBeat, seedBeat } from './beat'
 import { buildBoard, clockOf, launchIdOf, parse, pickRun, runsOf, settingsName, tabIsLive } from './board'
 import { readGit } from './git'
@@ -9,7 +21,7 @@ import { githubQuery, parseGithub, prRefOf, repoKey } from './github'
 import type { PrRef, RepoAnswer } from './github'
 import { logName, runLogName } from './log'
 import { drawPane, paletteFor } from './pane'
-import { CLOCK_KEY, clockPicture } from './pictures'
+import { CLOCK_KEY, clockPicture, PROBE_KEY, probePicture, showsOf } from './pictures'
 import {
   addCall,
   addPrompt,
@@ -71,6 +83,8 @@ const DONE_LAST = 'doneLast'
 const picturesAtom = atom({ plugin: 'stark-progress', key: 'pictures' } as const, true)
 /** The `$.store` key that keeps the pane's Pictures choice across sessions. */
 const PICTURES = 'pictures'
+/** Whether this terminal shows the pictures, as the probe found. The session's own: a store would carry one terminal's answer to the next. */
+const showsAtom = atom({ plugin: 'stark-progress', key: 'shows' } as const, 'unknown' as PictureShows)
 const ticketAtom = atom({ plugin: 'stark-progress', key: 'ticket' } as const, null, { shape: 'ticket-8' })
 const ticketTabAtom = atom({ plugin: 'stark-progress', key: 'ticketTab' } as const, 'overview' as PaneTab)
 const superAtom = atom({ plugin: 'stark-progress', key: 'superBoard' } as const, null, { shape: 'super-4' })
@@ -138,6 +152,8 @@ let statsSeededFor = ''
  * count as working too (a background agent can run after the main turn ends).
  */
 let lastTick = 0
+/** True once the probe had an answer in this load: until then, it asks at each poll. */
+let isProbed = false
 let isTurning = false
 const agentTurns = new Set<string>()
 /** Each epic's title as alfred gave it, and when each epic was last asked: a failed ask is tried again after ASK_AGAIN_MS. */
@@ -270,12 +286,22 @@ function flipPictures($: EngineInterface): Promise<void> {
   return picturesWrites
 }
 
-/** The elements a pane draws with: the terminal's Image too, while the Pictures choice is On. Only the terminal has one. */
+/** Whether the panes draw pictures: the choice is On, and the probe found no terminal that holds them back. */
+const drawsPictures = (on: boolean, shows: PictureShows) => on && (shows === 'shown' || shows === 'unknown')
+
+/**
+ * The elements a pane draws with. Only the terminal has an Image. While the
+ * Pictures choice is On, the tab bar ends in the probe; the graphs are
+ * pictures too, unless the probe found that this terminal holds them back.
+ */
 async function uiOf($: EngineInterface, e: { surface: string }, els: Pick<Elements['terminal'], 'Box' | 'Text' | 'Button'>) {
   const pictures = await read($, picturesAtom)
-  const Image = pictures && e.surface === 'terminal' ? (els as Elements['terminal']).Image : undefined
+  const shows = await read($, showsAtom)
+  const Probe = pictures && e.surface === 'terminal' ? (els as Elements['terminal']).Image : undefined
+  const Image = drawsPictures(pictures, shows) ? Probe : undefined
+  const held = Probe === undefined || Image !== undefined ? undefined : shows === 'none' ? ('none' as const) : ('tmux' as const)
 
-  return { ui: { Box: els.Box, Text: els.Text, Button: els.Button, P: paletteFor(e.surface), Image }, pictures }
+  return { ui: { Box: els.Box, Text: els.Text, Button: els.Button, P: paletteFor(e.surface), Image, Probe, held }, pictures }
 }
 
 /**
@@ -283,9 +309,29 @@ async function uiOf($: EngineInterface, e: { surface: string }, els: Pick<Elemen
  * the tab, a blit swaps the clock's picture in place, with no redraw of the pane.
  */
 async function tickClock($: EngineInterface, pane: string, tab: PaneTab, started: number | null, now: number): Promise<void> {
-  if (started === null || tab !== 'stats' || !(await read($, picturesAtom))) return
+  if (started === null || tab !== 'stats' || !drawsPictures(await read($, picturesAtom), await read($, showsAtom))) return
   if (!(await $.ui.panes()).some(p => p.id === pane && p.isPlaced)) return
   void $.ui.blit({ requestId: pane, key: CLOCK_KEY, source: { png: clockPicture(now - started).png } }).catch(() => undefined)
+}
+
+/**
+ * Asks whether this terminal shows the pictures: a blit to the probe of a
+ * placed pane drawn with one. It asks at each poll until it has an answer,
+ * then no more: the engine reads the terminal and tmux once, when the session
+ * starts. A change of answer redraws the panes, as pictures or as text. The
+ * Pictures choice stays as the person set it.
+ */
+async function probePictures($: EngineInterface, panes: ReadonlySet<string>): Promise<void> {
+  if (isProbed || panes.size === 0 || !(await read($, picturesAtom))) return
+  for (const pane of await $.ui.panes()) {
+    if (!pane.isPlaced || !panes.has(pane.id)) continue
+    const answer = await $.ui.blit({ requestId: pane.id, key: PROBE_KEY, source: { png: probePicture().png } }).catch(() => ({ deny: 'failed' }))
+    const shows = showsOf(answer)
+    if (shows === null) continue
+    isProbed = true
+    if (shows !== (await read($, showsAtom))) await update($, showsAtom, () => shows)
+    return
+  }
 }
 
 export const register: Register = on => {
@@ -304,7 +350,7 @@ export const register: Register = on => {
   let polling: Promise<void> = Promise.resolve()
   // A log only grows, and a poll reads it each second: keep its text until its size or time changes.
   const logReads = new Map<string, { stamp: string; text: string }>()
-  // The panes this load drew with an Image: only those hold a clock a blit can swap. The desktop app's pane has none.
+  // The panes this load drew with the probe: only those hold it, and a clock a blit can swap. The desktop app's pane has none.
   const picturePanes = new Set<string>()
 
   on('session.start', async ($, e, next) => {
@@ -331,6 +377,9 @@ export const register: Register = on => {
       if (typeof stored === 'boolean') await update($, picturesAtom, () => stored)
     })
     surface = (await $.env.get('CMUX_SURFACE_ID').catch(() => undefined)) || null
+    // Inside tmux the panes start as text: tmux holds the pictures back unless its passthrough is on, and the probe
+    // then finds them. A reload keeps the probe's answer.
+    if (await $.env.get('TMUX').catch(() => undefined)) await update($, showsAtom, s => (s === 'unknown' ? 'tmux' : s))
     const home = await $.env.get('HOME')
     if (!home) return next(e)
     const dir = `${home}/.cache/stark-progress`
@@ -629,6 +678,7 @@ export const register: Register = on => {
         await update($, ticketAtom, () => shownTicket)
       }
       if (shownTicket !== null && picturePanes.has(TICKET_PANE)) await tickClock($, TICKET_PANE, await read($, ticketTabAtom), shownTicket.started, now)
+      await probePictures($, picturePanes)
 
       const fresh = buildView(root, session, now, files, git)
       const key = JSON.stringify(fresh)
@@ -658,7 +708,7 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { ui, pictures } = await uiOf($, e, $.ui.resolve(e))
-    if (ui.Image !== undefined) picturePanes.add(PANE)
+    if (ui.Probe !== undefined) picturePanes.add(PANE)
     const { Box, Text, Button } = ui
     const shown = await read($, board)
 
@@ -756,7 +806,7 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'Pane', requestId: TICKET_PANE }, async ($, e) => {
     const { ui, pictures } = await uiOf($, e, $.ui.resolve(e))
-    if (ui.Image !== undefined) picturePanes.add(TICKET_PANE)
+    if (ui.Probe !== undefined) picturePanes.add(TICKET_PANE)
     const shown = await read($, ticketAtom)
 
     return drawTicketPane(ui, Math.max(e.props.bodyColumns, 40), {
@@ -803,7 +853,7 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'Pane', requestId: SUPER_PANE }, async ($, e) => {
     const { ui, pictures } = await uiOf($, e, $.ui.resolve(e))
-    if (ui.Image !== undefined) picturePanes.add(SUPER_PANE)
+    if (ui.Probe !== undefined) picturePanes.add(SUPER_PANE)
     const shown = await read($, superAtom)
 
     return drawSuperPane(ui, Math.max(e.props.bodyColumns, 40), {

@@ -338,6 +338,28 @@ export const clockWords = (ms: number) => {
 export const CLOCK_KEY = 'clock'
 
 /**
+ * The Image key of the probe: one clear cell at the end of each pane's tab
+ * bar. A blit to it says whether this terminal shows the pictures, which no
+ * engine flag says (tmux holds them back unless its `allow-passthrough` is on).
+ */
+export const PROBE_KEY = 'probe'
+
+/** The probe's picture: one clear cell, with a space for its words, so it shows as a blank cell both ways. */
+export const probePicture = (): Picture => ({ png: shot('probe', () => new Canvas(1, 1)), columns: 1, rows: 1, alt: ' ' })
+
+/**
+ * What a blit to the probe says of this terminal: `{}` is a picture taken,
+ * so they show; tmux's `fix` code, or words that the Image draws its `alt`,
+ * say they do not. Any other refusal (the pane is not drawn yet) says nothing.
+ */
+export function showsOf(answer: { deny?: string; fix?: string }): 'shown' | 'tmux' | 'none' | null {
+  if (answer.deny === undefined) return 'shown'
+  if (answer.fix === 'tmux-passthrough') return 'tmux'
+
+  return /\balt\b/.test(answer.deny) ? 'none' : null
+}
+
+/**
  * The last picture of each kind that changes often (the clock each second, the
  * token board with each count): one of each, so they stay out of the cache
  * the other pictures share.
