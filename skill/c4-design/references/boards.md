@@ -30,7 +30,7 @@ floorplan, install the new one by item 2 of the skill's "Before you start".
 ## The tools
 
 Pass the absolute project folder as `dir`, as for each `floorplan` MCP tool. `doc` is the path of the document from
-the git top level, with `/` between its parts and no `..`: `playbooks/a11y-audit.md`. Each tool refuses a doc
+the git top level, with `/` between its parts and no `..`: `agents/a11y/a11y-audit.md`. Each tool refuses a doc
 outside the git top level, and a doc that no glob matches.
 
 | Step | MCP tool | CLI |
@@ -178,8 +178,8 @@ The page applies no edit to a file until the operator presses Save. Then the stu
 session:
 
 ```text
-floorplan studio: the operator saved the board of playbooks/a11y-audit.md (repo /Users/…/odin).
-Files written: /Users/…/odin/playbooks/a11y-audit.md.
+floorplan studio: the operator saved the board of agents/a11y/a11y-audit.md (repo /Users/…/odin).
+Files written: /Users/…/odin/agents/a11y/a11y-audit.md.
 Edits: document: <the label of an edit>; flow file: <the label of an edit>.
 Next: read the change with git diff, run the tests of the repo, and open a PR with the change.
 ```
