@@ -373,6 +373,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - **`workflow_shape.test.ts` now proves `SCAN_SCOPES` is complete.** That hand-written list claims in its own comment to be *every* top-level dir holding a scannable file, and nothing checked it — so a new top-level directory (or a `gh` call parked in `docs/`) left the `gh api --slurp` gate reporting clean over a file it never opened. A second walk of the whole tree now diffs against the scoped walk and names anything outside it. Mutation-proved: dropping `config` from the list reddens with the eight files it covers.
 
 ### Fixed
+<!-- idun:pr-merge pr=539 runId=539 sha=e9d56177 -->
+- stark-progress panes draw text graphs, not empty boxes, where tmux holds the pictures back, and Settings names the tmux steps to turn them on.
 <!-- idun:pr-merge pr=536 runId=536 sha=14a27917 -->
 - stark-progress 0.24.1: the Gru pane no longer lists each not-started ticket twice; the `👉 Up next` section is gone from the Overview.
 - The tell-on-stop Stop hook now asks with `additionalContext`, so Claude Code shows its ask as "Stop hook says:" and no longer as "Stop hook reported a problem"; `stark-ops` is now 0.62.1.
