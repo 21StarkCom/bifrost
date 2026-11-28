@@ -18,6 +18,8 @@ import {
   hourScale,
   lanePictures,
   logPicture,
+  probePicture,
+  showsOf,
   stepsPicture,
   trackColumns,
   trackPicture,
@@ -163,6 +165,22 @@ test('a PNG holds the canvas: an inflate of its own reads back every pixel, with
   // A clear canvas stays clear, and a mark's edge is soft: some pixel is neither clear nor whole.
   expect(cv.px[3]).toBe(0)
   expect([...cv.px].some((v, i) => i % 4 === 3 && v > 0 && v < 255)).toBe(true)
+})
+
+test('the probe is one clear cell with a space for its words, and its answer says if the terminal shows pictures', () => {
+  const probe = probePicture()
+  expect(probe).toMatchObject({ columns: 1, rows: 1, alt: ' ' })
+  expect(probe.png).toMatch(/^iVBORw0KGgo/)
+  expect(showsOf({})).toBe('shown')
+  // tmux's code wins over the words, which are not stable.
+  expect(showsOf({ deny: 'held back', fix: 'tmux-passthrough' })).toBe('tmux')
+  expect(showsOf({ deny: 'the Image draws its alt here: the terminal draws neither kitty placeholder images (no answer) nor iTerm2 inline images (no answer)' })).toBe('none')
+  // A pane not drawn yet, or another refusal, says nothing of the terminal.
+  expect(showsOf({ deny: 'no Image of its own is mounted under key "probe" in gru-board' })).toBeNull()
+  expect(showsOf({ deny: 'the Image is not drawn under a terminal root' })).toBeNull()
+  expect(showsOf({ deny: 'the terminal has not yet said whether it reads files on this machine; asked now, blit again' })).toBeNull()
+  expect(showsOf({ deny: 'no-surface: no surface is attached' })).toBeNull()
+  expect(showsOf({ deny: 'an alternative size' })).toBeNull()
 })
 
 test('base64 is the standard one, padded', () => {

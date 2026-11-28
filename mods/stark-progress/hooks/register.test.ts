@@ -2658,6 +2658,119 @@ test('a store that kept Pictures Off starts a session with text', async ($, on) 
   await pane.unmount()
 })
 
+/** The engine's answer (2.1.332) to a blit while tmux's allow-passthrough is off: its words, and the code to key on. */
+const TMUX_HELD = {
+  deny: 'the Image draws its alt here: images inside tmux need tmux 3.3 or later with allow-passthrough and focus-events on',
+  fix: 'tmux-passthrough' as const,
+}
+
+test('inside tmux that holds the pictures back, the panes draw text graphs, and Settings names the fix', async ($, on) => {
+  const seen = stage(on, pictureRun(), { session: 'gru', root: '/r/.claude/worktrees/STARK-10', env: { TMUX: '/tmp/tmux-1/default,7,0' } })
+  seen.isPlaced = true
+  const store: Record<string, unknown> = {}
+  on('store.get', (_$, e) => ({ value: store[e.key] }))
+  on('store.set', (_$, e) => {
+    store[e.key] = e.value
+    return { value: undefined }
+  })
+  const blits: string[] = []
+  on('ui.blit', (_$, e) => {
+    blits.push(`${e.requestId} ${e.key}`)
+    return { value: TMUX_HELD }
+  })
+  const clock = mock.clock(on, { now: T0 })
+  await $.session.start({ cwd: '/r/.claude/worktrees/STARK-10', surface: 'terminal', isInteractive: true })
+  await clock.advance(1000)
+
+  // Inside tmux the pane starts as text, before any answer: no empty box with a picture's words in it.
+  const pane = await $.ui.mount(PANE)
+  const keys = async () => (await pane.findAll({ type: 'Image' })).map(i => i.props.key)
+  expect(await keys()).toEqual(['probe'])
+  expect((await pane.find({ type: 'Image', key: 'probe' }))?.props).toMatchObject({ columns: 1, rows: 1, alt: ' ' })
+  expect(await pane.find({ type: 'Text', text: /^not started  1 █/ })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: '📈 Tickets done over the run' })).toBeUndefined()
+
+  // The probe asks at each poll until it has an answer; tmux's answer keeps the text, and the clock gets no blit.
+  await clock.advance(1000)
+  expect(blits).toEqual(['gru-board probe'])
+  await pane.press({ key: 'tab-stats' })
+  expect(await keys()).toEqual(['probe'])
+  await clock.advance(1000)
+  expect(blits).toEqual(['gru-board probe'])
+
+  // The Settings row keeps the choice On and names the engine's steps; nothing is stored.
+  await pane.press({ key: 'tab-settings' })
+  expect(
+    await pane.find({
+      type: 'Text',
+      text: /^tmux holds back the pictures, so the pane draws its graphs as text\. To show them, run tmux set -g allow-passthrough on and tmux set -g focus-events on\. Then detach and attach tmux, and start Claude Code again\.$/,
+    }),
+  ).toBeDefined()
+  expect(store.pictures).toBeUndefined()
+
+  // The engine reads tmux once, at session start, so one answer holds: the probe asks no more.
+  await clock.advance(60_000)
+  expect(blits).toEqual(['gru-board probe'])
+  await pane.unmount()
+})
+
+test('inside tmux that lets the pictures through, the panes start as text and draw pictures after the first answer', async ($, on) => {
+  const seen = stage(on, pictureRun(), { session: 'gru', root: '/r/.claude/worktrees/STARK-10', env: { TMUX: '/tmp/tmux-1/default,7,0' } })
+  seen.isPlaced = true
+  on('ui.blit', () => ({ value: {} }))
+  const clock = mock.clock(on, { now: T0 })
+  await $.session.start({ cwd: '/r/.claude/worktrees/STARK-10', surface: 'terminal', isInteractive: true })
+  await clock.advance(1000)
+  const pane = await $.ui.mount(PANE)
+  const keys = async () => (await pane.findAll({ type: 'Image' })).map(i => i.props.key)
+  expect(await keys()).toEqual(['probe'])
+  await clock.advance(1000)
+  expect(await keys()).toContain('steps')
+  expect(await keys()).toContain('burn')
+  expect(await pane.find({ type: 'Text', text: /^not started  1 █/ })).toBeUndefined()
+  await pane.press({ key: 'tab-settings' })
+  expect(await pane.find({ type: 'Text', text: /^In a terminal, the pane draws its graphs as pictures/ })).toBeDefined()
+  await pane.unmount()
+})
+
+test("a terminal that draws each picture's words gets the text graphs after the first answer, in each pane", async ($, on) => {
+  const seen = stage(on, pictureRun(), { session: 'gru', root: '/r/.claude/worktrees/STARK-10' })
+  seen.isPlaced = true
+  on('ui.blit', () => ({ value: { deny: 'the Image draws its alt here: the terminal draws neither kitty placeholder images (no answer) nor iTerm2 inline images (no answer)' } }))
+  const clock = mock.clock(on, { now: T0 })
+  await $.session.start({ cwd: '/r/.claude/worktrees/STARK-10', surface: 'terminal', isInteractive: true })
+  await clock.advance(1000)
+
+  // Outside tmux the pane starts with pictures; the first answer turns them to text.
+  const pane = await $.ui.mount(PANE)
+  expect(await pane.find({ type: 'Image', key: 'steps' })).toBeDefined()
+  await clock.advance(1000)
+  expect((await pane.findAll({ type: 'Image' })).map(i => i.props.key)).toEqual(['probe'])
+  expect(await pane.find({ type: 'Text', text: /^not started  1 █/ })).toBeDefined()
+  await pane.press({ key: 'tab-settings' })
+  expect(await pane.find({ type: 'Text', text: /^This terminal shows no pictures, so the pane draws its graphs as text\./ })).toBeDefined()
+  await pane.unmount()
+})
+
+test('a refusal that says nothing of the terminal (the pane is not drawn yet) leaves the pictures, and the probe asks again at the next poll', async ($, on) => {
+  const seen = stage(on, pictureRun(), { session: 'gru', root: '/r/.claude/worktrees/STARK-10' })
+  seen.isPlaced = true
+  const blits: string[] = []
+  on('ui.blit', (_$, e) => {
+    blits.push(e.key)
+    return { value: { deny: 'the terminal has not yet said whether it reads files on this machine; asked now, blit again' } }
+  })
+  const clock = mock.clock(on, { now: T0 })
+  await $.session.start({ cwd: '/r/.claude/worktrees/STARK-10', surface: 'terminal', isInteractive: true })
+  await clock.advance(1000)
+  const pane = await $.ui.mount(PANE)
+  await clock.advance(1000)
+  await clock.advance(1000)
+  expect(blits).toEqual(['probe', 'probe'])
+  expect(await pane.find({ type: 'Image', key: 'steps' })).toBeDefined()
+  await pane.unmount()
+})
+
 test("an hour's axis names its half only when that is a whole count, and its words stand under its ends and middle", async ($, on) => {
   const disk = pictureRun()
   // 12 calls in a minute: the scale is 15, whose half is 7.5.

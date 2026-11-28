@@ -32,6 +32,8 @@ import {
   prPicture,
   CLOCK_KEY,
   clockPicture,
+  PROBE_KEY,
+  probePicture,
   SHARE_INK,
   SHARE_PARTS,
   sharePicture,
@@ -69,10 +71,18 @@ export type Palette = Record<
 /**
  * The elements a pane draws with, and the palette of the surface it draws on.
  * `Image` is the terminal's picture element while the pane's Pictures choice
- * is On: with it, the Gru pane draws its graphs as pictures (pictures.ts);
- * without it, as text.
+ * is On and the terminal shows pictures: with it, the Gru pane draws its
+ * graphs as pictures (pictures.ts); without it, as text. `Probe` is the same
+ * element while the choice is On, also where the pictures are held back: the
+ * tab bar ends in one clear cell drawn with it, which a blit asks again.
+ * `held` says why a terminal with the choice On draws text.
  */
-export type UI = Pick<Elements['terminal'], 'Box' | 'Text' | 'Button'> & { P: Palette; Image?: Elements['terminal']['Image'] }
+export type UI = Pick<Elements['terminal'], 'Box' | 'Text' | 'Button'> & {
+  P: Palette
+  Image?: Elements['terminal']['Image']
+  Probe?: Elements['terminal']['Image']
+  held?: 'tmux' | 'none'
+}
 
 /** A picture in its box of cells; nothing on a pane that draws text. */
 export function picture(ui: UI, key: string, p: Picture) {
@@ -733,8 +743,9 @@ export function tabBar(
   ids: readonly PaneTab[] = TICKET_TABS,
   labels: Partial<Record<PaneTab, string>> = {},
 ) {
-  const { Box, Button, Text, P } = ui
+  const { Box, Button, Text, P, Probe } = ui
   const tabs = ids.map(id => [id, TABS[id][0], labels[id] ?? TABS[id][1]] as const)
+  const probe = probePicture()
 
   return (
     <Box columnGap={3}>
@@ -749,6 +760,7 @@ export function tabBar(
           )}
         </Button>
       ))}
+      {Probe !== undefined && <Probe key={PROBE_KEY} source={{ png: probe.png }} columns={probe.columns} rows={probe.rows} alt={probe.alt} />}
     </Box>
   )
 }
@@ -1082,17 +1094,16 @@ export function statsTop(ui: UI, w: number, what: 'run' | 'ticket', started: num
   )
 }
 
-/** The Pictures choice of a pane's Settings: On, the pane draws its graphs as pictures in a terminal; `p` flips it. */
+/** What the Pictures row says while the choice is On: the pictures, or why this terminal draws text and, in tmux, how to show them. */
+const PICTURES_ON: Record<'shown' | 'tmux' | 'none', string> = {
+  shown: 'In a terminal, the pane draws its graphs as pictures: kitty, Ghostty and iTerm2 show them, also inside tmux with passthrough on. Where a terminal shows no pictures, the pane draws text.',
+  tmux: 'tmux holds back the pictures, so the pane draws its graphs as text. To show them, run tmux set -g allow-passthrough on and tmux set -g focus-events on. Then detach and attach tmux, and start Claude Code again.',
+  none: 'This terminal shows no pictures, so the pane draws its graphs as text. kitty, Ghostty and iTerm2 show them.',
+}
+
+/** The Pictures choice of a pane's Settings: On, the pane draws its graphs as pictures in a terminal that shows them; `p` flips it. */
 export const picturesRow = (ui: UI, w: number, on: boolean, flip: () => unknown) =>
-  settingRow(
-    ui,
-    w,
-    'Pictures',
-    toggle(ui, 'pictures', on, flip, 'p'),
-    on
-      ? 'In a terminal, the pane draws its graphs as pictures: kitty, Ghostty and iTerm2 show them. Another terminal shows their words.'
-      : 'The pane draws its graphs as text.',
-  )
+  settingRow(ui, w, 'Pictures', toggle(ui, 'pictures', on, flip, 'p'), on ? PICTURES_ON[ui.held ?? 'shown'] : 'The pane draws its graphs as text.')
 
 function settings(ui: UI, w: number, board: Board, view: PaneView) {
   const { Box, Text, P } = ui
