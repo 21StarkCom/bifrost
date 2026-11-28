@@ -2301,6 +2301,7 @@ test("Super-Gru's tab opens its board: one row per epic, a blocked ticket worth 
     'STARK-22.json': ticket('STARK-22', 'blocked'),
     'STARK-22.log.jsonl': `${JSON.stringify({ at: new Date(T0).toISOString(), text: 'Stopped: waits on a change in idun.' })}\n`,
   }
+  textOnly(on)
   const seen = stage(on, disk, { session: 'sg', root: '/r' })
   const clock = mock.clock(on, { now: T0 })
   await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
@@ -2402,6 +2403,7 @@ test("a narrow pane's By epic table drops calls, then output, and leaves out an 
   run.grus['STARK-5'] = { launch: 'STARK-5', session: 'eeeeeeee-5', state: 'ended' }
   disk['super-SUPER-1.json'] = JSON.stringify(run)
   disk['run-STARK-4.stats.json'] = JSON.stringify({ session: 'dddddddd-4', since: new Date(T0).toISOString(), busyMs: 300_000, openMs: 300_000, tools: { Bash: { calls: 4, fails: 0 } } })
+  textOnly(on)
   stage(on, disk, { session: 'sg', root: '/r' })
   const clock = mock.clock(on, { now: T0 })
   await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
@@ -2482,6 +2484,7 @@ test("an ended Gru's epic keeps its count, and the pane keeps the last board onc
   const step = (min: number, text: string) => `${JSON.stringify({ at: new Date(T0 - min * MIN).toISOString(), text })}\n`
   disk['super-SUPER-1.log.jsonl'] = step(30, 'Started the Gru for the export work.')
   disk['run-STARK-1.log.jsonl'] = step(20, 'Checked the export command is really done.')
+  textOnly(on)
   stage(on, disk, { session: 'sg', root: '/r' })
   const clock = mock.clock(on, { now: T0 })
   await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
@@ -2766,4 +2769,163 @@ test('with Pictures on, the ticket pane draws its line, its hour, its clock and 
   await pane.press({ key: 'tab-overview' })
   expect(await pane.findAll({ type: 'Image' })).toEqual([])
   expect(await pane.find({ type: 'Text', text: /^Last hour  / })).toBeDefined()
+})
+
+test('with Pictures on, the Super-Gru pane draws its map, the run so far, its clock and its boards as pictures', async ($, on) => {
+  const iso = (minutesAgo: number) => new Date(T0 - minutesAgo * MIN).toISOString()
+  const step = (minutesAgo: number, text: string) => `${JSON.stringify({ at: iso(minutesAgo), text })}\n`
+  const disk: Record<string, string> = {
+    'super-SUPER-1.json': JSON.stringify({
+      session: 'sg',
+      epics: ['STARK-1', 'STARK-2', 'STARK-3'],
+      grus: {
+        'STARK-1': { launch: 'STARK-1', session: 'aaaaaaaa-1', state: 'reported' },
+        'STARK-2': { launch: 'STARK-2', session: 'bbbbbbbb-2', state: 'live' },
+        'STARK-3': { launch: null, session: null, state: 'queued' },
+      },
+    }),
+    'super-SUPER-1.log.jsonl': step(90, 'Started the run.'),
+    'run-STARK-1.json': JSON.stringify({ epic: 'STARK-1', session: 'aaaaaaaa-1', tickets: ['STARK-11'] }),
+    'run-STARK-1.log.jsonl': step(80, 'Read the list.'),
+    'run-STARK-1.stats.json': JSON.stringify({
+      session: 'aaaaaaaa-1',
+      since: iso(80),
+      tokens: { input: 100, output: 2000, cacheRead: 30_000, cacheWrite: 400 },
+      busyMs: 600_000,
+    }),
+    'run-STARK-2.json': JSON.stringify({ epic: 'STARK-2', session: 'bbbbbbbb-2', tickets: ['STARK-21', 'STARK-22', 'STARK-23'] }),
+    'run-STARK-2.log.jsonl': step(40, 'Read the list.'),
+    'STARK-11.json': ticket('STARK-11', 'closed', { updated: iso(50) }),
+    'STARK-21.json': ticket('STARK-21', 'closed', { updated: iso(20) }),
+    'STARK-21.stats.json': JSON.stringify({ session: 'w', since: iso(35), tokens: { input: 50, output: 3000, cacheRead: 0, cacheWrite: 0 }, busyMs: 300_000 }),
+    // STARK-23 has no file yet.
+    'STARK-22.json': ticket('STARK-22', 'review'),
+  }
+  const seen = stage(on, disk, { session: 'sg', root: '/r' })
+  seen.isPlaced = true
+  const store: Record<string, unknown> = {}
+  on('store.get', (_$, e) => ({ value: store[e.key] }))
+  on('store.set', (_$, e) => {
+    store[e.key] = e.value
+    return { value: undefined }
+  })
+  const blits: string[] = []
+  on('ui.blit', (_$, e) => {
+    blits.push(`${e.requestId} ${e.key}`)
+    return { value: {} }
+  })
+  const clock = mock.clock(on, { now: T0 })
+  await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
+  await clock.advance(1000)
+  await clock.advance(1000)
+
+  const pane = await $.ui.mount(SUPER_PANE)
+  // The counts name each state by its color, over one bar of the epics.
+  expect(await pane.find({ type: 'Text', text: '1 of 3 epics done' })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: '1 in work' })).toBeDefined()
+  expect((await pane.find({ type: 'Image', key: 'epics' }))?.props).toMatchObject({ rows: 1, columns: 58, alt: ' ' })
+  // The trunk: three lines in 4 cells, a picture for each of the 16 rows beside it. The rows are the name, the
+  // counts and the bar; then In work (3 for its line, 2 for its epic), Waiting (3, 1) and Done (3, 1).
+  const images = await pane.findAll({ type: 'Image' })
+  for (let row = 0; row < 16; row++) {
+    expect((await pane.find({ type: 'Image', key: `fan-${row}` }))?.props).toMatchObject({ columns: 4, rows: 1, alt: ' ' })
+  }
+  expect(await pane.find({ type: 'Image', key: 'fan-16' })).toBeUndefined()
+  // The epic in work has its own line under its name: a stop for each ticket, the closed one first. The others have none.
+  expect((await pane.find({ type: 'Image', key: 'ln-STARK-2' }))?.props).toMatchObject({ rows: 1, columns: 28, alt: '●◉○' })
+  expect(await pane.find({ type: 'Image', key: 'ln-STARK-1' })).toBeUndefined()
+  expect(await pane.find({ type: 'Image', key: 'ln-STARK-3' })).toBeUndefined()
+  expect(await pane.find({ type: 'Text', text: /^[█▏▎▍▌▋▊▉]+─/ })).toBeUndefined()
+  expect(await pane.find({ type: 'Text', text: '  1 of 3 done' })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: 'Each stop is a ticket:' })).toBeDefined()
+  // The run so far: a lane for each started epic, the first to start at the top, each beside its id.
+  expect(await pane.find({ type: 'Text', text: '📅 The run so far' })).toBeDefined()
+  expect((await pane.find({ type: 'Image', key: 'lane-STARK-1' }))?.props).toMatchObject({ rows: 1, columns: 50, alt: '1 ticket closed.' })
+  expect((await pane.find({ type: 'Image', key: 'lane-STARK-2' }))?.props).toMatchObject({ rows: 1, columns: 50 })
+  expect(await pane.find({ type: 'Image', key: 'lane-STARK-3' })).toBeUndefined()
+  for (const image of images) expect(String((image.props.source as { png: string }).png)).toMatch(/^iVBORw0KGgo/)
+
+  // The Log tab: the steps over the run, Super-Gru's and the Grus'.
+  await pane.press({ key: 'tab-log' })
+  expect((await pane.find({ type: 'Image', key: 'log' }))?.props).toMatchObject({ rows: 1 })
+  expect(await pane.find({ type: 'Text', text: "Super-Gru's steps" })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: "the Grus' steps" })).toBeDefined()
+
+  // Mega stats: the run's clock, its token board, the epics as a departures board, and each epic's share.
+  expect(blits).toEqual([])
+  await pane.press({ key: 'tab-stats' })
+  expect(await pane.find({ type: 'Text', text: '⏱ Run time' })).toBeDefined()
+  expect(String((await pane.find({ type: 'Image', key: 'clock' }))?.props.alt)).toMatch(/^01:30:0\d$/)
+  expect((await pane.find({ type: 'Image', key: 'board' }))?.props).toMatchObject({
+    alt: 'IN 150 · OUT 5,000 · CACHE READ 30,000 · CACHE WRITE 400',
+  })
+  expect((await pane.find({ type: 'Image', key: 'epics-board' }))?.props).toMatchObject({
+    alt: 'STARK-1 1/1 DONE · STARK-2 1/3 IN WORK · STARK-3 WAITING',
+  })
+  expect(await pane.find({ type: 'Text', text: 'Output tokens, by epic' })).toBeDefined()
+  expect((await pane.find({ type: 'Image', key: 'shOutput tokens' }))?.props).toMatchObject({ rows: 1, alt: 'STARK-2 60% · STARK-1 40%' })
+  expect((await pane.find({ type: 'Image', key: 'shWorking time' }))?.props).toMatchObject({ alt: 'STARK-1 67% · STARK-2 33%' })
+  // The table of counts stays text, under the boards.
+  expect(await pane.find({ type: 'Text', text: 'By epic' })).toBeDefined()
+  // While the placed pane shows the tab, each poll swaps the clock's picture, with no redraw.
+  await clock.advance(1000)
+  expect(blits).toContain('super-board clock')
+
+  // No other surface has an Image: the desktop app keeps the text.
+  const desk = await $.ui.mount({ ...SUPER_PANE, surface: 'desktop' })
+  expect(await desk.findAll({ type: 'Image' })).toEqual([])
+  await desk.unmount()
+
+  // The same choice as the other panes', under This pane; Off draws the text, and no poll sends a picture.
+  await pane.press({ key: 'tab-settings' })
+  expect(await pane.find({ type: 'Text', text: 'This pane' })).toBeDefined()
+  await pane.press({ key: 'set-pictures' })
+  expect(store.pictures).toBe(false)
+  await pane.press({ key: 'tab-overview' })
+  expect(await pane.findAll({ type: 'Image' })).toEqual([])
+  expect(await pane.find({ type: 'Text', text: /^[█▏▎▍▌▋▊▉]+─+ {2}1 of 3 done · Gru live$/ })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: '1 of 3 epics done · 1 in work · 1 waiting' })).toBeDefined()
+  const before = blits.length
+  await pane.press({ key: 'tab-stats' })
+  await clock.advance(1000)
+  expect(blits.length).toBe(before)
+})
+
+test("an ended Super-Gru run keeps its pictures, with its clock at the run's end, and no poll moves it", async ($, on) => {
+  const iso = (minutesAgo: number) => new Date(T0 - minutesAgo * MIN).toISOString()
+  const disk = superDisk()
+  disk['super-SUPER-1.log.jsonl'] = `${JSON.stringify({ at: iso(30), text: 'Started the run.' })}\n`
+  const seen = stage(on, disk, { session: 'sg', root: '/r' })
+  seen.isPlaced = true
+  const blits: string[] = []
+  on('ui.blit', (_$, e) => {
+    blits.push(`${e.requestId} ${e.key}`)
+    return { value: {} }
+  })
+  const clock = mock.clock(on, { now: T0 })
+  await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
+  await clock.advance(1000)
+  await clock.advance(1000)
+  const pane = await $.ui.mount(SUPER_PANE)
+  await pane.press({ key: 'tab-stats' })
+  await clock.advance(1000)
+  expect(blits).toContain('super-board clock')
+
+  // Super-Gru deletes its run file: the board stays, and its clock stands at the run's end.
+  delete disk['super-SUPER-1.json']
+  await clock.advance(1000)
+  const ended = blits.length
+  const stood = String((await pane.find({ type: 'Image', key: 'clock' }))?.props.alt)
+  expect(stood).toMatch(/^00:30:0\d$/)
+  await clock.advance(60_000)
+  expect(blits.length).toBe(ended)
+  // A redraw a minute later still shows the run's end.
+  await pane.press({ key: 'tab-log' })
+  await pane.press({ key: 'tab-stats' })
+  expect(String((await pane.find({ type: 'Image', key: 'clock' }))?.props.alt)).toBe(stood)
+  await pane.press({ key: 'tab-overview' })
+  expect(await pane.find({ type: 'Image', key: 'fan-0' })).toBeDefined()
+  // The Pictures choice stays on the Settings tab of an ended run.
+  await pane.press({ key: 'tab-settings' })
+  expect(await pane.find({ type: 'Text', text: 'Pictures' })).toBeDefined()
 })

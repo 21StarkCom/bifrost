@@ -1,9 +1,9 @@
-import type { LogView, SuperBoard, SuperLook, SuperMemory, SuperRow, SuperSettings, SuperState } from '../types'
-import { launched, MAX_WORKERS, nameOf, parse, titleIn, titlesOf } from './board'
+import type { LogView, SuperBoard, SuperLook, SuperMemory, SuperRow, SuperSettings, SuperState, SuperStop } from '../types'
+import { launched, MAX_WORKERS, nameOf, parse, startOf, titleIn, titlesOf } from './board'
 import { buildSuperGithub } from './github'
 import type { RepoAnswer } from './github'
 import { buildLog, LOG_SHOWN, logName, logOf, runLogName, superLogName } from './log'
-import { runStatsName, statsName, superStats, superStatsName } from './stats'
+import { runStatsName, statsName, statsOf, superStats, superStatsName } from './stats'
 
 // What the Super-Gru pane draws (super-pane.tsx), from the Super-Gru run file
 // (skill/super-gru/references/run-file.md), each epic's Gru run file and
@@ -147,6 +147,21 @@ export function superTickets(name: string, files: Record<string, string>, kept: 
   return s === null ? [] : s.epics.flatMap(epic => epicRun(epic, s.grus[epic], files, kept).tickets ?? [])
 }
 
+/** An epic's stops in the order its line draws them: the closed ones, each step from the last back to the first, the blocked ones, then the ones with no file. */
+const STOPS: readonly SuperStop[] = ['done', 'merged', 'review', 'pr', 'starting', 'blocked', 'todo']
+const STOP_OF: Record<string, SuperStop> = { closed: 'done', merged: 'merged', review: 'review', pr: 'pr', ticket: 'starting', blocked: 'blocked' }
+
+/** A ticket's stop from its file: a stage that is none of the six reads `ticket`, as every pane reads it; no file, `todo`. */
+const stopOf = (file: Record<string, unknown> | null): SuperStop =>
+  file === null ? 'todo' : ((typeof file.stage === 'string' ? STOP_OF[file.stage] : undefined) ?? 'starting')
+
+/** A file's ISO time in ms, or null when it is none. */
+const stamp = (v: unknown): number | null => {
+  const at = typeof v === 'string' ? Date.parse(v) : Number.NaN
+
+  return Number.isFinite(at) ? at : null
+}
+
 /**
  * One epic's row: its tickets from its Gru's run file, or kept from it, each
  * ticket's stage from its own file, and how many are blocked. All closed reads `done`; any blocked,
@@ -158,13 +173,24 @@ function rowOf(
   epic: string,
   gru: Record<string, unknown> | undefined,
   files: Record<string, string>,
-  { tickets, isGone }: ReturnType<typeof epicRun>,
+  { tickets, isGone, isQueued, gruStats, log }: ReturnType<typeof epicRun>,
 ): { row: Omit<SuperRow, 'title'>; looks: SuperLook[] } {
   const gruState = gruStateOf(gru)
   const stages = (tickets ?? []).map(id => ({ id, file: parse(files[`${id}.json`]) }))
   const done = stages.filter(t => t.file?.stage === 'closed').length
   const blocked = stages.filter(t => t.file?.stage === 'blocked')
   const total = tickets?.length ?? null
+  const timesOf = (stage: string) =>
+    stages
+      .flatMap(t => (t.file?.stage === stage ? [stamp(t.file.updated)] : []))
+      .flatMap(at => (at === null ? [] : [at]))
+      .sort((a, b) => a - b)
+  const closes = timesOf('closed')
+  // A kept log holds its newest lines alone, so its oldest line can be later than the start its stats name: the older of the two.
+  const starts = isQueued
+    ? []
+    : [startOf(log, undefined), statsOf(gruStats)?.since ?? null, ...stages.map(t => statsOf(files[statsName(t.id)])?.since ?? null)]
+  const begun = starts.flatMap(at => (at === null ? [] : [at]))
   const isEnded = gruState === 'reported' || gruState === 'ended'
   const state: SuperState =
     total !== null && total > 0 && done === total
@@ -190,6 +216,11 @@ function rowOf(
       total,
       blocked: blocked.length,
       gruState,
+      stops: stages.map(t => stopOf(t.file)).sort((a, b) => STOPS.indexOf(a) - STOPS.indexOf(b)),
+      started: begun.length === 0 ? null : Math.min(...begun),
+      ended: state === 'done' ? (closes.at(-1) ?? null) : null,
+      closes,
+      blocks: timesOf('blocked'),
     },
     looks,
   }
@@ -227,9 +258,12 @@ export function buildSuper(
   )
 
   const rows = built.map(b => ({ ...b.row, title: epicName(epicTitles.get(b.row.epic)) }))
+  const begun = [startOf(files[superLogName(launchId)], undefined), statsOf(files[superStatsName(launchId)])?.since ?? null, ...rows.map(r => r.started)]
+    .flatMap(at => (at === null ? [] : [at]))
 
   return {
     launchId,
+    started: begun.length === 0 ? null : Math.min(...begun),
     rows,
     looks: built.flatMap(b => b.looks),
     settings: superSettingsOf(s.run, files[superSettingsName(launchId)]),

@@ -73,7 +73,7 @@ const picturesAtom = atom({ plugin: 'stark-progress', key: 'pictures' } as const
 const PICTURES = 'pictures'
 const ticketAtom = atom({ plugin: 'stark-progress', key: 'ticket' } as const, null, { shape: 'ticket-8' })
 const ticketTabAtom = atom({ plugin: 'stark-progress', key: 'ticketTab' } as const, 'overview' as PaneTab)
-const superAtom = atom({ plugin: 'stark-progress', key: 'superBoard' } as const, null, { shape: 'super-3' })
+const superAtom = atom({ plugin: 'stark-progress', key: 'superBoard' } as const, null, { shape: 'super-4' })
 const superTabAtom = atom({ plugin: 'stark-progress', key: 'superTab' } as const, 'overview' as PaneTab)
 const superGhFocusAtom = atom({ plugin: 'stark-progress', key: 'superGhFocus' } as const, '')
 /** What Super-Gru's tab kept of each epic's Gru: a Gru deletes its files at its end, and the board reads these after. */
@@ -599,6 +599,7 @@ export const register: Register = on => {
           // A tab with no run of its own keeps an ended board, in this load and after a reload.
           await update($, superAtom, b => (shownSuper === null && b !== null && b.endedAt !== null ? b : shownSuper))
         }
+        if (shownSuper !== null && picturePanes.has(SUPER_PANE)) await tickClock($, SUPER_PANE, await read($, superTabAtom), shownSuper.started, now)
       }
 
       // No run to show (Gru deleted its run file at the end) clears the
@@ -801,11 +802,14 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'Pane', requestId: SUPER_PANE }, async ($, e) => {
-    const { Box, Text, Button } = $.ui.resolve(e)
-    const ui = { Box, Text, Button, P: paletteFor(e.surface) }
+    const { ui, pictures } = await uiOf($, e, $.ui.resolve(e))
+    if (ui.Image !== undefined) picturePanes.add(SUPER_PANE)
     const shown = await read($, superAtom)
 
     return drawSuperPane(ui, Math.max(e.props.bodyColumns, 40), {
+      pictures,
+      flipPictures: () => flipPictures($),
+      now: lastTick,
       board: shown,
       tab: await read($, superTabAtom),
       setTab: tab => update($, superTabAtom, () => tab),

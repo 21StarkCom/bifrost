@@ -573,6 +573,14 @@ export function superStats(
       models: modelsOf(all),
       missing,
       since: all.since,
+      tokens: all.tokens,
+      // Each epic's part of the run's output tokens and working time (its Gru's and its workers'), Super-Gru's own first.
+      shares: [
+        { title: 'Output tokens', parts: [{ id: null, value: own?.tokens.output ?? 0 }, ...rows.map(r => ({ id: r.epic, value: r.output }))] },
+        { title: 'Working time', parts: [{ id: null, value: own?.busyMs ?? 0 }, ...rows.map(r => ({ id: r.epic, value: r.busyMs }))] },
+      ]
+        .map(s => ({ ...s, parts: s.parts.filter(p => p.value > 0) }))
+        .filter(s => s.parts.length > 1),
     },
     epics: rows,
   }

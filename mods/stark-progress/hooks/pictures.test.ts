@@ -8,15 +8,21 @@ import {
   CLOCK_INK,
   clockPicture,
   clockWords,
+  epicLinePicture,
+  EPICS_BOARD_MAX,
+  epicsBoardPicture,
+  fanShape,
+  fanSlices,
   hasHour,
   hourPicture,
   hourScale,
+  lanePictures,
   logPicture,
   stepsPicture,
   trackColumns,
   trackPicture,
 } from './pictures'
-import { base64, Canvas, CELL_H, CELL_W, png, rgb } from './pixels'
+import { base64, Canvas, CELL_H, CELL_TALL, CELL_W, png, rgb } from './pixels'
 
 const P = paletteFor('terminal')
 const T0 = Date.parse('2026-10-29T12:00:00Z')
@@ -280,4 +286,140 @@ test("a log strip splits Gru's steps from the tickets' only when it has both", (
   expect(logPicture(P, 40, [step(0, true), step(0, false)], T0 + 1000)).toBeNull()
   expect(logPicture(P, 40, [step(50, true), step(5, false)], T0)).toMatchObject({ columns: 40, rows: 1, isSplit: true, start: T0 - 50 * MIN })
   expect(logPicture(P, 40, [step(50, false), step(5, false)], T0)).toMatchObject({ isSplit: false, alt: `2 steps since ${clockOf(T0 - 50 * MIN)}.` })
+})
+
+/** One pixel of a decoded picture, as its four bytes. */
+const pixelOf = (read: { w: number; px: Uint8Array }) => (x: number, y: number) => [...read.px.subarray((y * read.w + x) * 4, (y * read.w + x) * 4 + 4)]
+
+test("the map's trunk is a picture a row: a line runs down to its epic's row, turns right there, and ends", () => {
+  const lines = [
+    { row: 3, state: 'blocked', isOpen: true },
+    { row: 5, state: 'waiting', isOpen: false },
+    { row: 6, state: 'done', isOpen: false },
+  ] as const
+  // Three lines 6 pixels apart, each 4 thick, in 4 cells; many lines stand closer, in 10 cells at most.
+  expect(fanShape(3)).toEqual({ pitch: 6, width: 4, columns: 4 })
+  expect(fanShape(50)).toMatchObject({ width: 1.5, columns: 10 })
+  expect(fanShape(50).pitch).toBeLessThan(3)
+  const slices = fanSlices(P, 7, lines)
+  expect(slices).toHaveLength(7)
+  // Each row's words stand beside it: the trunk says a space.
+  for (const slice of slices) expect(slice).toMatchObject({ columns: 4, rows: 1, alt: ' ' })
+  const read = slices.map(slice => decode(bytesOf(slice.png)))
+  // Tall cells: the terminal keeps a picture's shape, so each fills its row from top to bottom, and a line runs on.
+  for (const r of read) expect([r.w, r.h]).toEqual([4 * CELL_W, CELL_TALL])
+  const at = (row: number, x: number, y: number) => pixelOf(read[row] ?? { w: 0, px: new Uint8Array() })(x, y)
+  const [blocked, waiting, done] = [21, 15, 9]
+  const mid = CELL_TALL / 2
+  // Between the top and the first branch, each line runs from the top edge to the bottom edge; two such rows are one picture.
+  for (const y of [0, CELL_TALL - 1]) {
+    expect(at(1, blocked, y)).toEqual([...rgb(P.blocked), 255])
+    expect(at(1, done, y)).toEqual([...rgb(P.green), 255])
+  }
+  expect(at(1, waiting, mid).slice(0, 3)).toEqual([...rgb(P.track)])
+  expect(slices[1]?.png).toBe(slices[2]?.png)
+  // Super-Gru's station is a light bar on the first row, and no line stands over it.
+  expect(at(0, waiting, mid)).toEqual([...rgb(P.text), 255])
+  expect(at(0, blocked, 3)[3]).toBe(0)
+  expect(at(0, blocked, CELL_TALL - 1)).toEqual([...rgb(P.blocked), 255])
+  // On its row a line turns right; an open one stops a little short of the edge, where the epic's own line starts.
+  expect(at(3, 50, mid)).toEqual([...rgb(P.blocked), 255])
+  expect(at(3, blocked, CELL_TALL - 1)[3]).toBe(0)
+  expect(at(3, 4 * CELL_W - 1, mid)[3]).toBe(0)
+  expect(at(3, done, CELL_TALL - 1)).toEqual([...rgb(P.green), 255])
+  expect(at(4, blocked, mid)[3]).toBe(0)
+  // An epic that waits ends in a ring, clear in its middle; one that is done ends in a dot.
+  expect(at(5, 54, mid)[3]).toBe(0)
+  expect(at(5, 58, mid)).toEqual([...rgb(P.track), 255])
+  expect(at(6, 53, mid)).toEqual([...rgb(P.green), 255])
+  expect(at(6, waiting, 2)[3]).toBe(0)
+})
+
+test("an epic's line has a stop for each ticket, and is whole as far as its closed ones", () => {
+  const line = epicLinePicture(P, 20, ['done', 'done', 'review', 'blocked', 'todo'], 'in work', 4)
+  expect(line).toMatchObject({ columns: 20, rows: 1, alt: '●●◉✕○' })
+  const at = pixelOf(decode(bytesOf(line.png)))
+  const cy = CELL_H / 2
+  const blue = [...rgb(P.blue), 255]
+  // The line starts a little in from the left edge, after the trunk's branch.
+  expect(at(0, cy)[3]).toBe(0)
+  expect(at(6, cy)).toEqual(blue)
+  // Stops 30 pixels apart from 16: two dots with the whole line between them, a ring with a dot, a red cross, a small ring.
+  expect(at(16, cy)).toEqual(blue)
+  expect(at(31, cy)).toEqual(blue)
+  expect(at(46, cy - 5)).toEqual(blue)
+  expect(at(76, cy)).toEqual(blue)
+  expect(at(79, cy)[3]).toBe(0)
+  expect(at(106, cy)).toEqual([...rgb(P.blocked), 255])
+  expect(at(136, cy)[3]).toBe(0)
+  expect(at(140, cy)).toEqual([...rgb(P.track), 255])
+  // A done epic's line is green; an epic with no ticket list yet has a dashed line and no stop, and still says a space.
+  expect(pixelOf(decode(bytesOf(epicLinePicture(P, 20, ['done'], 'done', 4).png)))(16, cy)).toEqual([...rgb(P.green), 255])
+  expect(epicLinePicture(P, 20, [], 'in work', 4)).toMatchObject({ columns: 20, alt: ' ' })
+  // Many stops stand closer, in the same room, and the words stop at the picture's width.
+  const many = epicLinePicture(P, 10, Array.from({ length: 40 }, () => 'done' as const), 'done', 4)
+  expect(many.alt).toBe('●'.repeat(10))
+  expect(decode(bytesOf(many.png)).w).toBe(10 * CELL_W)
+})
+
+test('the run so far is a picture for each started epic, all on one time', () => {
+  const lanes = [
+    { state: 'done', started: T0 - 60 * MIN, ended: T0 - 30 * MIN, closes: [T0 - 50 * MIN, T0 - 30 * MIN], blocks: [] },
+    { state: 'blocked', started: T0 - 20 * MIN, ended: null, closes: [], blocks: [T0 - 10 * MIN] },
+  ] as const
+  expect(lanePictures(P, 40, [], T0 - 60 * MIN, T0)).toBeNull()
+  expect(lanePictures(P, 40, lanes, T0 - 20_000, T0)).toBeNull()
+  const run = lanePictures(P, 40, lanes, T0 - 60 * MIN, T0 + 30_000)
+  expect(run?.start).toBe(T0 - 60 * MIN)
+  expect(run?.lanes.map(l => [l.columns, l.rows, l.alt])).toEqual([
+    [40, 1, '2 tickets closed.'],
+    [40, 1, '0 tickets closed, 1 blocked.'],
+  ])
+  const [first, second] = (run?.lanes ?? []).map(l => pixelOf(decode(bytesOf(l.png))))
+  // 640 pixels hold the hour from 8 to 632: the done epic's soft bar ends at its last close, with a dot at each close.
+  expect(first?.(160, 14).slice(0, 3)).toEqual([...rgb(P.green)])
+  expect(first?.(160, 14)[3]).toBeLessThan(128)
+  expect(first?.(112, 14)).toEqual([...rgb(P.green), 255])
+  expect(first?.(400, 14)[3]).toBe(0)
+  // The blocked epic starts 20 minutes before now, has a red cross where its ticket stopped, and a ring at now.
+  expect(second?.(300, 14)[3]).toBe(0)
+  expect(second?.(528, 17)).toEqual([...rgb(P.blocked), 255])
+  expect(second?.(637, 17)).toEqual([...rgb(P.blocked), 255])
+})
+
+test('the epics board lists each epic with its count, a lamp in its state color, and its state in words', () => {
+  const rows = [
+    { epic: 'STARK-18447', done: 10, total: 12, state: 'in work' },
+    { epic: 'STARK-4785', done: null, total: null, state: 'waiting' },
+    { epic: 'STARK-18441', done: 8, total: 8, state: 'done' },
+    { epic: 'STARK-18449', done: 4, total: 9, state: 'blocked' },
+  ] as const
+  const board = epicsBoardPicture(P, 60, rows)
+  // 11 tiles for the longest id, 5 for a count, 7 for a state, and a tile of room after each: 26 tiles of 30 pixels.
+  expect(board).toMatchObject({
+    columns: 49,
+    rows: 8,
+    alt: 'STARK-18447 10/12 IN WORK · STARK-4785 WAITING · STARK-18441 8/8 DONE · STARK-18449 4/9 BLOCKED',
+  })
+  expect(epicsBoardPicture(P, 60, rows).png).toBe(board.png)
+  const at = pixelOf(decode(bytesOf(board.png)))
+  // The lamp stands before the state, in the middle of its line: blue, gray, green, red.
+  const lamp = (line: number) => at(538, 75 + line * 43 + 19).slice(0, 3)
+  expect([0, 1, 2, 3].map(lamp)).toEqual([[...rgb(P.blue)], [...rgb(P.track)], [...rgb(P.green)], [...rgb(P.blocked)]])
+  // A tile holds its character in white: the letters, `-` and `/` a state or an id needs each have a shape; a tile with none is plain.
+  const hasInk = (group: number, tile: number, line: number) => {
+    const x0 = [15, 375, 555][group] ?? 0
+    for (let y = 75 + line * 43; y < 75 + line * 43 + 39; y++) {
+      for (let x = x0 + tile * 30; x < x0 + tile * 30 + 27; x++) if (at(x, y).join() === '244,244,244,255') return true
+    }
+
+    return false
+  }
+  expect(hasInk(0, 5, 0)).toBe(true)
+  expect(hasInk(1, 2, 0)).toBe(true)
+  expect([hasInk(2, 0, 3), hasInk(2, 1, 3), hasInk(2, 6, 1)]).toEqual([true, true, true])
+  expect([hasInk(1, 0, 1), hasInk(1, 4, 1), hasInk(2, 5, 2)]).toEqual([false, false, false])
+  // A long run: the board lists the first epics, and the table under it names each one.
+  const many = Array.from({ length: EPICS_BOARD_MAX + 5 }, (_, i) => ({ epic: `STARK-${i}`, done: 0, total: 1, state: 'waiting' as const }))
+  expect(epicsBoardPicture(P, 60, many).alt.split(' · ')).toHaveLength(EPICS_BOARD_MAX)
 })
