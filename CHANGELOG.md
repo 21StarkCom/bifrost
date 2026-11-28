@@ -15,6 +15,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - **houston dashboard reporting is removed from `/gru` and `/minion`.** It was ported in from stark-skills hours earlier and is withdrawn by operator decision: houston is not built yet, so both skills were instructing an agent to register a roster and report gates to a CLI that is not there. Hermod reporting and the poison-pill are untouched — those predate houston and are the actual reporting surface. Note the review that ran on the port found the upstream protocol text was itself wrong in six ways (a rerun over finished work would have read `0 closed of N` forever; a Minion stopped *waiting on a human* rendered as `needs: agent`); none of that matters now, but it is why this is a removal rather than a revert.
 
 ### Added
+<!-- idun:pr-merge pr=538 runId=538 sha=fd76fc41 -->
+- The Super-Gru pane draws its run as pictures in a terminal that shows them: an Overview metro map, run timeline lanes, a Mega stats clock and boards, and a Pictures toggle.
 <!-- idun:pr-merge pr=537 runId=537 sha=fd10602f -->
 - stark-progress 0.25.0: the Gru pane and ticket pane draw graphs as pictures in terminals that show them, with a `Pictures` setting (On by default) and words as a fallback.
 <!-- idun:pr-merge pr=535 runId=535 sha=0a99a8d5 -->
