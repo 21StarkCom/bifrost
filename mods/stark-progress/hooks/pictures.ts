@@ -1,8 +1,8 @@
-import type { Board, BoardRow, GithubPr, LogEntry, Mark, RowHour } from '../types'
+import type { Board, BoardRow, GithubPr, LogEntry, Mark, RowHour, SuperRow, SuperState, SuperStop } from '../types'
 import { clockOf } from './board'
 import type { StepCount } from './board'
 import type { Palette } from './pane'
-import { base64, Canvas, CELL_H, CELL_W, png, rgb } from './pixels'
+import { base64, Canvas, CELL_H, CELL_TALL, CELL_W, png, rgb } from './pixels'
 import type { Pt } from './pixels'
 import { counted } from './stats'
 import { STAGES } from './view'
@@ -450,20 +450,35 @@ const GLYPHS: Record<string, readonly Path[]> = {
   '8': [arc(3, 2.4, 2.4, 0, 360), arc(3, 7.3, 2.7, 0, 360)],
   '9': [turned(SIX)],
   ',': [[[3.3, 8.4], [2.5, 10.8]]],
+  // Above the middle, where a flap's split crosses each tile.
+  '-': [[[1.2, 4.3], [4.8, 4.3]]],
+  '/': [[[5.2, 0], [0.8, 10]]],
   A: [[[0, 10], [3, 0], [6, 10]], [[1.15, 6.5], [4.85, 6.5]]],
+  B: [[[0, 10], [0, 0], [3.2, 0], ...arc(3.2, 2.5, 2.5, 270, 450), [0, 5]], [[3.2, 5], [3.4, 5], ...arc(3.4, 7.5, 2.5, 270, 450), [0, 10]]],
   C: [[...arc(3, 3, 3, 330, 180), ...arc(3, 7, 3, 180, 30)]],
   D: [[[0, 0], [2.5, 0], ...arc(2.5, 3.5, 3.5, 270, 360), ...arc(2.5, 6.5, 3.5, 0, 90), [0, 10], [0, 0]]],
   E: [[[6, 0], [0, 0], [0, 10], [6, 10]], [[0, 4.9], [5, 4.9]]],
+  F: [[[6, 0], [0, 0], [0, 10]], [[0, 4.9], [4.6, 4.9]]],
+  G: [[...arc(3, 3, 3, 330, 180), ...arc(3, 7, 3, 180, 0), [6, 5.3], [3.5, 5.3]]],
   H: [[[0, 0], [0, 10]], [[6, 0], [6, 10]], [[0, 4.9], [6, 4.9]]],
   I: [[[3, 0], [3, 10]]],
+  J: [[[5.2, 0], [5.2, 7], ...arc(2.6, 7, 2.6, 0, 180)]],
   K: [[[0, 0], [0, 10]], [[6, 0], [0, 6.3]], [[2.3, 4.4], [6, 10]]],
+  L: [[[0, 0], [0, 10], [6, 10]]],
+  M: [[[0, 10], [0, 0], [3, 6], [6, 0], [6, 10]]],
   N: [[[0, 10], [0, 0], [6, 10], [6, 0]]],
   O: [ROUND],
+  P: [[[0, 10], [0, 0], [3.3, 0], ...arc(3.3, 2.6, 2.6, 270, 450), [0, 5.2]]],
+  Q: [ROUND, [[3.6, 7.4], [6.2, 10.4]]],
   R: [[[0, 10], [0, 0], [3.3, 0], ...arc(3.3, 2.6, 2.6, 270, 450), [0, 5.2]], [[3.1, 5.2], [6, 10]]],
   S: [[...arc(3, 2.5, 2.5, 330, 90), ...arc(3, 7.5, 2.5, 270, 510)]],
   T: [[[0, 0], [6, 0]], [[3, 0], [3, 10]]],
   U: [[[0, 0], [0, 7], ...arc(3, 7, 3, 180, 0), [6, 0]]],
+  V: [[[0, 0], [3, 10], [6, 0]]],
   W: [[[0, 0], [1.5, 10], [3, 3.2], [4.5, 10], [6, 0]]],
+  X: [[[0, 0], [6, 10]], [[6, 0], [0, 10]]],
+  Y: [[[0, 0], [3, 5], [6, 0]], [[3, 5], [3, 10]]],
+  Z: [[[0, 0], [6, 0], [0, 10], [6, 10]]],
 }
 
 /** Words in the board's face, from `x`, `height` pixels high on the line whose top is `y`; `weight` is the stroke's share of the height. */
@@ -477,15 +492,13 @@ function write(cv: Canvas, words: string, x: number, y: number, height: number, 
 /** The width of `words` as `write` draws them. */
 const written = (words: string, height: number) => (height / 10) * (words.length * 8.6 - 2.6)
 
-/** The tiles of a line: its label from the left, then its count to the right. */
+/** The tiles of a token line: its label from the left, then its count to the right. */
 const BOARD_LABEL = 11
 const BOARD_COUNT = 13
 /** The pixels from one tile to the next: at most 30, so a figure is smaller than the clock's, and 16 at the least. */
 const TILE_MAX = 30
 const TILE_MIN = 16
 const BOARD = { panel: rgb('#050505'), top: rgb('#4a4a4a'), bottom: rgb('#3a3a3a'), split: rgb('#0a0a0a'), ink: rgb('#f4f4f4') }
-const BOARD_TITLE = 'TOKENS'
-const BOARD_HEADS = ['KIND', 'COUNT'] as const
 
 /** A count with a comma each three digits, or its digits alone when the commas do not fit. */
 const boardCount = (n: number) => {
@@ -495,44 +508,55 @@ const boardCount = (n: number) => {
   return (commas.length <= BOARD_COUNT ? commas : digits).slice(-BOARD_COUNT)
 }
 
+/** One group of a board's tiles: the word over it, how many tiles it has, and the side its words stand on. */
+type FlapGroup = { head: string; tiles: number; isRight?: boolean }
+/** One line of a board: the words of each group, and the color of its lamp, as `#rrggbb`, when it has one. */
+type FlapLine = { cells: readonly string[]; lamp?: string }
+
 /**
- * Counts as an airport departures board: a black panel with its title, then a
- * line for each count, its label and its figures on split-flap tiles.
- * `columns` is the room it has; it takes less when its tiles are at their largest.
+ * An airport departures board: a black panel with its title, then a line for
+ * each entry, each character on its own split-flap tile. A lamp stands in the
+ * room before a line's last group. `columns` is the room the board has; it
+ * takes less when its tiles are at their largest. `kind` keeps one drawn board
+ * of each sort.
  */
-export function boardPicture(columns: number, lines: readonly (readonly [label: string, count: number])[]): Picture {
-  const texts = lines.map(([label, count]) => [label.slice(0, BOARD_LABEL).padEnd(BOARD_LABEL), boardCount(count).padStart(BOARD_COUNT)] as const)
-  // A tile of room between the two groups, and half a tile at each side.
-  const across = BOARD_LABEL + BOARD_COUNT + 2
+function flapBoard(kind: string, columns: number, title: string, groups: readonly FlapGroup[], lines: readonly FlapLine[], alt: string): Picture {
+  const texts = lines.map(l => groups.map((g, i) => (g.isRight ? (l.cells[i] ?? '').slice(-g.tiles).padStart(g.tiles) : (l.cells[i] ?? '').slice(0, g.tiles).padEnd(g.tiles))))
+  // A tile of room between two groups, and half a tile at each side.
+  const across = groups.reduce((n, g) => n + g.tiles + 1, 0)
   const pitch = Math.max(TILE_MIN, Math.min(TILE_MAX, Math.floor((columns * CELL_W) / across)))
   const tile = { w: pitch - 3, h: Math.round(pitch * 1.3) }
   const row = tile.h + 4
   const side = Math.round(pitch / 2)
-  const title = Math.round(pitch * 1.5)
+  const top = Math.round(pitch * 1.5)
   const heads = Math.round(pitch * 0.8)
-  const body = title + 6
+  const body = top + 6
   const width = across * pitch
-  const size = { columns: Math.ceil(width / CELL_W), rows: Math.ceil((body + heads + lines.length * row + side) / CELL_H) }
+  const height = body + heads + lines.length * row + side
+  const size = { columns: Math.ceil(width / CELL_W), rows: Math.ceil(height / CELL_H) }
+  const starts = groups.map((_, g) => side + groups.slice(0, g).reduce((n, before) => n + before.tiles + 1, 0) * pitch)
 
   return {
     ...size,
-    alt: lines.map(([label, count]) => `${label} ${boardCount(count)}`).join(' · '),
-    png: newest('board', `${pitch}|${texts.map(t => t.join(' ')).join('|')}`, () => {
+    alt,
+    png: newest(kind, `${pitch}|${title}|${texts.map((t, i) => `${t.join(' ')}${lines[i]?.lamp ?? ''}`).join('|')}`, () => {
       const cv = new Canvas(size.columns, size.rows)
       // The title's own block, a gap of the pane, then the block of the lines, as the airport's board has them.
-      cv.rect(0, 0, width, title, BOARD.panel)
-      cv.rect(0, body, width, cv.h, BOARD.panel)
-      const high = title * 0.5
-      write(cv, BOARD_TITLE, (width - written(BOARD_TITLE, high)) / 2, (title - high) / 2, high, 0.2, BOARD.ink)
-      const groups = [side, side + (BOARD_LABEL + 1) * pitch]
-      for (const [g, words] of BOARD_HEADS.entries()) write(cv, words, (groups[g] ?? 0) + 1, body + heads * 0.3, heads * 0.42, 0.17, BOARD.ink)
+      cv.rect(0, 0, width, top, BOARD.panel)
+      cv.rect(0, body, width, height, BOARD.panel)
+      const high = top * 0.5
+      write(cv, title, (width - written(title, high)) / 2, (top - high) / 2, high, 0.2, BOARD.ink)
+      for (const [g, group] of groups.entries()) write(cv, group.head, (starts[g] ?? 0) + 1, body + heads * 0.3, heads * 0.42, 0.17, BOARD.ink)
       const glyph = tile.h * 0.6
       for (const [i, parts] of texts.entries()) {
         const y = body + heads + i * row
         const mid = y + tile.h / 2
+        const lamp = lines[i]?.lamp
+        // The lamp stands in the tile of room before the last group, in the middle of the line.
+        if (lamp !== undefined) cv.dot((starts.at(-1) ?? 0) - pitch / 2 - 1.5, mid, pitch * 0.2, rgb(lamp))
         for (const [g, words] of parts.entries()) {
           for (const [k, ch] of [...words].entries()) {
-            const x = (groups[g] ?? 0) + k * pitch
+            const x = (starts[g] ?? 0) + k * pitch
             cv.rect(x, y, x + tile.w, mid, BOARD.top)
             cv.rect(x, mid, x + tile.w, y + tile.h, BOARD.bottom)
             write(cv, ch, x + (tile.w - glyph * 0.6) / 2, y + (tile.h - glyph) / 2, glyph, 0.12, BOARD.ink)
@@ -546,5 +570,251 @@ export function boardPicture(columns: number, lines: readonly (readonly [label: 
 
       return base64(png(cv, { x: pitch, y: row }))
     }),
+  }
+}
+
+/** Token counts as a departures board, `TOKENS`: a line for each count, its label and its figures. */
+export function boardPicture(columns: number, lines: readonly (readonly [label: string, count: number])[]): Picture {
+  return flapBoard(
+    'board',
+    columns,
+    'TOKENS',
+    [
+      { head: 'KIND', tiles: BOARD_LABEL },
+      { head: 'COUNT', tiles: BOARD_COUNT, isRight: true },
+    ],
+    lines.map(([label, count]) => ({ cells: [label, boardCount(count)] })),
+    lines.map(([label, count]) => `${label} ${boardCount(count)}`).join(' · '),
+  )
+}
+
+// The Super-Gru pane's pictures: its epics as the lines of a metro map, the
+// run so far with a lane for each epic, and the epics as a departures board.
+
+/** The color of an epic's line, by its state. */
+export const EPIC_INK: Record<SuperState, keyof Palette> = { done: 'green', 'in work': 'blue', blocked: 'blocked', waiting: 'track' }
+/** Each state's word on the epics board. */
+const EPIC_WORD: Record<SuperState, string> = { done: 'DONE', 'in work': 'IN WORK', blocked: 'BLOCKED', waiting: 'WAITING' }
+
+/** The most epics the epics board lists: the Overview names every epic. */
+export const EPICS_BOARD_MAX = 20
+
+/**
+ * The run's epics as a departures board, `EPICS`: a line for each epic, in
+ * the run's order, with its id, its tickets done of all, a lamp in its
+ * state's color and its state's word. The words are white on each tile, so
+ * the state never rests on the lamp's color alone.
+ */
+export function epicsBoardPicture(P: Palette, columns: number, rows: readonly Pick<SuperRow, 'epic' | 'done' | 'total' | 'state'>[]): Picture {
+  const shown = rows.slice(0, EPICS_BOARD_MAX)
+  const counts = shown.map(r => (r.total === null ? '' : `${r.done ?? 0}/${r.total}`))
+  const lines = shown.map((r, i) => ({ cells: [r.epic.toUpperCase(), counts[i] ?? '', EPIC_WORD[r.state]], lamp: P[EPIC_INK[r.state]] }))
+
+  return flapBoard(
+    'epics',
+    columns,
+    'EPICS',
+    [
+      { head: 'EPIC', tiles: Math.max(8, Math.min(12, Math.max(0, ...shown.map(r => r.epic.length)))) },
+      { head: 'DONE', tiles: Math.max(5, Math.min(7, Math.max(0, ...counts.map(c => c.length)))), isRight: true },
+      { head: 'STATE', tiles: 7 },
+    ],
+    lines,
+    shown.map((r, i) => `${r.epic} ${counts[i] === '' ? '' : `${counts[i]} `}${EPIC_WORD[r.state]}`).join(' · '),
+  )
+}
+
+/** One line of the map's trunk: the row of the pane its branch leaves on, its epic's state, and whether its epic has a line of its own on that row. */
+export type FanLine = { row: number; state: SuperState; isOpen: boolean }
+
+/** The trunk's room at its left, the radius of a branch's bend, and the room a bend and a line's end take at its right, in pixels. */
+const FAN_LEFT = 7
+const FAN_BEND = 9
+const FAN_TAIL = 22
+/** The widest trunk, in cells: more lines stand closer. */
+const FAN_MAX = 10
+const FAN_MIN = 4
+
+/**
+ * The trunk of `n` lines: the pixels from one line to the next, a line's
+ * width, and the trunk's width in cells. At most 6 pixels apart; more lines
+ * than FAN_MAX cells hold at that stand closer, down to one band.
+ */
+export function fanShape(n: number): { pitch: number; width: number; columns: number } {
+  const room = FAN_MAX * CELL_W - FAN_LEFT - FAN_BEND - FAN_TAIL - 4
+  const pitch = Math.min(6, room / Math.max(n - 1, 1))
+  const width = Math.max(1.5, Math.min(4, pitch - 1.5))
+  const bundle = Math.max(n - 1, 0) * pitch + width
+
+  return { pitch, width, columns: Math.max(FAN_MIN, Math.min(FAN_MAX, Math.ceil((FAN_LEFT + bundle + FAN_BEND + FAN_TAIL) / CELL_W))) }
+}
+
+/**
+ * The left of the Super-Gru pane's map, one picture for each row of the pane
+ * beside it: Super-Gru's own station on the first row, and under it one line
+ * for each epic, side by side in one trunk. Each line leaves the trunk to the
+ * right on its epic's row, in its state's color, and ends there: with a ring
+ * (an epic that waits), a dot (an epic that is done), or plain, short of the
+ * edge, where the row's own line starts after a small gap. `lines` is in the
+ * rows' order.
+ *
+ * A picture a row, each on tall cells: the terminal keeps a picture's shape,
+ * and a mod cannot read the cell's size, so one picture as high as the trunk
+ * would not meet its rows. A row's picture fills its row from top to bottom,
+ * so each line runs on into the row under it. All are one width, so a line
+ * stands at one place in each.
+ */
+export function fanSlices(P: Palette, rows: number, lines: readonly FanLine[]): Picture[] {
+  const { pitch, width, columns } = fanShape(lines.length)
+  const n = lines.length
+  const mid = CELL_TALL / 2
+  // The first row's line is the trunk's last at the right, so no line crosses another where it leaves.
+  const x = (k: number) => FAN_LEFT + width / 2 + (n - 1 - k) * pitch
+
+  return Array.from({ length: rows }, (_, row) => {
+    // The lines this row shows: each one that leaves the trunk on this row or under it.
+    const here = lines.map((l, k) => ({ ...l, k })).filter(l => l.row >= row)
+    const key = `fan|${n}|${row === 0 ? 'top' : ''}|${here.map(l => `${l.k}${l.state[0]}${l.row === row ? (l.isOpen ? 'o' : 'e') : ''}`).join(',')}`
+
+    return {
+      columns,
+      rows: 1,
+      // The rows beside the trunk say each epic in words: a terminal with no pictures draws only this space.
+      alt: ' ',
+      png: shot(key, () => {
+        const cv = new Canvas(columns, 1, CELL_TALL)
+        for (const l of here) {
+          const ink = rgb(P[EPIC_INK[l.state]])
+          const isWaiting = l.state === 'waiting'
+          const thick = isWaiting ? Math.max(1.2, width * 0.55) : width
+          const alpha = isWaiting ? 0.75 : 1
+          const from = row === 0 ? mid : -3
+          if (l.row !== row) {
+            cv.stroke([[x(l.k), from], [x(l.k), cv.h + 3]], thick, ink, null, alpha)
+            continue
+          }
+          const end = cv.w - (l.isOpen ? 4 : 15)
+          cv.stroke([[x(l.k), from], [x(l.k), mid - FAN_BEND], ...arc(x(l.k) + FAN_BEND, mid - FAN_BEND, FAN_BEND, 180, 90), [end, mid]], thick, ink, null, alpha)
+          if (l.isOpen) continue
+          if (isWaiting) cv.ring(end + 5, mid, 5.5, 3.2, rgb(P.track))
+          else cv.dot(end + 4, mid, 6, ink)
+        }
+        // Super-Gru's station: one light bar across all its lines, as a map draws a station where lines meet.
+        if (row === 0) cv.pill(FAN_LEFT - 4, FAN_LEFT + Math.max(n - 1, 0) * pitch + width + 4, mid, 7.5, [{ value: 1, color: rgb(P.text) }])
+
+        return cv
+      }),
+    }
+  })
+}
+
+/** Where an epic's line starts in its picture, in pixels: a small gap after the trunk's branch, which ends short of its own picture's edge. */
+const LINE_LEAD = 4
+
+/** A stop's mark as text: what a terminal with no pictures draws. */
+const STOP_MARK: Record<SuperStop, string> = { done: '●', merged: '◉', review: '◉', pr: '◉', starting: '◉', blocked: '✕', todo: '○' }
+
+/**
+ * An epic's line on the map, one stop for each of its tickets: a dot for a
+ * closed one, a ring with a dot for one in work, a red cross for a blocked
+ * one, and a small ring for one with no file yet. The line is whole, in the
+ * epic's state's color, as far as its last closed ticket, and dashed past it.
+ * It starts near the picture's left edge, `width` pixels thick, a small gap
+ * after the trunk's branch. With no stop (an epic with no ticket list yet) it
+ * is a dashed line alone.
+ */
+export function epicLinePicture(P: Palette, columns: number, stops: readonly SuperStop[], state: SuperState, width: number): Picture {
+  return {
+    columns,
+    rows: 1,
+    // An Image's words are never empty: a line with no stop says a space.
+    alt: stops.map(s => STOP_MARK[s]).join('').slice(0, columns) || ' ',
+    png: shot(`line|${columns}|${state}|${width}|${stops.map(s => s[0]).join('')}`, () => {
+      const cv = new Canvas(columns, 1)
+      const cy = CELL_H / 2
+      const ink = rgb(P[EPIC_INK[state]])
+      const track = rgb(P.track)
+      const n = stops.length
+      const first = LINE_LEAD + 12
+      const pitch = n > 1 ? Math.min(30, (cv.w - 11 - first) / (n - 1)) : 0
+      // Many stops stand closer, and draw smaller, down to half.
+      const s = n > 1 ? Math.max(0.5, Math.min(1, pitch / 19)) : 1
+      const sx = (i: number) => first + i * pitch
+      const thin = Math.max(1.5, width * 0.55)
+      if (n === 0) {
+        cv.stroke([[LINE_LEAD, cy], [LINE_LEAD + 5, cy]], width, ink)
+        cv.stroke([[LINE_LEAD + 11, cy], [cv.w - 8, cy]], thin, track, [5, 5])
+
+        return cv
+      }
+      /** How far a stop's mark reaches from its center: a line ends there, so none shows inside a ring. */
+      const reach = (i: number) => ({ done: 0, todo: 5.5 * s + 2, blocked: 6 * s + 2 })[stops[i] as 'done' | 'todo' | 'blocked'] ?? 7.5 * s + 2
+      const done = stops.filter(stop => stop === 'done').length
+      cv.stroke([[LINE_LEAD, cy], [done > 0 ? sx(done - 1) : Math.max(sx(0) - reach(0), LINE_LEAD), cy]], width, ink)
+      for (let i = Math.max(done - 1, 0); i < n - 1; i++) {
+        const from = sx(i) + (i < done ? 6.5 * s + 2 : reach(i))
+        const to = sx(i + 1) - reach(i + 1)
+        if (to - from >= 2) cv.stroke([[from, cy], [to, cy]], thin, track, [5, 5])
+      }
+      for (const [i, stop] of stops.entries()) {
+        if (stop === 'done') cv.dot(sx(i), cy, 6.5 * s, ink)
+        else if (stop === 'todo') cv.ring(sx(i), cy, 5.5 * s, 3.6 * s, track)
+        else if (stop === 'blocked') {
+          const red = rgb(P.blocked)
+          cv.stroke([[sx(i) - 6 * s, cy - 6 * s], [sx(i) + 6 * s, cy + 6 * s]], Math.max(2, 3.5 * s), red)
+          cv.stroke([[sx(i) - 6 * s, cy + 6 * s], [sx(i) + 6 * s, cy - 6 * s]], Math.max(2, 3.5 * s), red)
+        } else {
+          cv.ring(sx(i), cy, 7.5 * s, 4.6 * s, ink)
+          if (s >= 0.8) cv.dot(sx(i), cy, 2.4 * s, ink)
+        }
+      }
+
+      return cv
+    }),
+  }
+}
+
+/** One epic of the run so far: its state, when its Gru started and when its last ticket closed (null while it is not done), and when each ticket closed or was blocked. */
+export type Lane = Pick<SuperRow, 'state' | 'ended'> & { started: number; closes: readonly number[]; blocks: readonly number[] }
+
+/**
+ * The run so far, a picture for each started epic, each one row high, so each
+ * stands beside its epic's name: a soft bar from when its Gru started to when
+ * its last ticket closed, or to now, in its state's color; on it a dot at each
+ * ticket's close and a red cross where a ticket was blocked; and a ring at
+ * now on an epic still in work. All share the time from `start` to now. Null
+ * with no lane, or before the run has a minute of time. Never a forecast.
+ */
+export function lanePictures(P: Palette, columns: number, lanes: readonly Lane[], start: number, now: number): { start: number; lanes: Picture[] } | null {
+  // The pictures change once a minute: the poll's own second would draw new ones each time.
+  const end = Math.floor(now / MIN) * MIN
+  if (lanes.length === 0 || end - start < MIN) return null
+
+  return {
+    start,
+    lanes: lanes.map(l => ({
+      columns,
+      rows: 1,
+      alt: `${counted(l.closes.length, 'ticket')} closed${l.blocks.length === 0 ? '' : `, ${l.blocks.length} blocked`}.`,
+      png: shot(`lane|${columns}|${start}|${end}|${l.state[0]}${l.started}-${l.ended}:${l.closes.join(',')}:${l.blocks.join(',')}`, () => {
+        const cv = new Canvas(columns, 1)
+        const x = (t: number) => 8 + ((Math.max(start, Math.min(t, end)) - start) / (end - start)) * (cv.w - 16)
+        const cy = CELL_H / 2
+        const ink = rgb(P[EPIC_INK[l.state]])
+        const from = x(l.started)
+        const to = Math.max(x(l.ended ?? end), from + 8)
+        cv.rect(4, cy - 0.5, cv.w - 4, cy + 0.5, rgb(P.track), 0.35)
+        cv.pill(from, to, cy, 6.5, [{ value: 1, color: ink, alpha: 0.4 }])
+        for (const t of l.closes) cv.dot(Math.min(Math.max(x(t), from + 4), to - 4), cy, 4, ink)
+        for (const t of l.blocks) {
+          const bx = Math.min(Math.max(x(t), from + 5), to - 5)
+          cv.stroke([[bx - 5, cy - 5], [bx + 5, cy + 5]], 3, rgb(P.blocked))
+          cv.stroke([[bx - 5, cy + 5], [bx + 5, cy - 5]], 3, rgb(P.blocked))
+        }
+        if (l.ended === null && l.state !== 'done') cv.ring(to - 1, cy, 8, 4.5, ink)
+
+        return cv
+      }),
+    })),
   }
 }

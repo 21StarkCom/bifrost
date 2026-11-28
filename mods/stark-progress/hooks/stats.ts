@@ -462,7 +462,9 @@ export function runStats(
   const missing: string[] = []
   // Each session's part of the run's output tokens and working time, Gru's first, for the pane's share bars.
   const output: StatShare['parts'] = gru === null ? [] : [{ id: null, value: gru.tokens.output }]
-  const busy: StatShare['parts'] = gru === null ? [] : [{ id: null, value: gru.busyMs }]
+  // Gru's own time is this tab's, and grows each second of a turn: in whole minutes, so the board does not change,
+  // and the pane does not draw again, each second.
+  const busy: StatShare['parts'] = gru === null ? [] : [{ id: null, value: Math.floor(gru.busyMs / 60_000) * 60_000 }]
   for (const id of tickets) {
     const s = statsOf(files[statsName(id)])
     // An id like `constructor` must not read a key every object has.
@@ -573,6 +575,19 @@ export function superStats(
       models: modelsOf(all),
       missing,
       since: all.since,
+      tokens: all.tokens,
+      // Each epic's part of the run's output tokens and working time (its Gru's and its workers'), Super-Gru's own first.
+      // Super-Gru's own time is this tab's, and grows each second of a turn: in whole minutes, so the board does not
+      // change, and the pane does not draw again, each second.
+      shares: [
+        { title: 'Output tokens', parts: [{ id: null, value: own?.tokens.output ?? 0 }, ...rows.map(r => ({ id: r.epic, value: r.output }))] },
+        {
+          title: 'Working time',
+          parts: [{ id: null, value: Math.floor((own?.busyMs ?? 0) / 60_000) * 60_000 }, ...rows.map(r => ({ id: r.epic, value: r.busyMs }))],
+        },
+      ]
+        .map(s => ({ ...s, parts: s.parts.filter(p => p.value > 0) }))
+        .filter(s => s.parts.length > 1),
     },
     epics: rows,
   }

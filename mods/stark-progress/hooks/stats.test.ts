@@ -332,3 +332,16 @@ test('a run with no stats file yet has nothing counted and no start', () => {
   expect(view.sessions).toEqual([])
   expect(view.missing).toEqual(['STARK-1'])
 })
+
+test("Gru's own part of the working time counts whole minutes, so its pane does not draw again each second of a turn", () => {
+  const counted = (busyMs: number, output: number) =>
+    JSON.stringify({ since: new Date(T0).toISOString(), tokens: { input: 0, output, cacheRead: 0, cacheWrite: 0 }, busyMs })
+  const files = {
+    'run-STARK-10.stats.json': counted(185_400, 10),
+    'STARK-1.json': JSON.stringify({ id: 'STARK-1', stage: 'pr' }),
+    'STARK-1.stats.json': counted(90_500, 30),
+  }
+  const parts = runStats(files, 'STARK-10', ['STARK-1'], {}).shares?.find(s => s.title === 'Working time')?.parts
+  // A worker's part is its file's own value: that file changes at most once each 5 seconds, and only while it works.
+  expect(parts).toEqual([{ id: null, value: 180_000 }, { id: 'STARK-1', value: 90_500 }])
+})

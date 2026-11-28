@@ -3,9 +3,22 @@
 // CompressionStream, so the PNG data is packed here. A picture is clear behind
 // its marks, so it sits on whatever the terminal's theme draws there.
 
-/** Pixels a cell, near a Retina cell of Ghostty or kitty (about 1:2.1). The terminal scales a picture to its box of cells. */
+/**
+ * Pixels a cell, near a Retina cell of Ghostty or kitty (about 1:2.1). The
+ * terminal scales a picture to fit its box of cells and keeps the picture's
+ * shape: in a terminal whose cells are taller than these, a picture fills its
+ * box's width and stands in the middle of its height. A mod cannot read the
+ * cell's size. So a picture one row high is exact from side to side, and its
+ * middle line is the row's.
+ */
 export const CELL_W = 16
 export const CELL_H = 34
+/**
+ * A cell's height for a picture that must fill its row from top to bottom (a
+ * line that runs on into the row under it): taller than a terminal's cell, so
+ * the picture fills its box's height and stands in the middle of its width.
+ */
+export const CELL_TALL = 42
 
 export type RGB = readonly [number, number, number]
 export type Pt = readonly [number, number]
@@ -24,10 +37,10 @@ export class Canvas {
   readonly w: number
   readonly h: number
 
-  /** A clear canvas of `columns` by `rows` cells. */
-  constructor(columns: number, rows: number) {
+  /** A clear canvas of `columns` by `rows` cells, each `cellH` pixels high. */
+  constructor(columns: number, rows: number, cellH = CELL_H) {
     this.w = columns * CELL_W
-    this.h = rows * CELL_H
+    this.h = rows * cellH
     this.px = new Uint8Array(this.w * this.h * 4)
   }
 

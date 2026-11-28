@@ -149,13 +149,13 @@ export type StatsView = {
   missing: string[]
   /** When the earliest count began, or null with no stats file. */
   since: number | null
-  /** The Gru pane's share bars: each session's part of a count; absent on a pane that draws none. */
+  /** The share bars: each session's part of a count on the Gru pane, each epic's on the Super-Gru pane; absent on a pane that draws none. */
   shares?: StatShare[]
-  /** The whole run's token counts, for the Gru pane's token board; absent on a pane that draws none. */
+  /** The whole run's token counts, for the token board of the Gru pane and of the Super-Gru pane; absent on a pane that draws none. */
   tokens?: Tokens
 }
 
-/** One share bar of a Stats tab: a count's title, and each session's part (`id` null is Gru's own). */
+/** One share bar of a Stats tab: a count's title, and each part, a ticket's on the Gru pane and an epic's on the Super-Gru pane (`id` null is Gru's own, or Super-Gru's). */
 export type StatShare = { title: string; parts: { id: string | null; value: number }[] }
 
 export type Tone = 'good' | 'warn' | 'bad' | 'dim'
@@ -343,6 +343,13 @@ export type SuperSettings = {
 /** An epic's state on the Super-Gru pane. */
 export type SuperState = 'waiting' | 'in work' | 'blocked' | 'done'
 
+/**
+ * One ticket of an epic on the Super-Gru pane's map, a stop of its epic's
+ * line: closed, at one of the four steps before that, blocked, or with no
+ * file yet.
+ */
+export type SuperStop = 'done' | 'merged' | 'review' | 'pr' | 'starting' | 'blocked' | 'todo'
+
 /** One epic of a Super-Gru run. */
 export type SuperRow = {
   epic: string
@@ -355,6 +362,16 @@ export type SuperRow = {
   /** Its tickets whose stage is `blocked`. */
   blocked: number
   gruState: 'queued' | 'live' | 'reported' | 'ended'
+  /** Each of its tickets as a stop, the closed ones first, then by step, the blocked ones, and the ones with no file. */
+  stops: SuperStop[]
+  /** When its Gru started: its log's oldest line, else when its stats began; null with neither, and while its Gru is queued. */
+  started: number | null
+  /** When its last ticket closed, once it is `done`; else null. */
+  ended: number | null
+  /** When each of its closed tickets closed, oldest first. */
+  closes: number[]
+  /** When each of its blocked tickets was blocked, oldest first. */
+  blocks: number[]
 }
 
 /** A blocked ticket of an epic, and what it waits on: its log's last line. */
@@ -428,6 +445,8 @@ export type SuperGithub = {
 /** What the Super-Gru pane draws. */
 export type SuperBoard = {
   launchId: string
+  /** When the run started: Super-Gru's log's oldest line, else when its stats began, else its first epic's start; null with none. */
+  started: number | null
   rows: SuperRow[]
   looks: SuperLook[]
   settings: SuperSettings

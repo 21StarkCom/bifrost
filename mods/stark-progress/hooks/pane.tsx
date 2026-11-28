@@ -82,7 +82,7 @@ export function picture(ui: UI, key: string, p: Picture) {
 }
 
 /** The cells a picture as wide as the pane takes: a minute of a worker's hour is one cell at 60. */
-const wideFor = (w: number) => Math.max(20, Math.min(w - 2, 60))
+export const wideFor = (w: number) => Math.max(20, Math.min(w - 2, 60))
 
 // The terminal's, for its dark theme. Contrast on the pane's #262626 (WCAG):
 // text 8.1:1, id 8.1:1, gray 6.8:1, hint 5.9:1; the states' words: blue 8.5:1,
@@ -419,7 +419,7 @@ function axis(ui: UI, rows: number, labels: Record<number, string>) {
 }
 
 /** The words under a picture's ends and middle, as wide as the picture, after `indent` cells. */
-function under(ui: UI, indent: number, columns: number, words: readonly string[]) {
+export function under(ui: UI, indent: number, columns: number, words: readonly string[]) {
   const { Box, Text, P } = ui
 
   return (
@@ -434,7 +434,7 @@ function under(ui: UI, indent: number, columns: number, words: readonly string[]
 }
 
 /** One entry of a picture's legend: its mark in the mark's color, then its words. */
-function keyOf(ui: UI, ink: string, mark: string, words: string) {
+export function keyOf(ui: UI, ink: string, mark: string, words: string) {
   const { Text, P } = ui
 
   return (
@@ -759,8 +759,19 @@ export function tabBar(
  * above its words. `empty` says who writes the steps, and `files` names the
  * files that hold every step, the older ones the tab leaves out included;
  * null once those files are gone (an ended Super-Gru run's kept board).
+ * `whose` names the two lines of the steps' picture: the run's own steps, and the others'.
+ * `until` is the word under the picture's right end: `now`, or when an ended run's kept board stopped.
  */
-export function logTab(ui: UI, w: number, log: LogView, empty: string, files: string | null, now?: number) {
+export function logTab(
+  ui: UI,
+  w: number,
+  log: LogView,
+  empty: string,
+  files: string | null,
+  now?: number,
+  whose: readonly [string, string] = ["Gru's steps", "the tickets' steps"],
+  until = 'now',
+) {
   const { Box, Text, P } = ui
   const steps = log.days.reduce((n, d) => n + d.entries.length, 0)
   // With pictures and the time, the steps shown draw over the run on one line: Gru's above, the tickets' below.
@@ -785,11 +796,11 @@ export function logTab(ui: UI, w: number, log: LogView, empty: string, files: st
       {strip !== null && now !== undefined && (
         <Box flexDirection="column">
           {picture(ui, 'log', strip)}
-          {under(ui, 0, strip.columns, [sinceOf(strip.start, now), 'now'])}
+          {under(ui, 0, strip.columns, [sinceOf(strip.start, now), until])}
           {strip.isSplit && (
             <Box columnGap={2}>
-              {keyOf(ui, P.blue, '●', "Gru's steps")}
-              {keyOf(ui, P.id, '●', "the tickets' steps")}
+              {keyOf(ui, P.blue, '●', whose[0])}
+              {keyOf(ui, P.id, '●', whose[1])}
             </Box>
           )}
         </Box>
@@ -966,9 +977,10 @@ export function statsTab(
 /**
  * The Stats tab's share bars: for each count, each session's part of the
  * run's whole as one bar, Gru's part first in gray, then the tickets' largest
- * first; the parts past SHARE_PARTS are one, `others`.
+ * first; the parts past SHARE_PARTS are one, `others`. On the Super-Gru pane
+ * a part is an epic's, and the gray one is Super-Gru's: `how` names both.
  */
-function shares(ui: UI, w: number, list: readonly StatShare[]) {
+export function shares(ui: UI, w: number, list: readonly StatShare[], how: { by: string; own: string } = { by: 'session', own: 'Gru' }) {
   const { Box, Text, P } = ui
   if (list.length === 0) return null
 
@@ -989,7 +1001,7 @@ function shares(ui: UI, w: number, list: readonly StatShare[]) {
 
         return (
           <Box key={`sh${share.title}`} flexDirection="column">
-            <Text bold>{`${share.title}, by session`}</Text>
+            <Text bold>{`${share.title}, by ${how.by}`}</Text>
             {picture(
               ui,
               `sh${share.title}`,
@@ -997,14 +1009,14 @@ function shares(ui: UI, w: number, list: readonly StatShare[]) {
                 wideFor(w),
                 parts.map(p => p.value),
                 parts.map(p => p.ink),
-                parts.map(p => `${p.id ?? 'Gru'} ${percent(p.value)}`).join(' · '),
+                parts.map(p => `${p.id ?? how.own} ${percent(p.value)}`).join(' · '),
               ),
             )}
             <Box columnGap={2} flexWrap="wrap">
               {parts.map(p => (
                 <Text key={`p${p.id ?? 'gru'}`}>
                   <Text color={p.ink}>■ </Text>
-                  {p.id === null || p.id === 'others' ? <Text color={P.text}>{p.id ?? 'Gru'}</Text> : <Text color={P.id}>{`[${p.id}]`}</Text>}
+                  {p.id === null || p.id === 'others' ? <Text color={P.text}>{p.id ?? how.own}</Text> : <Text color={P.id}>{`[${p.id}]`}</Text>}
                   <Text color={P.text}>{` ${percent(p.value)}`}</Text>
                 </Text>
               ))}

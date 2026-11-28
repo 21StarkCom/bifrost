@@ -16,8 +16,7 @@ the counts of the whole run, the PR activity of every epic, and the settings
 Super-Gru reads. No pane ever
 forecasts the time left. All three draw in
 the terminal and in the Claude desktop app's Code tab; in a terminal that
-shows pictures, the Gru pane and the ticket pane draw their graphs as
-[pictures](#pictures). The mod polls
+shows pictures, each pane draws its graphs as [pictures](#pictures). The mod polls
 the state files below once a second, and git once every 30 seconds; it asks
 alfred for an epic's title until it has one, and GitHub once a minute while
 the Gru pane or the Super-Gru pane shows its GitHub tab.
@@ -549,16 +548,16 @@ Under `This pane`, one more row, which only the panes read: `Pictures`, in
 
 ## Pictures
 
-In a terminal, the Gru pane and the ticket pane draw their graphs as
-pictures, with the terminal's `Image` element. kitty, Ghostty (cmux uses it)
+In a terminal, the Gru pane, the ticket pane and the Super-Gru pane draw
+their graphs as pictures, with the terminal's `Image` element. kitty, Ghostty (cmux uses it)
 and iTerm2 3.5 or later show them; another terminal draws each picture's
 words (its `alt`) in its place, which say what the text graph says. The
-desktop app's Code tab, the Super-Gru pane and the band row draw text.
+desktop app's Code tab and the band row draw text.
 
 The choice is `Pictures`, a row under `This pane` on the Settings tab of
 each pane, On by default; `p` flips it there. Off, each pane draws the text
 that the sections above describe. The plugin's own store (`$.store`, key
-`pictures`) keeps it across sessions, one choice for both panes: it is never
+`pictures`) keeps it across sessions, one choice for the three panes: it is never
 in a settings file, and no worker reads it. It loads in the background at
 session start, and presses apply one at a time behind it. A store that cannot
 be read leaves it On; a write that fails keeps the press on screen and says
@@ -620,6 +619,53 @@ background. No picture forecasts: each shows counts and time so far.
 under `🔧 Activity`; the Log tab's steps on one line; on the Stats tab,
 `⏱ Ticket time`, the clock since the ticket started, and the token board of
 its own counts; and the `Pictures` row under `This pane` in Settings.
+
+**The Super-Gru pane.** Its Overview is a metro map.
+
+- Super-Gru's station is a light bar beside the run's name. Under it one line
+  for each epic runs down the pane's left, side by side in one trunk, and
+  leaves the trunk to the right on its epic's row, in its state's color:
+  green for done, blue for in work, red for blocked, and a thin gray line for
+  an epic that waits. A line that waits ends in a ring beside its epic's
+  name, and one that is done in a dot. At most 6 pixels stand between two
+  lines; more lines than 10 cells hold at that stand closer. A list of more
+  than 120 rows draws as text.
+- An epic in work or blocked has its own line under its name, in place of its
+  bar: a stop for each of its tickets, the closed ones first. A dot is a
+  closed ticket, a ring with a dot one in work, a red cross a blocked one,
+  and a small ring one with no file yet. The line is whole as far as the
+  last closed ticket, and dashed past it. An epic with no ticket list yet
+  has a dashed line and no stop. Under the list, a key names each mark.
+- Under the run's name, each state's count stands after a square in its
+  color, over one bar of the epics by state.
+- `📅 The run so far`: a lane for each epic whose Gru started, the first to
+  start at the top, each beside its epic's id, all on one time from the run's
+  start to now. A soft bar runs from when its Gru started to when its last
+  ticket closed, or to now; on it a dot at each ticket's close, a red cross
+  where a ticket was blocked, and a ring at now while the epic is not done.
+  It draws once the run has a start and a minute of time. The run starts at
+  the oldest line of Super-Gru's log; with no log yet, when its stats began;
+  with neither, at its first epic's start. An epic starts at the oldest line
+  of its Gru's log, else when its Gru's stats began. A ticket's stats name no
+  start: its file stays after a close, so they can be an earlier run's.
+- Log: the steps on one line, Super-Gru's above and the Grus' below.
+- Mega stats, over the table: `⏱ Run time`, the red clock since the run
+  started, and the token board of the whole run. Under the table: the epics
+  as a second departures board, `EPICS`, a line for each of the first 20
+  epics in the run's order, with its id, its tickets done of all, a lamp in
+  its state's color and its state in white words (`DONE`, `IN WORK`,
+  `BLOCKED`, `WAITING`); then, under the `By epic` table, a share bar for
+  `Output tokens` and for `Working time`, each epic's part (its Gru's and
+  its workers'), Super-Gru's own first in gray.
+- GitHub: each PR's time line, as the Gru pane draws it.
+- An ended run keeps its pictures, and its clock stands at the run's end.
+
+The terminal keeps a picture's shape when it fits one to its box of cells,
+and the engine gives a mod no size of a cell. So the map's trunk is a picture
+for each row of the pane, each drawn on cells taller than a terminal's: it
+fills its row from top to bottom, and each line runs on into the row under
+it. An epic's own line starts a small gap after its branch. A lane is a
+picture of its own for the same reason.
 
 `hooks/pixels.ts` draws: a canvas with soft edges and a PNG encoder, with no
 engine call, since the mod's runtime has no `CompressionStream`.
@@ -697,7 +743,12 @@ with no count cut:
   keeps its value until `−` steps it down), `followUps` and `decideForMe`. A
   press writes all four, whole, to `super-<id>.settings.json`. Super-Gru
   reads that file before it starts each Gru, and at each tick while an epic
-  waits, so a raised `parallel` starts a Gru at the next tick.
+  waits, so a raised `parallel` starts a Gru at the next tick. Under
+  `This pane`, the `Pictures` row of [Pictures](#pictures); it stays on the
+  tab of an ended run.
+
+In a terminal that shows pictures, the Overview is a metro map of the same
+groups, and Mega stats adds a clock and two boards: [Pictures](#pictures).
 
 An epic's counts come from its Gru's run file (`run-<launch>.json`), or what
 Super-Gru's tab kept of it, and its tickets' files, as the Gru pane reads
@@ -1024,7 +1075,11 @@ write: its counts are in memory after that.
   (a re-run of a failed job, a merge, a comment).
 - Pictures in the desktop app's Code tab, VS Code and mobile: they have `Svg`
   and no `Image`, so each picture needs a second drawer.
-- Pictures in the Super-Gru pane and in the band row above the prompt.
+- Pictures in the band row above the prompt.
+- The size of a cell in pixels: the engine gives a mod none. A chart of
+  several rows (the tickets done over the run, an hour's chart) stands in the
+  middle of its box, so in a terminal whose cells are taller than 16 by 34
+  its axis's words stand a little outside its top and bottom lines.
 - A way to tell if the terminal shows pictures: the engine gives the mod no
   such fact, so a terminal that shows none draws each picture's words.
 - A press or a hover on a picture: the engine's `Image` takes neither.

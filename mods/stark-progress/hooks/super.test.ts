@@ -322,3 +322,69 @@ test('a ticket two epics list counts once, and an ended Gru that left a blocked 
   gone['super-SUPER-1.json'] = (gone['super-SUPER-1.json'] ?? '').replace('"state":"live"', '"state":"ended"')
   expect(buildSuper('super-SUPER-1.json', gone, new Map(), T0, new Map(), memory)?.rows.map(stateWords)).toEqual(['done 3/3', 'blocked 2/3'])
 })
+
+test("the map's data: each epic's tickets as stops, its start, its end and its tickets' times, and the run's start, tokens and shares", () => {
+  const ago = (minutes: number) => new Date(T0 - minutes * 60_000).toISOString()
+  const at = (minutes: number) => T0 - minutes * 60_000
+  const file = (id: string, stage: string, minutes: number) => JSON.stringify({ id, stage, updated: ago(minutes) })
+  const step = (minutes: number, text: string) => `${JSON.stringify({ at: ago(minutes), text })}\n`
+  const counts = (since: number, output: number, busyMs: number) =>
+    JSON.stringify({ since: ago(since), tokens: { input: 1, output, cacheRead: 2, cacheWrite: 3 }, busyMs })
+  const files: Record<string, string> = {
+    'super-SUPER-7.json': JSON.stringify({
+      session: 'sg',
+      epics: ['STARK-7', 'STARK-8', 'STARK-9'],
+      grus: {
+        'STARK-7': { launch: 'STARK-7', session: 'a', state: 'reported' },
+        'STARK-8': { launch: 'STARK-8', session: 'b', state: 'live' },
+        'STARK-9': { launch: null, session: null, state: 'queued' },
+      },
+    }),
+    'super-SUPER-7.log.jsonl': step(120, 'Started the run.'),
+    // Super-Gru's own working time grows each second of a turn: its part counts whole minutes.
+    'super-SUPER-7.stats.json': counts(125, 100, 61_500),
+    'run-STARK-7.json': JSON.stringify({ epic: 'STARK-7', tickets: ['STARK-71', 'STARK-72'] }),
+    // Its log's oldest line is its start, though its stats began before it, as a Gru's run starts on its own pane.
+    'run-STARK-7.log.jsonl': step(100, 'Read the list.'),
+    'run-STARK-7.stats.json': counts(110, 300, 120_000),
+    'STARK-71.json': file('STARK-71', 'closed', 80),
+    'STARK-72.json': file('STARK-72', 'closed', 60),
+    'run-STARK-8.json': JSON.stringify({ epic: 'STARK-8', tickets: ['STARK-81', 'STARK-82', 'STARK-83', 'STARK-84', 'STARK-85'] }),
+    'run-STARK-8.log.jsonl': step(50, 'Read the list.'),
+    'STARK-81.json': file('STARK-81', 'review', 10),
+    'STARK-82.json': file('STARK-82', 'closed', 20),
+    'STARK-82.stats.json': counts(55, 600, 180_000),
+    'STARK-83.json': file('STARK-83', 'blocked', 5),
+    // A stage that is none of the six reads `ticket`, even one that names a key every object has; STARK-85 has no file yet.
+    'STARK-84.json': file('STARK-84', 'constructor', 30),
+    // A queued epic's files are an earlier run's: it has no start. The totals count them, so it has a part.
+    'run-STARK-9.stats.json': counts(999, 5, 5),
+  }
+  const b = buildSuper('super-SUPER-7.json', files, new Map(), T0)
+  expect(b?.rows.map(r => r.stops)).toEqual([['done', 'done'], ['done', 'review', 'starting', 'blocked', 'todo'], []])
+  expect(b?.rows.map(r => [r.started, r.ended])).toEqual([
+    [at(100), at(60)],
+    [at(50), null],
+    [null, null],
+  ])
+  expect(b?.rows.map(r => r.closes)).toEqual([[at(80), at(60)], [at(20)], []])
+  expect(b?.rows.map(r => r.blocks)).toEqual([[], [at(5)], []])
+  // The run starts at Super-Gru's first step, though its tab's stats began before it. A ticket's stats (STARK-82's, 55
+  // minutes ago) name no start: they can be an earlier run's.
+  expect(b?.started).toBe(at(120))
+  // With no log yet, when its stats began; with neither, its first epic's start. An epic with no log starts when its Gru's stats began.
+  const { 'super-SUPER-7.log.jsonl': _log, ...unlogged } = files
+  expect(buildSuper('super-SUPER-7.json', unlogged, new Map(), T0)?.started).toBe(at(125))
+  const { 'super-SUPER-7.stats.json': _stats, 'run-STARK-7.log.jsonl': _gruLog, ...bareStart } = unlogged
+  const late = buildSuper('super-SUPER-7.json', bareStart, new Map(), T0)
+  expect([late?.rows[0]?.started, late?.started]).toEqual([at(110), at(110)])
+  expect(b?.stats.tokens).toEqual({ input: 4, output: 1005, cacheRead: 8, cacheWrite: 12 })
+  // Each epic's part is its Gru's and its workers', Super-Gru's own first; an epic with nothing counted has no part.
+  expect(b?.stats.shares).toEqual([
+    { title: 'Output tokens', parts: [{ id: null, value: 100 }, { id: 'STARK-7', value: 300 }, { id: 'STARK-8', value: 600 }, { id: 'STARK-9', value: 5 }] },
+    { title: 'Working time', parts: [{ id: null, value: 60_000 }, { id: 'STARK-7', value: 120_000 }, { id: 'STARK-8', value: 180_000 }, { id: 'STARK-9', value: 5 }] },
+  ])
+  // With no log, no stats and no started epic, the run has no start, and one part draws no bar.
+  const bare = buildSuper('super-SUPER-7.json', { 'super-SUPER-7.json': files['super-SUPER-7.json'] ?? '' }, new Map(), T0)
+  expect([bare?.started, bare?.stats.shares]).toEqual([null, []])
+})
