@@ -2894,7 +2894,8 @@ test('with Pictures on, the Super-Gru pane draws its map, the run so far, its cl
 test("an ended Super-Gru run keeps its pictures, with its clock at the run's end, and no poll moves it", async ($, on) => {
   const iso = (minutesAgo: number) => new Date(T0 - minutesAgo * MIN).toISOString()
   const disk = superDisk()
-  disk['super-SUPER-1.log.jsonl'] = `${JSON.stringify({ at: iso(30), text: 'Started the run.' })}\n`
+  disk['super-SUPER-1.log.jsonl'] =
+    `${JSON.stringify({ at: iso(30), text: 'Started the run.' })}\n${JSON.stringify({ at: iso(10), text: 'Started the Gru for the export work.' })}\n`
   const seen = stage(on, disk, { session: 'sg', root: '/r' })
   seen.isPlaced = true
   const blits: string[] = []
@@ -2921,6 +2922,9 @@ test("an ended Super-Gru run keeps its pictures, with its clock at the run's end
   expect(blits.length).toBe(ended)
   // A redraw a minute later still shows the run's end.
   await pane.press({ key: 'tab-log' })
+  // The steps' picture stops at the run's end too: the word under its right end is that time, not `now`.
+  expect(await pane.find({ type: 'Image', key: 'log' })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: 'now' })).toBeUndefined()
   await pane.press({ key: 'tab-stats' })
   expect(String((await pane.find({ type: 'Image', key: 'clock' }))?.props.alt)).toBe(stood)
   await pane.press({ key: 'tab-overview' })

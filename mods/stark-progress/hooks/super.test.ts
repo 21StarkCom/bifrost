@@ -341,9 +341,10 @@ test("the map's data: each epic's tickets as stops, its start, its end and its t
       },
     }),
     'super-SUPER-7.log.jsonl': step(120, 'Started the run.'),
-    'super-SUPER-7.stats.json': counts(125, 100, 60_000),
+    // Super-Gru's own working time grows each second of a turn: its part counts whole minutes.
+    'super-SUPER-7.stats.json': counts(125, 100, 61_500),
     'run-STARK-7.json': JSON.stringify({ epic: 'STARK-7', tickets: ['STARK-71', 'STARK-72'] }),
-    // Its log's oldest line is later than the start its stats name: the older one is its start.
+    // Its log's oldest line is its start, though its stats began before it, as a Gru's run starts on its own pane.
     'run-STARK-7.log.jsonl': step(100, 'Read the list.'),
     'run-STARK-7.stats.json': counts(110, 300, 120_000),
     'STARK-71.json': file('STARK-71', 'closed', 80),
@@ -354,22 +355,29 @@ test("the map's data: each epic's tickets as stops, its start, its end and its t
     'STARK-82.json': file('STARK-82', 'closed', 20),
     'STARK-82.stats.json': counts(55, 600, 180_000),
     'STARK-83.json': file('STARK-83', 'blocked', 5),
-    // A stage that is none of the six reads `ticket`; STARK-85 has no file yet.
-    'STARK-84.json': file('STARK-84', 'odd', 30),
+    // A stage that is none of the six reads `ticket`, even one that names a key every object has; STARK-85 has no file yet.
+    'STARK-84.json': file('STARK-84', 'constructor', 30),
     // A queued epic's files are an earlier run's: it has no start. The totals count them, so it has a part.
     'run-STARK-9.stats.json': counts(999, 5, 5),
   }
   const b = buildSuper('super-SUPER-7.json', files, new Map(), T0)
   expect(b?.rows.map(r => r.stops)).toEqual([['done', 'done'], ['done', 'review', 'starting', 'blocked', 'todo'], []])
   expect(b?.rows.map(r => [r.started, r.ended])).toEqual([
-    [at(110), at(60)],
-    [at(55), null],
+    [at(100), at(60)],
+    [at(50), null],
     [null, null],
   ])
   expect(b?.rows.map(r => r.closes)).toEqual([[at(80), at(60)], [at(20)], []])
   expect(b?.rows.map(r => r.blocks)).toEqual([[], [at(5)], []])
-  // The run starts at the oldest of Super-Gru's log, its stats and each epic's start.
-  expect(b?.started).toBe(at(125))
+  // The run starts at Super-Gru's first step, though its tab's stats began before it. A ticket's stats (STARK-82's, 55
+  // minutes ago) name no start: they can be an earlier run's.
+  expect(b?.started).toBe(at(120))
+  // With no log yet, when its stats began; with neither, its first epic's start. An epic with no log starts when its Gru's stats began.
+  const { 'super-SUPER-7.log.jsonl': _log, ...unlogged } = files
+  expect(buildSuper('super-SUPER-7.json', unlogged, new Map(), T0)?.started).toBe(at(125))
+  const { 'super-SUPER-7.stats.json': _stats, 'run-STARK-7.log.jsonl': _gruLog, ...bareStart } = unlogged
+  const late = buildSuper('super-SUPER-7.json', bareStart, new Map(), T0)
+  expect([late?.rows[0]?.started, late?.started]).toEqual([at(110), at(110)])
   expect(b?.stats.tokens).toEqual({ input: 4, output: 1005, cacheRead: 8, cacheWrite: 12 })
   // Each epic's part is its Gru's and its workers', Super-Gru's own first; an epic with nothing counted has no part.
   expect(b?.stats.shares).toEqual([

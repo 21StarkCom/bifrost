@@ -644,9 +644,10 @@ its own counts; and the `Pictures` row under `This pane` in Settings.
   ticket closed, or to now; on it a dot at each ticket's close, a red cross
   where a ticket was blocked, and a ring at now while the epic is not done.
   It draws once the run has a start and a minute of time. The run starts at
-  the oldest of Super-Gru's log's lines, when its stats began, and each
-  epic's start; an epic starts at the oldest of its Gru's log's lines, when
-  its Gru's stats began, and when each of its tickets' stats began.
+  the oldest line of Super-Gru's log; with no log yet, when its stats began;
+  with neither, at its first epic's start. An epic starts at the oldest line
+  of its Gru's log, else when its Gru's stats began. A ticket's stats name no
+  start: its file stays after a close, so they can be an earlier run's.
 - Log: the steps on one line, Super-Gru's above and the Grus' below.
 - Mega stats, over the table: `⏱ Run time`, the red clock since the run
   started, and the token board of the whole run. Under the table: the epics

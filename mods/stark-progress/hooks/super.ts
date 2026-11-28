@@ -3,7 +3,7 @@ import { launched, MAX_WORKERS, nameOf, parse, startOf, titleIn, titlesOf } from
 import { buildSuperGithub } from './github'
 import type { RepoAnswer } from './github'
 import { buildLog, LOG_SHOWN, logName, logOf, runLogName, superLogName } from './log'
-import { runStatsName, statsName, statsOf, superStats, superStatsName } from './stats'
+import { runStatsName, statsName, superStats, superStatsName } from './stats'
 
 // What the Super-Gru pane draws (super-pane.tsx), from the Super-Gru run file
 // (skill/super-gru/references/run-file.md), each epic's Gru run file and
@@ -151,9 +151,12 @@ export function superTickets(name: string, files: Record<string, string>, kept: 
 const STOPS: readonly SuperStop[] = ['done', 'merged', 'review', 'pr', 'starting', 'blocked', 'todo']
 const STOP_OF: Record<string, SuperStop> = { closed: 'done', merged: 'merged', review: 'review', pr: 'pr', ticket: 'starting', blocked: 'blocked' }
 
-/** A ticket's stop from its file: a stage that is none of the six reads `ticket`, as every pane reads it; no file, `todo`. */
+/**
+ * A ticket's stop from its file: a stage that is none of the six reads `ticket`, as every pane reads it; no file, `todo`.
+ * A stage like `constructor` must not read a key every object has.
+ */
 const stopOf = (file: Record<string, unknown> | null): SuperStop =>
-  file === null ? 'todo' : ((typeof file.stage === 'string' ? STOP_OF[file.stage] : undefined) ?? 'starting')
+  file === null ? 'todo' : ((typeof file.stage === 'string' && Object.hasOwn(STOP_OF, file.stage) ? STOP_OF[file.stage] : undefined) ?? 'starting')
 
 /** A file's ISO time in ms, or null when it is none. */
 const stamp = (v: unknown): number | null => {
@@ -186,11 +189,9 @@ function rowOf(
       .flatMap(at => (at === null ? [] : [at]))
       .sort((a, b) => a - b)
   const closes = timesOf('closed')
-  // A kept log holds its newest lines alone, so its oldest line can be later than the start its stats name: the older of the two.
-  const starts = isQueued
-    ? []
-    : [startOf(log, undefined), statsOf(gruStats)?.since ?? null, ...stages.map(t => statsOf(files[statsName(t.id)])?.since ?? null)]
-  const begun = starts.flatMap(at => (at === null ? [] : [at]))
+  // An epic starts at its Gru's first step, as a Gru's run does on its own pane: its log's oldest line, else when its
+  // stats began. A ticket's stats name no start: its file stays after a close, so they can be an earlier run's.
+  const started = isQueued ? null : startOf(log, gruStats)
   const isEnded = gruState === 'reported' || gruState === 'ended'
   const state: SuperState =
     total !== null && total > 0 && done === total
@@ -217,7 +218,7 @@ function rowOf(
       blocked: blocked.length,
       gruState,
       stops: stages.map(t => stopOf(t.file)).sort((a, b) => STOPS.indexOf(a) - STOPS.indexOf(b)),
-      started: begun.length === 0 ? null : Math.min(...begun),
+      started,
       ended: state === 'done' ? (closes.at(-1) ?? null) : null,
       closes,
       blocks: timesOf('blocked'),
@@ -258,12 +259,15 @@ export function buildSuper(
   )
 
   const rows = built.map(b => ({ ...b.row, title: epicName(epicTitles.get(b.row.epic)) }))
-  const begun = [startOf(files[superLogName(launchId)], undefined), statsOf(files[superStatsName(launchId)])?.since ?? null, ...rows.map(r => r.started)]
-    .flatMap(at => (at === null ? [] : [at]))
+  // The run starts at Super-Gru's first step: its log's oldest line, else when its stats began, else its first epic's
+  // start. The stats began when the tab's session opened, which can be long before the run: the log comes first.
+  const epicStarts = rows.flatMap(r => (r.started === null ? [] : [r.started]))
+  const started =
+    startOf(files[superLogName(launchId)], files[superStatsName(launchId)]) ?? (epicStarts.length === 0 ? null : Math.min(...epicStarts))
 
   return {
     launchId,
-    started: begun.length === 0 ? null : Math.min(...begun),
+    started,
     rows,
     looks: built.flatMap(b => b.looks),
     settings: superSettingsOf(s.run, files[superSettingsName(launchId)]),

@@ -336,7 +336,8 @@ function runSoFar(ui: UI, w: number, b: SuperBoard) {
   const lanes = b.rows.flatMap(r => (r.started === null ? [] : [{ ...r, started: r.started }])).sort((x, y) => x.started - y.started)
   const idWidth = Math.max(0, ...lanes.map(l => l.epic.length)) + 2
   const now = b.endedAt ?? b.readAt
-  const columns = wideFor(w) - idWidth - 1
+  // A lane keeps 8 cells at the least: a canvas of no cells cannot be drawn, and a very long id would leave none.
+  const columns = Math.max(8, wideFor(w) - idWidth - 1)
   const drawn = lanePictures(P, columns, lanes, b.started, now)
   if (drawn === null) return null
 
@@ -432,7 +433,7 @@ function megaStats(ui: UI, w: number, b: SuperBoard, now: number) {
     <Box flexDirection="column">
       {picture(ui, 'epics-board', epicsBoardPicture(P, wideFor(w), b.rows))}
       {b.rows.length > EPICS_BOARD_MAX && (
-        <Text color={P.hint}>{`The board shows the first ${EPICS_BOARD_MAX} of ${b.rows.length} epics. The table names each one.`}</Text>
+        <Text color={P.hint}>{`The board shows the first ${EPICS_BOARD_MAX} of ${b.rows.length} epics. The Overview names each one.`}</Text>
       )}
     </Box>
   )
@@ -758,6 +759,8 @@ export function drawSuperPane(ui: UI, w: number, view: SuperPaneView) {
               b.endedAt === null ? `~/.cache/stark-progress/${superLogName(b.launchId)} and each live Gru's run log` : null,
               now,
               ["Super-Gru's steps", "the Grus' steps"],
+              // An ended run's steps stop at its end, which can be hours before now.
+              b.endedAt === null ? 'now' : sinceOf(now, now),
             )
           : view.tab === 'stats'
             ? megaStats(ui, w, b, now)

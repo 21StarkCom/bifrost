@@ -760,6 +760,7 @@ export function tabBar(
  * files that hold every step, the older ones the tab leaves out included;
  * null once those files are gone (an ended Super-Gru run's kept board).
  * `whose` names the two lines of the steps' picture: the run's own steps, and the others'.
+ * `until` is the word under the picture's right end: `now`, or when an ended run's kept board stopped.
  */
 export function logTab(
   ui: UI,
@@ -769,6 +770,7 @@ export function logTab(
   files: string | null,
   now?: number,
   whose: readonly [string, string] = ["Gru's steps", "the tickets' steps"],
+  until = 'now',
 ) {
   const { Box, Text, P } = ui
   const steps = log.days.reduce((n, d) => n + d.entries.length, 0)
@@ -794,7 +796,7 @@ export function logTab(
       {strip !== null && now !== undefined && (
         <Box flexDirection="column">
           {picture(ui, 'log', strip)}
-          {under(ui, 0, strip.columns, [sinceOf(strip.start, now), 'now'])}
+          {under(ui, 0, strip.columns, [sinceOf(strip.start, now), until])}
           {strip.isSplit && (
             <Box columnGap={2}>
               {keyOf(ui, P.blue, '●', whose[0])}

@@ -596,7 +596,7 @@ export const EPIC_INK: Record<SuperState, keyof Palette> = { done: 'green', 'in 
 /** Each state's word on the epics board. */
 const EPIC_WORD: Record<SuperState, string> = { done: 'DONE', 'in work': 'IN WORK', blocked: 'BLOCKED', waiting: 'WAITING' }
 
-/** The most epics the epics board lists: the table under it names every epic. */
+/** The most epics the epics board lists: the Overview names every epic. */
 export const EPICS_BOARD_MAX = 20
 
 /**
@@ -608,7 +608,7 @@ export const EPICS_BOARD_MAX = 20
 export function epicsBoardPicture(P: Palette, columns: number, rows: readonly Pick<SuperRow, 'epic' | 'done' | 'total' | 'state'>[]): Picture {
   const shown = rows.slice(0, EPICS_BOARD_MAX)
   const counts = shown.map(r => (r.total === null ? '' : `${r.done ?? 0}/${r.total}`))
-  const lines = shown.map((r, i) => ({ cells: [r.epic.toUpperCase(), counts[i] ?? '', EPIC_WORD[r.state]], lamp: P[r.state === 'waiting' ? 'track' : EPIC_INK[r.state]] }))
+  const lines = shown.map((r, i) => ({ cells: [r.epic.toUpperCase(), counts[i] ?? '', EPIC_WORD[r.state]], lamp: P[EPIC_INK[r.state]] }))
 
   return flapBoard(
     'epics',

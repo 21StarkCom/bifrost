@@ -419,7 +419,7 @@ test('the epics board lists each epic with its count, a lamp in its state color,
   expect(hasInk(1, 2, 0)).toBe(true)
   expect([hasInk(2, 0, 3), hasInk(2, 1, 3), hasInk(2, 6, 1)]).toEqual([true, true, true])
   expect([hasInk(1, 0, 1), hasInk(1, 4, 1), hasInk(2, 5, 2)]).toEqual([false, false, false])
-  // A long run: the board lists the first epics, and the table under it names each one.
+  // A long run: the board lists the first epics, and the Overview names each one.
   const many = Array.from({ length: EPICS_BOARD_MAX + 5 }, (_, i) => ({ epic: `STARK-${i}`, done: 0, total: 1, state: 'waiting' as const }))
   expect(epicsBoardPicture(P, 60, many).alt.split(' · ')).toHaveLength(EPICS_BOARD_MAX)
 })

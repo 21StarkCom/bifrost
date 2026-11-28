@@ -364,7 +364,7 @@ export type SuperRow = {
   gruState: 'queued' | 'live' | 'reported' | 'ended'
   /** Each of its tickets as a stop, the closed ones first, then by step, the blocked ones, and the ones with no file. */
   stops: SuperStop[]
-  /** When its Gru started: the oldest of its log's lines and of when its stats began; null with neither, and while it waits. */
+  /** When its Gru started: its log's oldest line, else when its stats began; null with neither, and while its Gru is queued. */
   started: number | null
   /** When its last ticket closed, once it is `done`; else null. */
   ended: number | null
@@ -445,7 +445,7 @@ export type SuperGithub = {
 /** What the Super-Gru pane draws. */
 export type SuperBoard = {
   launchId: string
-  /** When the run started: the oldest of Super-Gru's log's lines, of when its stats began, and of each epic's start; null with none. */
+  /** When the run started: Super-Gru's log's oldest line, else when its stats began, else its first epic's start; null with none. */
   started: number | null
   rows: SuperRow[]
   looks: SuperLook[]

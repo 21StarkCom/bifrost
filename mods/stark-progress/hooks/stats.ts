@@ -575,9 +575,14 @@ export function superStats(
       since: all.since,
       tokens: all.tokens,
       // Each epic's part of the run's output tokens and working time (its Gru's and its workers'), Super-Gru's own first.
+      // Super-Gru's own time is this tab's, and grows each second of a turn: in whole minutes, so the board does not
+      // change, and the pane does not draw again, each second.
       shares: [
         { title: 'Output tokens', parts: [{ id: null, value: own?.tokens.output ?? 0 }, ...rows.map(r => ({ id: r.epic, value: r.output }))] },
-        { title: 'Working time', parts: [{ id: null, value: own?.busyMs ?? 0 }, ...rows.map(r => ({ id: r.epic, value: r.busyMs }))] },
+        {
+          title: 'Working time',
+          parts: [{ id: null, value: Math.floor((own?.busyMs ?? 0) / 60_000) * 60_000 }, ...rows.map(r => ({ id: r.epic, value: r.busyMs }))],
+        },
       ]
         .map(s => ({ ...s, parts: s.parts.filter(p => p.value > 0) }))
         .filter(s => s.parts.length > 1),
