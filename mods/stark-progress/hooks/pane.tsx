@@ -43,7 +43,7 @@ import {
 } from './pictures'
 import type { Picture } from './pictures'
 import { counted, grouped, short } from './stats'
-import { burnSvg, hourSvg, rowSvg, runSvg } from './vectors'
+import { burnSvg, hourSvg, keySvg, pillSvg, rowSvg, runSvg } from './vectors'
 import { bar, dur, STAGES, STATION_LABELS } from './view'
 
 // The Gru pane: a calm board of one run (Overview) and the run's settings
@@ -549,15 +549,28 @@ export function hourKey(ui: UI) {
 /** An hour's words for a terminal with no pictures: the 12 cells the pane draws as text. */
 const hourAlt = (cells: readonly Cell[]) => `Last hour  ${cells.map(markOf).join('')}  now`
 
-/** A state as a pill: its word on its own color, a flag before it when it wants a look, its time after. */
-function statePill(ui: UI, state: BoardState, status: string) {
+/** The key of the rows' last hours on a surface with `Svg`, in the inks their strips draw with. */
+const HOUR_KEY = keySvg('Last hour:', [
+  { ink: 'bar', words: 'calls a minute', mark: 'bar' },
+  { ink: 'blocked', words: 'failed', mark: 'bar' },
+  { ink: 'done', words: 'milestone' },
+  { ink: 'amber', words: 'one long call', mark: 'dash' },
+])
+
+/**
+ * A state as a pill: its word on the ink its metro line draws in, a flag
+ * before it when it wants a look, its time after. The pill is a picture, so
+ * its color is the line's, never a theme key's.
+ */
+function statePill(ui: UI, Svg: NonNullable<UI['Svg']>, id: string, state: BoardState, status: string) {
   const { Box, Text, P } = ui
   const look = LOOK[state]
+  const pill = pillSvg(state, look.word)
 
   return (
-    <Box columnGap={1} flexShrink={0}>
+    <Box columnGap={1} flexShrink={0} alignItems="center">
       {look.flag !== null && <Text>{look.flag}</Text>}
-      <Text bold backgroundColor={P[look.ink]} color={P.chipText}>{` ${look.word} `}</Text>
+      <Svg key={`pill-${id}`} source={pill.source} alt={pill.alt} />
       {status !== '' && <Text color={P.hint}>{status}</Text>}
     </Box>
   )
@@ -570,7 +583,7 @@ function statePill(ui: UI, state: BoardState, status: string) {
  * metro line with each station's name, and its last hour beside it; a ticket
  * done or not started is one line. Every row a person selects stays a Button.
  */
-function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, board: Board, view: PaneView) {
+function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, board: Board, view: PaneView) {
   const { Box, Button, Text, P } = ui
   const rows = board.rows
   const scale = hourScale(rows)
@@ -579,7 +592,7 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, board: Board, view: P
   const groups: { name: string | null; rows: BoardRow[] }[] = view.doneLast
     ? [
         { name: 'In progress', rows: rows.filter(isActive) },
-        { name: 'Not started', rows: rows.filter(r => r.tone === 'none') },
+        { name: 'To do', rows: rows.filter(r => r.tone === 'none') },
         { name: 'Done', rows: rows.filter(r => r.tone === 'done') },
       ].filter(g => g.rows.length > 0)
     : [{ name: null, rows }]
@@ -591,15 +604,14 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, board: Board, view: P
   const next = others.find(o => o.launchId.localeCompare(board.launchId) > 0) ?? others[0]
   const hasStrips = rows.some(r => isActive(r) && hasHour(r.hour))
 
+  // A native button draws its own label, never a Text's colors: an id whose worker tab is open is a framed button.
   const idOf = (r: BoardRow) =>
     r.tab !== null ? (
-      <Button key={`tab-${r.id}`} plain onPress={() => view.openTab(r.id)}>
-        <Text bold mono backgroundColor={P.chip} color={P.chipText}>{` ${r.id} `}</Text>
+      <Button key={`tab-${r.id}`} onPress={() => view.openTab(r.id)}>
+        <Text>{r.id}</Text>
       </Button>
     ) : (
-      <Text mono color={P.id}>
-        {r.id}
-      </Text>
+      <Text color={P.id}>{`[${r.id}]`}</Text>
     )
   const nameOf = (r: BoardRow, isOpen: boolean, dim: boolean) => (
     <Button key={`row-${r.id}`} plain onPress={() => view.setFocus(isOpen ? '' : r.id)}>
@@ -632,7 +644,7 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, board: Board, view: P
             {idOf(r)}
             {nameOf(r, isOpen, false)}
           </Box>
-          {statePill(ui, r.state, r.status)}
+          {statePill(ui, Svg, r.id, r.state, r.status)}
         </Box>
         <Box marginTop={1}>{pic(`tk${r.id}`, rowSvg(r, isOpen || !hasHour(r.hour) ? null : r.hour, scale))}</Box>
         {isOpen && (
@@ -670,25 +682,9 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, board: Board, view: P
 
       <Box flexDirection="column" borderStyle="round" borderColor={P.track} paddingX={2} paddingY={1} gap={1}>
         {pic('run', run)}
-        <Box columnGap={2} flexWrap="wrap">
-          {steps.map((s, i) =>
-            s.count === 0 ? null : (
-              <Text key={`s${s.label}`}>
-                <Text color={P[STEP_INK[i] ?? 'gray']}>● </Text>
-                <Text color={P.text}>{`${s.label} ${s.count}`}</Text>
-              </Text>
-            ),
-          )}
-        </Box>
         {burn !== null && (
           <Box flexDirection="column" marginTop={1}>
-            <Box justifyContent="space-between" columnGap={2} flexWrap="wrap">
-              <Text bold>Tickets done over the run</Text>
-              <Box columnGap={2}>
-                {keyOf(ui, P.green, '━', 'done')}
-                {keyOf(ui, P.blue, '━', 'started')}
-              </Box>
-            </Box>
+            <Text bold>Tickets done over the run</Text>
             {pic('burn', burn)}
           </Box>
         )}
@@ -703,12 +699,7 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, board: Board, view: P
           </Text>
           {looks.map(r => (
             <Box key={`a${r.id}`} flexDirection="column" marginTop={1}>
-              <Box columnGap={1}>
-                <Text mono color={P.id}>
-                  {r.id}
-                </Text>
-                <Text bold>{r.name}</Text>
-              </Box>
+              {ticketLabel(ui, r.id, r.name, w - 4)}
               <Text color={P.text}>{r.attention}</Text>
             </Box>
           ))}
@@ -724,18 +715,11 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, board: Board, view: P
           {g.rows.map(ticket)}
         </Box>
       ))}
-      {hasStrips && (
-        <Box columnGap={2} flexWrap="wrap">
-          <Text color={P.hint}>Last hour:</Text>
-          {keyOf(ui, P.text, '▮', 'calls a minute')}
-          {keyOf(ui, P.blocked, '▮', 'failed')}
-          {keyOf(ui, P.green, '●', 'milestone')}
-          {keyOf(ui, P.amber, '┄', 'one long call')}
-        </Box>
-      )}
+      {/* A row Box draws the key at its own size: a column would stretch it to the pane's width, and its words with it. */}
+      {hasStrips && <Box>{pic('hourKey', HOUR_KEY)}</Box>}
       {view.focus === '' && (
         <Text color={P.hint}>
-          {rows.some(r => r.tab !== null) ? 'Select a name to see more, or a highlighted id to go to its tab.' : 'Select a name to see more.'}
+          {rows.some(r => r.tab !== null) ? "Select a name to see more, or an id's button to go to its tab." : 'Select a name to see more.'}
         </Text>
       )}
 
@@ -753,7 +737,7 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, board: Board, view: P
 }
 
 function overview(ui: UI, w: number, board: Board, view: PaneView) {
-  if (ui.Svg !== undefined) return deskOverview(ui, ui.Svg, board, view)
+  if (ui.Svg !== undefined) return deskOverview(ui, ui.Svg, w, board, view)
   const { Box, Button, Text, P } = ui
   const rows = board.rows
   const pics = ui.Image !== undefined
@@ -1308,9 +1292,18 @@ const PICTURES_ON: Record<'shown' | 'tmux' | 'none', string> = {
   none: 'This terminal shows no pictures, so the pane draws its graphs as text. kitty, Ghostty and iTerm2 show them.',
 }
 
-/** The Pictures choice of a pane's Settings: On, the pane draws its graphs as pictures in a terminal that shows them; `p` flips it. */
-export const picturesRow = (ui: UI, w: number, on: boolean, flip: () => unknown) =>
-  settingRow(ui, w, 'Pictures', toggle(ui, 'pictures', on, flip, 'p'), on ? PICTURES_ON[ui.held ?? 'shown'] : 'The pane draws its graphs as text.')
+/**
+ * The Pictures choice of a pane's Settings: On, the pane draws its graphs as pictures in a terminal that shows them; `p` flips it.
+ * `drawsSvg`: the pane draws pictures off the terminal too (the Gru pane's Overview), with the surface's `Svg`.
+ */
+export const picturesRow = (ui: UI, w: number, on: boolean, flip: () => unknown, drawsSvg = false) =>
+  settingRow(
+    ui,
+    w,
+    'Pictures',
+    toggle(ui, 'pictures', on, flip, 'p'),
+    !on ? 'The pane draws its graphs as text.' : drawsSvg && ui.Svg !== undefined ? 'The Overview draws its graphs as pictures.' : PICTURES_ON[ui.held ?? 'shown'],
+  )
 
 function settings(ui: UI, w: number, board: Board, view: PaneView) {
   const { Box, Text, P } = ui
@@ -1364,7 +1357,7 @@ function settings(ui: UI, w: number, board: Board, view: PaneView) {
           ? 'The ticket list shows in progress, then to do, then done, each under its own line. The GitHub tab shows open and draft PRs, then merged, then closed.'
           : 'The ticket list and the GitHub tab keep the order of the run.',
       )}
-      {picturesRow(ui, w, view.pictures, view.flipPictures)}
+      {picturesRow(ui, w, view.pictures, view.flipPictures, true)}
     </Box>
   )
 }

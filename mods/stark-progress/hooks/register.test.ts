@@ -1915,35 +1915,84 @@ test('a poll reads a log again only once it grew, and then shows the new step', 
   expect(await pane.find({ type: 'Text', text: 'Made the change.' })).toBeDefined()
 })
 
-test('the Gru pane draws on the desktop surface too, and a press there writes the run settings', async ($, on) => {
+test('the Gru pane draws its Overview as SVG on the desktop surface, and a press there writes the run settings', async ($, on) => {
+  const iso = (minutesAgo: number) => new Date(T0 - minutesAgo * MIN).toISOString()
   const disk: Record<string, string> = {
-    'run-STARK-10.json': JSON.stringify({ epic: 'STARK-10', session: 'gru', tickets: ['STARK-1', 'STARK-2'] }),
+    'run-STARK-10.json': JSON.stringify({ epic: 'STARK-10', session: 'gru', tickets: ['STARK-1', 'STARK-2', 'STARK-3'] }),
     'STARK-1.json': ticket('STARK-1', 'pr', { title: 'bragi: read the words file (slice 2 of 3)' }),
+    // Its worker's tab is open, and it made calls 3 minutes ago.
+    'STARK-1.beat.json': JSON.stringify({
+      updated: iso(1),
+      lastActivity: iso(1),
+      running: null,
+      minutes: [{ at: Math.floor((T0 - 3 * MIN) / MIN), calls: 5, fails: 1 }],
+      recent: [],
+      surface: SURFACE,
+    }),
+    'STARK-3.json': ticket('STARK-3', 'closed', { title: 'bragi: speak the hints' }),
   }
-  stage(on, disk, { session: 'gru', root: '/r/.claude/worktrees/STARK-10' })
+  const seen = stage(on, disk, { session: 'gru', root: '/r/.claude/worktrees/STARK-10' })
+  // Done tickets last, so the list draws its groups.
+  mock.store(on, { doneLast: true })
   const clock = mock.clock(on, { now: T0 })
   await $.session.start({ cwd: '/r/.claude/worktrees/STARK-10', surface: 'desktop', isInteractive: true })
   await clock.advance(1000)
 
   const pane = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect(await pane.find({ type: 'Text', text: 'Gru · STARK-10' })).toBeDefined()
-  expect(await pane.find({ type: 'Text', text: '0 of 2 done · 1 in progress · 1 not started' })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: /draws in the terminal/ })).toBeUndefined()
   // The app's own theme, light or dark: theme keys, never the terminal's dark-only hex palette.
   expect((await pane.find({ type: 'Text', text: '● this run' }))?.props.color).toBe('success')
-  expect((await pane.find({ type: 'Text', text: '0 of 2 done · 1 in progress · 1 not started' }))?.props.color).toBe('inactive')
-  // A bar takes its tone's theme key too: not started subtle, a moving PR the app's accent.
-  expect((await pane.findAll({ type: 'Text', text: /^ █/ })).map(n => n.props.color)).toEqual(['subtle', 'suggestion'])
-  // A ticket's id takes the app's accent; its name keeps the app's text color.
-  expect((await pane.find({ type: 'Text', text: /^\[STARK-1\]$/ }))?.props.color).toBe('suggestion')
-  expect((await pane.find({ type: 'Text', text: /^Read the words file$/ }))?.props.color).toBeUndefined()
-  // The station words line up over the track only in a face of one width.
-  expect((await pane.find({ type: 'Text', text: /^ +ticket PR +review/ }))?.props.mono).toBe(true)
+  // The engine keeps no key on an Svg: each picture is found by its words, which every surface keeps.
+  const pictures = async () => (await pane.findAll({ type: 'Svg' })).map(s => ({ alt: String(s.props.alt), source: String(s.props.source) }))
+  // The run's counts and its bar are one picture, whose words say every count; the terminal's text bar is gone.
+  // The run has no start yet, so no chart of the tickets done over it.
+  const [run, pill, row, key, ...more] = await pictures()
+  expect(run?.alt).toBe('1 done, 1 in progress, 1 not started. not started 1, ticket 0, PR 1, review 0, merge 0, done 1.')
+  expect(run?.source).toContain('@media (prefers-color-scheme: dark)')
+  expect(await pane.find({ type: 'Text', text: /^ █/ })).toBeUndefined()
+  // A ticket in progress: its state a pill in its metro line's ink, then the line and its last hour in one picture.
+  expect(pill?.alt).toBe('PR OPEN')
+  expect(pill?.source).toContain('class="f-pr"')
+  expect(row?.alt).toBe('Metro line: at PR. 5 calls in the last hour, 1 failed, 1 milestone.')
+  // The key of the strips is a picture too, so its marks take the strips' inks; a done ticket draws no picture.
+  expect(key?.alt).toBe('Last hour: calls a minute, failed, milestone, one long call.')
+  expect(more).toEqual([])
+  // An open tab's id is a framed native button, since a native button draws no Text color; the hint names it.
+  expect((await pane.find({ type: 'Button', key: 'tab-STARK-1' }))?.props.plain).toBeUndefined()
+  expect(await pane.find({ type: 'Text', text: "Select a name to see more, or an id's button to go to its tab." })).toBeDefined()
+  await pane.press({ key: 'tab-STARK-1' })
+  expect(seen.runs.filter(argv => argv[1] === 'focus')).toEqual([['muxctl', 'focus', SURFACE]])
+  // A ticket not started or done is one line: its id in the app's accent, its name dim, its state in words.
+  expect((await pane.find({ type: 'Text', text: /^\[STARK-2\]$/ }))?.props.color).toBe('suggestion')
+  expect((await pane.find({ type: 'Text', text: /^\[STARK-3\]$/ }))?.props.color).toBe('suggestion')
+  expect((await pane.find({ type: 'Text', text: 'Speak the hints' }))?.props.color).toBe('inactive')
+  // The groups keep the terminal's names.
+  for (const name of ['In progress', 'To do', 'Done']) expect(await pane.find({ type: 'Text', text: name })).toBeDefined()
+  // An opened row draws its line alone, and its hour as a chart with its axis below its words.
+  await pane.press({ key: 'row-STARK-1' })
+  expect((await pictures()).map(p => p.alt)).toEqual([
+    run?.alt,
+    'PR OPEN',
+    'Metro line: at PR.',
+    'Last hour, calls a minute: 5 calls in the last hour, 1 failed, 1 milestone.',
+    'Last hour: calls a minute, failed, milestone, one long call.',
+  ])
+  expect(await pane.find({ type: 'Text', text: /^In this step since/ })).toBeDefined()
   await pane.press({ key: 'tab-settings' })
   // A setting's value draws in a frame: a Button that is not plain.
   expect((await pane.find({ type: 'Button', key: 'set-decide' }))?.props.plain).toBeUndefined()
   await pane.press({ key: 'set-decide' })
   expect(JSON.parse(disk['run-STARK-10.settings.json'] ?? '{}')).toMatchObject({ decideForMe: false })
+
+  // The Pictures choice holds on the desktop too: Off, the Overview draws the text graphs.
+  expect(await pane.find({ type: 'Text', text: 'The Overview draws its graphs as pictures.' })).toBeDefined()
+  await pane.press({ key: 'set-pictures' })
+  expect(await pane.find({ type: 'Text', text: 'The pane draws its graphs as text.' })).toBeDefined()
+  await pane.press({ key: 'tab-overview' })
+  expect(await pane.findAll({ type: 'Svg' })).toEqual([])
+  expect(await pane.find({ type: 'Text', text: '1 of 3 done · 1 in progress · 1 not started' })).toBeDefined()
+  expect((await pane.find({ type: 'Text', text: /^ +ticket PR +review/ }))?.props.mono).toBe(true)
 })
 
 test('the ticket pane draws its ticket on the desktop surface', async ($, on) => {

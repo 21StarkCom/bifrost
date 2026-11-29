@@ -293,6 +293,8 @@ const drawsPictures = (on: boolean, shows: PictureShows) => on && (shows === 'sh
  * The elements a pane draws with. Only the terminal has an Image. While the
  * Pictures choice is On, the tab bar ends in the probe; the graphs are
  * pictures too, unless the probe found that this terminal holds them back.
+ * Every other surface has an Svg, which the Gru pane's Overview draws its
+ * graphs with while the choice is On.
  */
 async function uiOf($: EngineInterface, e: { surface: string }, els: Pick<Elements['terminal'], 'Box' | 'Text' | 'Button'>) {
   const pictures = await read($, picturesAtom)
@@ -300,7 +302,7 @@ async function uiOf($: EngineInterface, e: { surface: string }, els: Pick<Elemen
   const Probe = pictures && e.surface === 'terminal' ? (els as Elements['terminal']).Image : undefined
   const Image = drawsPictures(pictures, shows) ? Probe : undefined
   const held = Probe === undefined || Image !== undefined ? undefined : shows === 'none' ? ('none' as const) : ('tmux' as const)
-  const Svg = e.surface === 'terminal' ? undefined : (els as Partial<Elements['desktop']>).Svg
+  const Svg = pictures && e.surface !== 'terminal' ? (els as Partial<Elements['desktop']>).Svg : undefined
 
   return { ui: { Box: els.Box, Text: els.Text, Button: els.Button, P: paletteFor(e.surface), Image, Probe, held, Svg }, pictures }
 }

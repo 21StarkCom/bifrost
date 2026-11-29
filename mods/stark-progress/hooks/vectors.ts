@@ -7,14 +7,18 @@ import { STATION_LABELS, STAGES } from './view'
 // desktop app, VS Code, mobile). Pure: each function returns an SVG document
 // as a string. Those surfaces draw an SVG as an image, so it cannot read the
 // app's theme keys: each ink is a class with a light color and a dark one, by
-// `prefers-color-scheme`. Every count a picture holds is also in its `alt`.
-// Counts and elapsed times only, never a forecast.
+// `prefers-color-scheme`. The keys that name a picture's colors, and a state's
+// pill, draw in the same inks, so a key always matches its mark: a theme key
+// can draw another color in the app (`planMode` draws as `success` there).
+// Every count a picture holds is also in its `alt`. Counts and elapsed times
+// only, never a forecast.
 
-/** The inks a picture draws with: a state's own color, and the grays of the frame. */
-export type Ink = 'todo' | 'starting' | 'pr' | 'review' | 'merged' | 'done' | 'blocked' | 'amber' | 'track' | 'label' | 'bar' | 'strong'
+/** The inks a picture draws with: a state's own color, the grays of the frame, and the words on a pill. */
+export type Ink = 'todo' | 'starting' | 'pr' | 'review' | 'merged' | 'done' | 'blocked' | 'amber' | 'track' | 'label' | 'bar' | 'strong' | 'paper'
 
 // Light on white, dark on the app's dark gray. A line or a mark is at least 3:1
-// on its ground; `label` and `strong` carry words, at least 4.5:1.
+// on its ground; `label` and `strong` carry words, at least 4.5:1; `paper` is
+// the word on a state's pill.
 const INKS: Record<Ink, readonly [light: string, dark: string]> = {
   todo: ['#8c959f', '#6e7681'],
   starting: ['#0969da', '#58a6ff'],
@@ -28,6 +32,7 @@ const INKS: Record<Ink, readonly [light: string, dark: string]> = {
   label: ['#59636e', '#9198a1'],
   bar: ['#6e7d8f', '#7d8fa3'],
   strong: ['#1f2328', '#e6edf3'],
+  paper: ['#ffffff', '#0d1117'],
 }
 
 const FONT = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif"
@@ -66,9 +71,61 @@ export const STATE_INK: Record<BoardState, Ink> = {
 /** The ink of each step of the run's bar, in the spine's order. */
 export const STEP_INKS: readonly Ink[] = ['todo', 'starting', 'pr', 'review', 'merged', 'done']
 
+/** The glyph of each mark a key can draw. */
+const MARKS = { dot: '●', line: '━', bar: '▮', dash: '┄' } as const
+
+/** A key's mark and words: a dot, a short line, a bar or a dashed line, in its ink. */
+export type Key = { ink: Ink; words: string; mark?: keyof typeof MARKS }
+
+/**
+ * A row of keys, each a mark in its ink and its words: one `<text>` whose spans
+ * the surface lays out itself, so no width is guessed. `end` puts the row's
+ * right end at `x`; `lead` is words before the first key.
+ */
+function keyRow(x: number, y: number, keys: readonly Key[], anchor: 'start' | 'end' = 'start', lead = ''): string {
+  const spans = keys
+    .map(
+      (k, i) =>
+        `<tspan dx="${i === 0 && lead === '' ? 0 : 14}" class="f-${k.ink}">${MARKS[k.mark ?? 'dot']}</tspan>` +
+        `<tspan dx="5" class="f-label">${k.words}</tspan>`,
+    )
+    .join('')
+  const head = lead === '' ? '' : `<tspan class="f-label">${lead}</tspan>`
+
+  return `<text x="${n(x)}" y="${n(y)}" font-size="12" text-anchor="${anchor}">${head}${spans}</text>`
+}
+
+/** A row of keys on its own, after its words: the key of pictures that stand apart from it. */
+export function keySvg(words: string, keys: readonly Key[]): { source: string; alt: string } {
+  return {
+    source: svg(WIDE, 20, keyRow(0, 14, keys, 'start', words)),
+    alt: `${words} ${keys.map(k => k.words).join(', ')}.`,
+  }
+}
+
+/** A state's word on a pill of its own ink, in a face of one width so the pill fits the word. */
+export function pillSvg(state: BoardState, word: string): { source: string; alt: string } {
+  // A gray pill takes the label's darker gray: white words on the light gray read under 4.5:1.
+  const ink: Ink = state === 'todo' ? 'label' : STATE_INK[state]
+  const w = Math.round(word.length * 6.6 + 14)
+  const h = 18
+  const face = 'font-family:ui-monospace,SFMono-Regular,Menlo,monospace'
+
+  return {
+    source: svg(
+      w,
+      h,
+      `<rect width="${w}" height="${h}" rx="4" class="f-${ink}"/>` +
+        `<text x="${n(w / 2)}" y="12.5" font-size="11" font-weight="700" text-anchor="middle" class="f-paper" style="${face}">${word}</text>`,
+    ),
+    alt: word,
+  }
+}
+
 /**
  * The run at a glance: three big counts (done, in progress, not started), then
- * one bar with a part for each step that has a ticket, as wide as its share.
+ * one bar with a part for each step that has a ticket, as wide as its share,
+ * and under it a key for each of those parts: its step and its count.
  */
 export function runSvg(steps: readonly StepCount[], counts: { done: number; inProgress: number; notStarted: number }): { source: string; alt: string } {
   const total = steps.reduce((a, s) => a + s.count, 0)
@@ -88,7 +145,7 @@ export function runSvg(steps: readonly StepCount[], counts: { done: number; inPr
   const y = 78
   const h = 12
   const gap = 3
-  const parts = steps.flatMap((s, i) => (s.count === 0 ? [] : [{ count: s.count, ink: STEP_INKS[i] ?? 'todo' }]))
+  const parts = steps.flatMap((s, i) => (s.count === 0 ? [] : [{ count: s.count, label: s.label, ink: STEP_INKS[i] ?? 'todo' }]))
   const room = WIDE - gap * Math.max(parts.length - 1, 0)
   let x = 0
   const bars =
@@ -105,9 +162,10 @@ export function runSvg(steps: readonly StepCount[], counts: { done: number; inPr
           .join('')
   // The bar's ends are round, its inner joins square: a clip of one pill over the parts.
   const clip = `<clipPath id="pill"><rect x="0" y="${y}" width="${WIDE}" height="${h}" rx="${h / 2}"/></clipPath>`
+  const key = parts.length === 0 ? '' : keyRow(0, y + h + 22, parts.map(p => ({ ink: p.ink, words: `${p.label} ${p.count}` })))
 
   return {
-    source: svg(WIDE, y + h + 2, `${head}<defs>${clip}</defs><g clip-path="url(#pill)">${bars}</g>`),
+    source: svg(WIDE, y + h + (parts.length === 0 ? 2 : 28), `${head}<defs>${clip}</defs><g clip-path="url(#pill)">${bars}</g>${key}`),
     alt: `${counts.done} done, ${counts.inProgress} in progress, ${counts.notStarted} not started. ${steps.map(s => `${s.label} ${s.count}`).join(', ')}.`,
   }
 }
@@ -117,8 +175,8 @@ const MIN = 60_000
 /**
  * The run so far: the tickets done over time as a stepped line with a soft
  * fill, the tickets started as a thin line above it, and all the run's tickets
- * as a dashed line, with the axis's words. Null before the run has a start, or
- * a minute of time.
+ * as a dashed line, with the axis's words and a key of the two lines. Null
+ * before the run has a start, or a minute of time.
  */
 export function burnSvg(board: Pick<{ rows: BoardRow[]; started: number | null; readAt: number }, 'rows' | 'started' | 'readAt'>): { source: string; alt: string } | null {
   const total = board.rows.length
@@ -133,9 +191,10 @@ export function burnSvg(board: Pick<{ rows: BoardRow[]; started: number | null; 
   const inRun = (t: number) => Math.max(start, Math.min(t, end))
   const closes = board.rows.flatMap(r => (r.closed === null ? [] : [inRun(r.closed)])).sort((a, b) => a - b)
   const begun = begins.map(inRun).sort((a, b) => a - b)
-  const H = 150
+  const H = 170
   const left = 26
-  const top = 10
+  // The key of the two lines stands above the chart, at its right end.
+  const top = 30
   const bottom = H - 24
   const x = (t: number) => left + ((t - start) / (end - start)) * (WIDE - left - 6)
   const y = (v: number) => top + (1 - v / total) * (bottom - top)
@@ -160,7 +219,11 @@ export function burnSvg(board: Pick<{ rows: BoardRow[]; started: number | null; 
       `${grid}<line x1="${left}" x2="${WIDE}" y1="${n(y(0))}" y2="${n(y(0))}" class="s-track" stroke-width="1.5"/>` +
         `<path d="${area}" class="f-done" fill-opacity="0.14"/>` +
         `<path d="${stepped(begun)}" fill="none" class="s-starting" stroke-width="1.75" stroke-linejoin="round"/>` +
-        `<path d="${done}" fill="none" class="s-done" stroke-width="2.75" stroke-linejoin="round"/>${dots}${axis}`,
+        `<path d="${done}" fill="none" class="s-done" stroke-width="2.75" stroke-linejoin="round"/>${dots}${axis}` +
+        keyRow(WIDE, 14, [
+          { ink: 'done', words: 'done', mark: 'line' },
+          { ink: 'starting', words: 'started', mark: 'line' },
+        ], 'end'),
     ),
     alt: `${closes.length} of ${total} tickets done since ${clockOf(start)}; ${begun.length} started.`,
   }
