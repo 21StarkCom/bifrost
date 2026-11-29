@@ -760,12 +760,15 @@ pictures. It holds one ticket, so nothing on it opens.
   ticket's name in bold (its id when its file has no title), and under it the
   id (only when a name stands above) with its repo, the slice and when the
   ticket started; then `Part of <epic> · <epic title>` when an epic's run
-  lists the ticket. `What is the current status?`: in bold, a sentence for
+  lists the ticket (`Part of <epic>` until a title is known). `What is the
+  current status?`: in bold, a sentence for
   the step (`The ticket has no PR yet.`, `The PR is open.`, `The PR is in
   review.`, `The PR is merged.` or `The ticket is done.`) and one for its
   state: `It has been at this step for 36m.`, a hold (`Your settings hold the
   merge.`, then the time at the step), a block, a worker with no tool call,
-  one long call with its tool, or no stage change or commit. Under it, `It is
+  one long call with its tool, or no stage change or commit. A blocked
+  ticket's file keeps no stage history, so its step says only `The ticket has
+  a PR.` or `The ticket has no PR yet.` Under it, `It is
   worth a look.` in amber, with the reason when the status does not say it
   (`It is worth a look: 5 of the last 10 calls failed.`), and for a hold the
   setting that clears it; with nothing to look at, `🌿 Nothing needs you right
@@ -777,7 +780,8 @@ pictures. It holds one ticket, so nothing on it opens.
   ticket's metro line with each station's name.
 - `Activity`, a card: the lines of the text Overview, then the last hour as
   a chart with an axis, and the key of its marks. An hour with no call,
-  milestone or running call draws no chart.
+  milestone or running call draws no chart. With no heartbeat, the text
+  Overview's 12 cells stand in when they hold a milestone.
 
 Unlike a terminal picture, an SVG holds its own words: the counts, the axis
 words, the station names and the keys. Each picture's `alt` says the totals

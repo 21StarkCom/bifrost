@@ -100,7 +100,7 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, t: TicketB
       <Box flexDirection="column">
         <Text bold>Where it is</Text>
         <Box {...card} gap={1}>
-          <Box>{statePill(ui, Svg, t.id, t.state, t.status)}</Box>
+          {statePill(ui, Svg, t.id, t.state, t.status)}
           {pic('track', rowSvg(t, null, scale, wide))}
         </Box>
       </Box>

@@ -71,7 +71,7 @@ const STEPS = ['The ticket has no PR yet.', 'The PR is open.', 'The PR is in rev
 const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1)
 
 /** A state's own sentence after the step's: how long the ticket has been there, or what its state says. Null with nothing to add. */
-function stateWords(t: Pick<TicketBoard, 'state' | 'status' | 'hold' | 'attention'>): string | null {
+function stateWords(t: Pick<TicketBoard, 'state' | 'status' | 'attention'>): string | null {
   const here = (time: string) => (time === '' ? null : `It has been at this step for ${time}.`)
   switch (t.state) {
     case 'todo':
@@ -80,12 +80,12 @@ function stateWords(t: Pick<TicketBoard, 'state' | 'status' | 'hold' | 'attentio
     case 'blocked':
       return t.status === '' ? 'It is blocked.' : `It has been blocked for ${t.status}.`
     case 'held': {
-      // A held ticket's words are its hold, then its time in the step when the file has one.
-      const lead = `${t.hold} · `
-      const held = t.hold === null ? 'Your settings hold it.' : `Your settings hold the ${t.hold}.`
-      const time = here(t.status.startsWith(lead) ? t.status.slice(lead.length) : '')
+      // A held ticket's words are its hold, then its time in the step when the file has one: `merge · 12m`.
+      const [hold = '', time = ''] = t.status.split(' · ')
+      const held = `Your settings hold the ${hold}.`
+      const since = here(time)
 
-      return time === null ? held : `${held} ${time}`
+      return since === null ? held : `${held} ${since}`
     }
     case 'running':
       // The pane's own reason names the tool: `one Bash call has run for 20m`.
@@ -108,9 +108,17 @@ const SAYS_WHY: ReadonlySet<TicketBoard['state']> = new Set(['blocked', 'held', 
  * already reads: a step, a state and elapsed times, never a forecast.
  */
 export function ticketSummaryOf(
-  t: Pick<TicketBoard, 'id' | 'name' | 'repo' | 'slice' | 'epic' | 'epicTitle' | 'at' | 'state' | 'status' | 'hold' | 'attention' | 'next' | 'log'>,
+  t: Pick<TicketBoard, 'id' | 'name' | 'repo' | 'slice' | 'epic' | 'epicTitle' | 'at' | 'state' | 'status' | 'attention' | 'next' | 'log'>,
 ): TicketSummary {
-  const step = t.at < 0 ? 'The ticket is not started.' : (STEPS[t.at] ?? 'The ticket is done.')
+  // A blocked ticket's file keeps no stage history: it says only whether the ticket has a PR, never that PR's state.
+  const step =
+    t.state === 'blocked'
+      ? t.at > 0
+        ? 'The ticket has a PR.'
+        : 'The ticket has no PR yet.'
+      : t.at < 0
+        ? 'The ticket is not started.'
+        : (STEPS[t.at] ?? 'The ticket is done.')
   const state = stateWords(t)
   // A slow ticket's own sentence says it has no stage change or commit; failed calls are a reason of their own.
   const saysWhy = SAYS_WHY.has(t.state) || (t.attention?.startsWith('no stage change') ?? false)

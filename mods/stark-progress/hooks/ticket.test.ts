@@ -189,13 +189,13 @@ test('the summary says a hold, a block, a quiet worker, a long call and a slow t
     next: 'Next step: wait for your merge OK.',
   })
   expect(summary('merged', { hold: 'release' }).status).toBe('The PR is merged. Your settings hold the release. It has been at this step for 10m.')
-  // A block stands at the PR when the file names one, else at the ticket.
+  // A blocked ticket's file keeps no stage history: the answer says only whether it has a PR, never that the PR is open.
   expect(summary('blocked')).toMatchObject({
     status: 'The ticket has no PR yet. It has been blocked for 10m.',
     look: 'It is worth a look.',
     next: 'Next step: wait for the block to clear.',
   })
-  expect(summary('blocked', { pr: 'https://github.com/o/r/pull/7' }).status).toBe('The PR is open. It has been blocked for 10m.')
+  expect(summary('blocked', { pr: 'https://github.com/o/r/pull/7' }).status).toBe('The ticket has a PR. It has been blocked for 10m.')
   expect(summary('blocked', { updated: null }).status).toBe('The ticket has no PR yet. It is blocked.')
 
   const beat = (b: Record<string, unknown>) => ({ 'STARK-1.beat.json': JSON.stringify({ minutes: [], recent: [], running: null, ...b }) })
@@ -224,6 +224,19 @@ test('the summary says a hold, a block, a quiet worker, a long call and a slow t
     status: 'The PR is open. It has been at this step for 10m.',
     look: 'It is worth a look: 5 of the last 10 calls failed.',
   })
+})
+
+test('the summary has a sentence for a ticket not started, and for a state whose words name no time', () => {
+  // buildTicket makes none of these: a ticket pane's ticket has a file, and its quiet and slow states have a time.
+  const base = buildTicket('STARK-1', T0, { 'STARK-1.json': ticket('pr') }, new Map(), null)
+  if (base === null) throw new Error('no ticket')
+  const of = (change: Partial<typeof base>) => ticketSummaryOf({ ...base, ...change }).status
+  expect(of({ at: -1, state: 'todo', status: '' })).toBe('The ticket is not started.')
+  expect(of({ state: 'quiet', status: '' })).toBe('The PR is open. Its worker is quiet.')
+  expect(of({ state: 'slow', status: '' })).toBe('The PR is open. It is slow.')
+  // A hold with no time of its stage names the hold alone, and a long call with no reason names no tool.
+  expect(of({ state: 'held', status: 'release' })).toBe('The PR is open. Your settings hold the release.')
+  expect(of({ state: 'running', status: '20m', attention: null })).toBe('The PR is open. One call has run for 20m.')
 })
 
 test("the summary ends on the newest step of the ticket's log, with its day when that is not today", () => {
