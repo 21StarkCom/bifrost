@@ -79,12 +79,12 @@ function style(body: string): string {
   return `<style>text{${FONT}}${named.map(c => rule(c, 0)).join('')}@media (prefers-color-scheme: dark){${named.map(c => rule(c, 1)).join('')}}</style>`
 }
 
-const svg = (w: number, h: number, body: string) =>
+export const svg = (w: number, h: number, body: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${style(body)}${body}</svg>`
 
-const n = (v: number) => (Math.round(v * 10) / 10).toString()
+export const n = (v: number) => (Math.round(v * 10) / 10).toString()
 
-const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(v, high))
+export const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(v, high))
 
 /** The width of one column of a pane off the terminal, in the pixels a picture is drawn in. */
 export const COLUMN = 8.8
@@ -121,7 +121,7 @@ export type Key = { ink: Ink; words: string; mark?: keyof typeof MARKS }
  * the surface lays out itself, so no width is guessed. `end` puts the row's
  * right end at `x`; `lead` is words before the first key.
  */
-function keyRow(x: number, y: number, keys: readonly Key[], anchor: 'start' | 'end' = 'start', lead = ''): string {
+export function keyRow(x: number, y: number, keys: readonly Key[], anchor: 'start' | 'end' = 'start', lead = ''): string {
   const spans = keys
     .map(
       (k, i) =>
@@ -151,8 +151,13 @@ const letter = (ch: string) => (ch === ' ' ? 0.32 : ch === 'I' ? 0.34 : ch === '
  * the pill leaves it, so the pill fits any face.
  */
 export function pillSvg(state: BoardState, word: string): { source: string; alt: string } {
-  // The light gray carries no word at 4.5:1: a pill not started takes the label's gray.
-  const ink: Ink = state === 'todo' ? 'label' : STATE_INK[state]
+  return tagSvg(STATE_INK[state], word)
+}
+
+/** A word on a soft pill of `ink`, as a state's pill is: the tag of anything that has an ink, such as a PR's state. */
+export function tagSvg(of: Ink, word: string): { source: string; alt: string } {
+  // The light gray carries no word at 4.5:1: a gray pill takes the label's gray.
+  const ink: Ink = of === 'todo' ? 'label' : of
   const size = 10
   const words = [...word].reduce((a, ch) => a + letter(ch) * size, 0) + 0.6 * Math.max(word.length - 1, 0)
   const w = Math.round(words + 28)
