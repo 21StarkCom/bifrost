@@ -289,6 +289,53 @@ export function stepCounts(rows: readonly Pick<BoardRow, 'at' | 'tone' | 'attent
   return steps
 }
 
+/** The Overview's answers to its two questions, in plain words. */
+export type Summary = {
+  /** What the run works on: the epic's title, else its id. */
+  work: string
+  /** Under it: the epic's id when the title stands above, the count of tickets, and the repos. */
+  where: string
+  /** Where the run stands: its tickets done, in progress and not started, a sentence each. */
+  status: string
+  /** How many tickets are worth a look, as a sentence; null with none. */
+  looks: string | null
+  /** The newest step of the run's logs, after its local time; null with no step yet. */
+  latest: string | null
+}
+
+const isAre = (n: number) => (n === 1 ? 'is' : 'are')
+
+/**
+ * What the run works on and where it stands now, for the two questions at the
+ * top of the Overview. Counts and the newest step only, never a forecast.
+ */
+export function summaryOf(board: Pick<Board, 'epic' | 'title' | 'repos' | 'rows' | 'done' | 'inProgress' | 'notStarted' | 'log'>): Summary {
+  const total = board.rows.length
+  const looks = board.rows.filter(r => r.attention !== null).length
+  const tickets = `${total} ticket${total === 1 ? '' : 's'}`
+  const status =
+    total === 0
+      ? 'The run has no ticket yet.'
+      : board.done === total
+        ? total === 1
+          ? 'The 1 ticket is done.'
+          : `All ${total} tickets are done.`
+        : [
+            board.done === 0 ? 'No ticket is done yet.' : `${board.done} of ${total} tickets ${isAre(board.done)} done.`,
+            ...(board.inProgress > 0 ? [`${board.inProgress} ${isAre(board.inProgress)} in progress.`] : []),
+            ...(board.notStarted > 0 ? [`${board.notStarted} ${isAre(board.notStarted)} not started.`] : []),
+          ].join(' ')
+  const newest = board.log.days[0]?.entries[0]
+
+  return {
+    work: board.title ?? board.epic,
+    where: `${board.title === null ? '' : `${board.epic} · `}${tickets}${board.repos.length > 0 ? ` in ${board.repos.join(' + ')}` : ''}`,
+    status,
+    looks: looks === 0 ? null : looks === 1 ? '1 ticket is worth a look.' : `${looks} tickets are worth a look.`,
+    latest: newest === undefined ? null : `Last step, ${newest.clock}: ${newest.who === null ? '' : `${newest.who}: `}${newest.text}`,
+  }
+}
+
 function detailOf(
   hasFile: boolean,
   title: string | null,

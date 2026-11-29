@@ -17,7 +17,7 @@ import type {
   StatsView,
   Tokens,
 } from '../types'
-import { clockOf, MAX_WORKERS, stepCounts } from './board'
+import { clockOf, MAX_WORKERS, stepCounts, summaryOf } from './board'
 import { secs } from './github'
 import { dayOf } from './log'
 import {
@@ -602,6 +602,7 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, board: Boa
       ].filter(g => g.rows.length > 0)
     : [{ name: null, rows }]
   const steps = stepCounts(rows)
+  const sum = summaryOf(board)
   // A card's frame and its padding of two columns a side take the room of about five columns.
   const wide = wideOf(w - CARD_COLUMNS)
   const run = runSvg(steps, board, wide)
@@ -683,17 +684,22 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, board: Boa
 
   return (
     <Box flexDirection="column" gap={1}>
-      <Box flexDirection="column">
-        <Box justifyContent="space-between" columnGap={1}>
-          <Text bold>{board.title ?? `Gru · ${board.epic}`}</Text>
-          <Text color={P.green}>{board.isOwn ? '● this run' : '● live'}</Text>
+      {/* The pane opens on two questions and a short answer to each: what the run works on, and where it stands now. */}
+      <Box {...card} gap={1}>
+        <Box flexDirection="column">
+          <Box justifyContent="space-between" columnGap={1}>
+            <Text color={P.hint}>What are we working on?</Text>
+            <Text color={P.green}>{board.isOwn ? '● this run' : '● live'}</Text>
+          </Box>
+          <Text bold>{sum.work}</Text>
+          <Text color={P.hint}>{`${sum.where}${board.started === null ? '' : ` · started ${startedWords(board.started, board.readAt)}`}`}</Text>
         </Box>
-        <Text color={P.hint}>
-          {/* With no title, the bold line already says `Gru · <epic>`. */}
-          {`${board.title === null ? '' : `Gru · ${board.epic} · `}${board.repos.length > 0 ? board.repos.join(' + ') : board.launchId}${
-            board.started === null ? '' : ` · started ${startedWords(board.started, board.readAt)}`
-          }`}
-        </Text>
+        <Box flexDirection="column">
+          <Text color={P.hint}>What is the current status?</Text>
+          <Text bold>{sum.status}</Text>
+          {sum.looks !== null && <Text color={P.amber}>{sum.looks}</Text>}
+          {sum.latest !== null && <Text color={P.hint}>{sum.latest}</Text>}
+        </Box>
       </Box>
 
       <Box {...card} gap={1}>

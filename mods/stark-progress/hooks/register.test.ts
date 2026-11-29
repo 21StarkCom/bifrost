@@ -1939,11 +1939,18 @@ test('the Gru pane draws its Overview as SVG on the desktop surface, and a press
   await clock.advance(1000)
 
   const pane = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  expect(await pane.find({ type: 'Text', text: 'Gru · STARK-10' })).toBeDefined()
+  // The pane opens on its two questions, each with a short answer: the run has no title, so its id says what it works on.
+  const texts = (await pane.findAll({ type: 'Text' })).map(t => String(t.text))
+  const after = (words: string) => texts[texts.indexOf(words) + 1]
+  expect(after('What are we working on?')).toBe('● this run')
+  expect(texts[texts.indexOf('What are we working on?') + 2]).toBe('STARK-10')
+  expect(texts[texts.indexOf('What are we working on?') + 3]).toBe('3 tickets in bragi · started 14:00, 0m ago')
+  expect(after('What is the current status?')).toBe('1 of 3 tickets is done. 1 is in progress. 1 is not started.')
+  expect((await pane.find({ type: 'Text', text: '1 of 3 tickets is done. 1 is in progress. 1 is not started.' }))?.props.bold).toBe(true)
+  // No ticket is worth a look, and no log has a step yet.
+  expect(await pane.find({ type: 'Text', text: /worth a look\.$/ })).toBeUndefined()
+  expect(await pane.find({ type: 'Text', text: /^Last step/ })).toBeUndefined()
   expect(await pane.find({ type: 'Text', text: /draws in the terminal/ })).toBeUndefined()
-  // With no title, the line under the bold one does not say `Gru · STARK-10` again.
-  expect((await pane.findAll({ type: 'Text', text: /^bragi · started / })).length).toBe(1)
-  expect(await pane.find({ type: 'Text', text: /^Gru · STARK-10 · / })).toBeUndefined()
   // The app's own theme, light or dark: theme keys, never the terminal's dark-only hex palette.
   expect((await pane.find({ type: 'Text', text: '● this run' }))?.props.color).toBe('success')
   // The engine keeps no key on an Svg: each picture is found by its words, which every surface keeps.

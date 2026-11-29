@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { buildBoard, nameOf, runsOf, settingsOf, startOf, stepCounts } from './board'
+import { buildBoard, nameOf, runsOf, settingsOf, startOf, stepCounts, summaryOf } from './board'
 import { isRunName } from './view'
 
 const T0 = Date.parse('2026-10-29T12:00:00Z')
@@ -291,4 +291,53 @@ test('the graph counts each ticket at its step, and the ones worth a look there'
     ['done', 1, 0],
   ])
   expect(stepCounts([]).every(s => s.count === 0)).toBe(true)
+})
+
+test("the Overview's summary says what the run works on and where it stands, in plain sentences", () => {
+  type In = Parameters<typeof summaryOf>[0]
+  const rows = (looks: number, total: number) => Array.from({ length: total }, (_, i) => ({ attention: i < looks ? 'blocked' : null })) as unknown as In['rows']
+  const board = (over: Partial<In> & { total?: number; looks?: number }): In => ({
+    epic: 'STARK-1200',
+    title: 'Export the reading list',
+    repos: ['bragi'],
+    rows: rows(over.looks ?? 0, over.total ?? 4),
+    done: 1,
+    inProgress: 2,
+    notStarted: 1,
+    log: { days: [], older: 0 },
+    ...over,
+  })
+
+  // A title says the work; the id, the count of tickets and the repos stand under it.
+  expect(summaryOf(board({}))).toEqual({
+    work: 'Export the reading list',
+    where: 'STARK-1200 · 4 tickets in bragi',
+    status: '1 of 4 tickets is done. 2 are in progress. 1 is not started.',
+    looks: null,
+    latest: null,
+  })
+  // With no title, the id says the work, and it is not said again under it.
+  expect(summaryOf(board({ title: null, repos: [] }))).toMatchObject({ work: 'STARK-1200', where: '4 tickets' })
+  expect(summaryOf(board({ repos: ['bragi', 'idun'] })).where).toBe('STARK-1200 · 4 tickets in bragi + idun')
+
+  // Each count is its own sentence, and a count of 0 is left out.
+  expect(summaryOf(board({ done: 0, inProgress: 1, notStarted: 3 })).status).toBe('No ticket is done yet. 1 is in progress. 3 are not started.')
+  expect(summaryOf(board({ done: 3, inProgress: 1, notStarted: 0 })).status).toBe('3 of 4 tickets are done. 1 is in progress.')
+  expect(summaryOf(board({ done: 4, inProgress: 0, notStarted: 0 })).status).toBe('All 4 tickets are done.')
+  expect(summaryOf(board({ total: 1, done: 1, inProgress: 0, notStarted: 0 })).status).toBe('The 1 ticket is done.')
+  expect(summaryOf(board({ total: 0, done: 0, inProgress: 0, notStarted: 0 }))).toMatchObject({ status: 'The run has no ticket yet.', where: 'STARK-1200 · 0 tickets in bragi' })
+  // Counts only: nothing forecasts the time left.
+  expect(summaryOf(board({})).status).not.toMatch(/left|ETA|~\d/)
+
+  // The tickets worth a look, as a sentence.
+  expect(summaryOf(board({ looks: 1 })).looks).toBe('1 ticket is worth a look.')
+  expect(summaryOf(board({ looks: 2 })).looks).toBe('2 tickets are worth a look.')
+
+  // The newest step of the logs, after its time; a step of the run's own log names no one.
+  const step = (who: string | null, text: string) => ({ at: T0, clock: '12:41', who, id: null, isRun: who === null, text })
+  const log = (...entries: ReturnType<typeof step>[]) => ({ days: [{ label: null, entries }], older: 0 })
+  expect(summaryOf(board({ log: log(step('Cache the export index', 'Opened the PR.'), step('Gru', 'Started 2 Minions.')) })).latest).toBe(
+    'Last step, 12:41: Cache the export index: Opened the PR.',
+  )
+  expect(summaryOf(board({ log: log(step(null, 'Started 2 Minions.')) })).latest).toBe('Last step, 12:41: Started 2 Minions.')
 })
