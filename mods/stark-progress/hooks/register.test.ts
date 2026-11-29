@@ -1996,7 +1996,7 @@ test('the Gru pane draws its Overview as SVG on the desktop surface, and a press
   expect(JSON.parse(disk['run-STARK-10.settings.json'] ?? '{}')).toMatchObject({ decideForMe: false })
 
   // The Pictures choice holds on the desktop too: Off, the Overview draws the text graphs.
-  expect(await pane.find({ type: 'Text', text: 'The Overview draws its graphs as pictures.' })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: 'The pane draws its graphs as pictures.' })).toBeDefined()
   await pane.press({ key: 'set-pictures' })
   expect(await pane.find({ type: 'Text', text: 'The pane draws its graphs as text.' })).toBeDefined()
   await pane.press({ key: 'tab-overview' })
@@ -2943,7 +2943,7 @@ test("an hour's axis names its half only when that is a whole count, and its wor
   await pane.unmount()
 })
 
-test("the desktop app's pane draws no clock, so no poll sends it a picture", async ($, on) => {
+test("the desktop app's Stats tab draws its clock, its token board and its share bars as SVG, and no poll sends it a picture", async ($, on) => {
   const seen = stage(on, pictureRun(), { session: 'gru', root: '/r/.claude/worktrees/STARK-10' })
   seen.isPlaced = true
   const blits: string[] = []
@@ -2957,8 +2957,60 @@ test("the desktop app's pane draws no clock, so no poll sends it a picture", asy
   const pane = await $.ui.mount({ ...PANE, surface: 'desktop' })
   await pane.press({ key: 'tab-stats' })
   expect(await pane.findAll({ type: 'Image' })).toEqual([])
+  const pictures = async () => (await pane.findAll({ type: 'Svg' })).map(s => ({ alt: String(s.props.alt), source: String(s.props.source) }))
+  const [time, board, output, working, ...more] = await pictures()
+  // The clock since the run's oldest log line, 130 minutes ago; it counts by itself, so no blit moves it.
+  expect(await pane.find({ type: 'Text', text: '⏱ Run time' })).toBeDefined()
+  expect(time?.alt).toMatch(/^02:10:0\d$/)
+  expect(time?.source).toContain('@keyframes t10a{')
+  expect(time?.source).toContain('step-end')
+  // The whole run's tokens, Gru's and the ticket's, on the departures board.
+  expect(board?.alt).toBe('TOKENS: IN 1,500 · OUT 8,000 · CACHE READ 400,000 · CACHE WRITE 5,000')
+  // A share bar for each count, its key in the picture: Gru's part in gray, then the ticket's.
+  expect(await pane.find({ type: 'Text', text: 'Output tokens, by session' })).toBeDefined()
+  expect(output?.alt).toBe('Gru 25% · [STARK-2] 75%')
+  expect(output?.source).toContain('class="f-todo"')
+  expect(output?.source).toContain('<tspan dx="5" class="f-label">[STARK-2] 75%</tspan>')
+  expect(working?.alt).toBe('Gru 17% · [STARK-2] 83%')
+  expect(more).toEqual([])
+  // The terminal's text key of a share bar is not drawn beside the picture's.
+  expect(await pane.find({ type: 'Text', text: '■ ' })).toBeUndefined()
   await clock.advance(2000)
   expect(blits).toEqual([])
+
+  // Pictures Off: the table alone, as before.
+  await pane.press({ key: 'tab-settings' })
+  await pane.press({ key: 'set-pictures' })
+  await pane.press({ key: 'tab-stats' })
+  expect(await pane.findAll({ type: 'Svg' })).toEqual([])
+  expect(await pane.find({ type: 'Text', text: '⏱ Run time' })).toBeUndefined()
+  await pane.unmount()
+})
+
+test("the desktop app's GitHub tab draws each PR's state as a tag and its life as a time line, in SVG", async ($, on) => {
+  const seen = stage(on, { ...GH_RUN }, { session: 'gru', root: '/r/.claude/worktrees/STARK-10' })
+  seen.gh = { exitCode: 0, stdout: JSON.stringify(ANSWER), stderr: '' }
+  seen.isPlaced = true
+  // The fixture's time: #447's `ci` run started at 14:41:18 and still runs.
+  const clock = mock.clock(on, { now: Date.parse('2026-11-01T14:43:30Z') })
+  await $.session.start({ cwd: '/r/.claude/worktrees/STARK-10', surface: 'desktop', isInteractive: true })
+  await clock.advance(1000)
+  const pane = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await pane.press({ key: 'tab-github' })
+  await clock.advance(1000)
+  await clock.advance(1000)
+
+  const pictures = (await pane.findAll({ type: 'Svg' })).map(s => ({ alt: String(s.props.alt), source: String(s.props.source) }))
+  // For each PR: its state's tag, then its time line.
+  expect(pictures.map(p => p.alt)).toEqual(['MERGED', '3 commits, 4 runs.', 'DRAFT', '1 commit, 2 runs.'])
+  // The tag and the line of a merged PR take one ink; a draft's tag takes the label's gray, which carries words.
+  expect(pictures[0]?.source).toContain('class="t-merged"')
+  expect(pictures[1]?.source).toContain('class="s-merged" stroke-width="3"')
+  expect(pictures[2]?.source).toContain('class="t-label"')
+  // The words of the PR's first line stand beside the tag: its number, its times and its size.
+  expect(await pane.find({ type: 'Text', text: 'PR #446' })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: /^opened \d\d:\d\d · merged \d\d:\d\d · open 15m · \+681 −120$/ })).toBeDefined()
+  expect(await pane.findAll({ type: 'Image' })).toEqual([])
   await pane.unmount()
 })
 

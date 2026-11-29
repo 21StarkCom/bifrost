@@ -17,8 +17,8 @@ Super-Gru reads. No pane ever
 forecasts the time left. All three draw in
 the terminal and in the Claude desktop app's Code tab; in a terminal that
 shows pictures, each pane draws its graphs as [pictures](#pictures), and in
-the desktop app, VS Code and mobile the Gru pane's Overview and the ticket
-pane's Overview draw their graphs
+the desktop app, VS Code and mobile the Gru pane's Overview, the ticket
+pane's Overview and each pane's Stats and GitHub tabs draw their graphs
 as [SVG pictures](#pictures-off-the-terminal). The mod polls
 the state files below once a second, and git once every 30 seconds; it asks
 alfred for an epic's title until it has one, and GitHub once a minute while
@@ -556,10 +556,10 @@ In a terminal, the Gru pane, the ticket pane and the Super-Gru pane draw
 their graphs as pictures, with the terminal's `Image` element. kitty, Ghostty (cmux uses it)
 and iTerm2 3.5 or later show them, also inside tmux 3.3 or later with
 `allow-passthrough` and `focus-events` on. In the desktop app's Code tab, VS
-Code and mobile, the Gru pane's Overview and the ticket pane's Overview draw
-their graphs as SVG
-([Pictures off the terminal](#pictures-off-the-terminal)); the band row, the
-two panes' other tabs and the Super-Gru pane draw text there.
+Code and mobile, the Gru pane's Overview, the ticket pane's Overview and each
+pane's Stats and GitHub tabs draw their graphs as SVG
+([Pictures off the terminal](#pictures-off-the-terminal)); the band row, a Log
+tab and the Super-Gru pane's Overview draw text there.
 
 A terminal that shows no pictures gets each pane's text graphs, not empty
 boxes with the pictures' words in them. The engine gives a mod no fact that
@@ -790,8 +790,33 @@ milestones. Each picture is drawn as wide as its card holds, 8.8 pixels a
 column of the pane (measured in the desktop app), from 360 to 960 pixels, so
 its words keep their size at any pane width; the surface fits it to the card.
 `hooks/vectors.ts` draws them, pure, with no engine call, and its tests
-measure each word's contrast. The two panes' other tabs and the Super-Gru
-pane draw text on these surfaces.
+measure each word's contrast. A Log tab and the Super-Gru pane's Overview
+draw text on these surfaces.
+
+**The Stats and GitHub tabs, in each pane.** `hooks/tab-vectors.ts` draws
+their pictures as the terminal's are, so these tabs look the same on both.
+
+- `⏱ Run time` (`⏱ Ticket time` in the ticket pane): the red clock of
+  seven-segment digits on a dark panel, each segment that is not lit drawn
+  faint. It counts by itself: each digit is a CSS animation that steps
+  through its figures, set to the time at the last redraw, so no poll sends
+  it a picture. On a surface that plays no animation it shows the time of
+  the last redraw. It keeps its own size.
+- The token counts as the airport's departures board, `TOKENS`: a dark panel,
+  each character on its own split-flap tile, `IN`, `OUT`, `CACHE READ` and
+  `CACHE WRITE` from the left and each count with its commas to the right.
+  Its tiles are from 12 to 24 pixels, so it takes its room at the most.
+- Under the table, a share bar for `Output tokens` and for `Working time`,
+  with its key in the picture: each part's name and its percent, on as many
+  lines as the key needs. The Gru pane draws them; the Super-Gru pane's stay
+  in the terminal until its own drawer shows them.
+- GitHub: each PR's state is a tag in the ink of its time line (`MERGED`,
+  `DRAFT`), and under its first line stands its life on one line, as the
+  terminal draws it: a dot for each commit in its checks' ink, a ring at the
+  merge or the close, and a bar for each Actions run in two lanes.
+
+The clock and the board are things of the world, so they keep their own
+colors in both themes; the share bars and the PR lines use the inks above.
 
 ## The Super-Gru pane
 
@@ -1194,9 +1219,9 @@ write: its counts are in memory after that.
   and review threads, a GitHub tab in the ticket pane, and any write to GitHub
   (a re-run of a failed job, a merge, a comment).
 - Pictures in the desktop app's Code tab, VS Code and mobile beyond the Gru
-  pane's Overview and the ticket pane's Overview: the two panes' other tabs
-  and the Super-Gru pane draw text there, since each picture needs a second
-  drawer.
+  pane's Overview, the ticket pane's Overview and each pane's Stats and
+  GitHub tabs: a Log tab and the Super-Gru pane's Overview, epics board and
+  share bars draw text there, since each picture needs a second drawer.
 - Pictures in the band row above the prompt.
 - The size of a cell in pixels: the engine gives a mod none. A chart of
   several rows (the tickets done over the run, an hour's chart) stands in the

@@ -43,7 +43,8 @@ import {
 } from './pictures'
 import type { Picture } from './pictures'
 import { counted, grouped, short } from './stats'
-import { burnSvg, COLUMN, hourSvg, keySvg, pillSvg, rowSvg, runSvg, wideOf } from './vectors'
+import { boardSvg, clockSvg, PR_INKS, prSvg, SHARE_INKS, shareSvg } from './tab-vectors'
+import { burnSvg, COLUMN, hourSvg, keySvg, pillSvg, rowSvg, runSvg, tagSvg, wideOf } from './vectors'
 import type { Key } from './vectors'
 import { bar, dur, STAGES, STATION_LABELS } from './view'
 
@@ -1225,6 +1226,24 @@ export function shares(ui: UI, w: number, list: readonly StatShare[], how: { by:
           ...(rest > 0 ? [{ id: 'others', value: rest, ink: P.track }] : []),
         ]
         const percent = (v: number) => `${Math.round((v / total) * 100)}%`
+        // Off the terminal, the bar and its key are one picture, so each key takes its part's own ink.
+        if (ui.Svg !== undefined) {
+          const drawn = shareSvg(
+            [
+              ...gru.map(p => ({ words: how.own, value: p.value, ink: 'todo' as const })),
+              ...named.map((p, i) => ({ words: `[${p.id}]`, value: p.value, ink: SHARE_INKS[i % SHARE_INKS.length] ?? 'bar' })),
+              ...(rest > 0 ? [{ words: 'others', value: rest, ink: 'bar' as const }] : []),
+            ],
+            wideOf(w),
+          )
+
+          return (
+            <Box key={`sh${share.title}`} flexDirection="column">
+              <Text bold>{`${share.title}, by ${how.by}`}</Text>
+              <ui.Svg source={drawn.source} alt={drawn.alt} />
+            </Box>
+          )
+        }
 
         return (
           <Box key={`sh${share.title}`} flexDirection="column">
@@ -1262,19 +1281,45 @@ export function shares(ui: UI, w: number, list: readonly StatShare[], how: { by:
  */
 function runClock(ui: UI, what: 'run' | 'ticket', started: number, now: number) {
   const { Box, Text, P } = ui
+  // Off the terminal the clock is an SVG that counts by itself, in a row so it keeps its own size.
+  const drawn = ui.Svg === undefined ? null : clockSvg(now - started)
 
   return (
     <Box flexDirection="column">
       <Text bold>{what === 'run' ? '⏱ Run time' : '⏱ Ticket time'}</Text>
-      {picture(ui, CLOCK_KEY, clockPicture(now - started))}
+      {drawn !== null && ui.Svg !== undefined ? (
+        <Box>
+          <ui.Svg source={drawn.source} alt={drawn.alt} />
+        </Box>
+      ) : (
+        picture(ui, CLOCK_KEY, clockPicture(now - started))
+      )}
       <Text color={P.hint}>{`Hours, minutes and seconds since the ${what} started, ${sinceOf(started, now)}.`}</Text>
     </Box>
   )
 }
 
+/** The lines of the token board: each label, and the count it shows. */
+const TOKEN_LINES = [
+  ['IN', 'input'],
+  ['OUT', 'output'],
+  ['CACHE READ', 'cacheRead'],
+  ['CACHE WRITE', 'cacheWrite'],
+] as const
+
 /** Token counts as an airport departures board: the whole run's, or the ticket's, as the table's last column counts them. Its title is in the picture. */
 function tokenBoard(ui: UI, w: number, tokens: Tokens) {
   const { Box } = ui
+  if (ui.Svg !== undefined) {
+    const drawn = boardSvg('TOKENS', TOKEN_LINES.map(([label, key]) => [label, tokens[key]] as const), wideOf(w))
+
+    // A row keeps the board at its own size: its tiles have a largest size.
+    return (
+      <Box>
+        <ui.Svg source={drawn.source} alt={drawn.alt} />
+      </Box>
+    )
+  }
 
   return (
     <Box flexDirection="column">
@@ -1299,7 +1344,7 @@ function tokenBoard(ui: UI, w: number, tokens: Tokens) {
  */
 export function statsTop(ui: UI, w: number, what: 'run' | 'ticket', started: number | null, tokens: Tokens | undefined, now: number) {
   const { Box } = ui
-  if (ui.Image === undefined || (started === null && tokens === undefined)) return null
+  if ((ui.Image === undefined && ui.Svg === undefined) || (started === null && tokens === undefined)) return null
 
   return (
     <Box flexDirection="column" gap={1}>
@@ -1318,15 +1363,15 @@ const PICTURES_ON: Record<'shown' | 'tmux' | 'none', string> = {
 
 /**
  * The Pictures choice of a pane's Settings: On, the pane draws its graphs as pictures in a terminal that shows them; `p` flips it.
- * `drawsSvg`: the pane draws pictures off the terminal too (the Gru pane's Overview), with the surface's `Svg`.
+ * Off the terminal each pane draws pictures with the surface's `Svg`: its Stats tab's, a GitHub tab's, and the Overview of a pane that has an SVG one.
  */
-export const picturesRow = (ui: UI, w: number, on: boolean, flip: () => unknown, drawsSvg = false) =>
+export const picturesRow = (ui: UI, w: number, on: boolean, flip: () => unknown) =>
   settingRow(
     ui,
     w,
     'Pictures',
     toggle(ui, 'pictures', on, flip, 'p'),
-    !on ? 'The pane draws its graphs as text.' : drawsSvg && ui.Svg !== undefined ? 'The Overview draws its graphs as pictures.' : PICTURES_ON[ui.held ?? 'shown'],
+    !on ? 'The pane draws its graphs as text.' : ui.Svg !== undefined ? 'The pane draws its graphs as pictures.' : PICTURES_ON[ui.held ?? 'shown'],
   )
 
 function settings(ui: UI, w: number, board: Board, view: PaneView) {
@@ -1381,7 +1426,7 @@ function settings(ui: UI, w: number, board: Board, view: PaneView) {
           ? 'The ticket list shows in progress, then to do, then done, each under its own line. The GitHub tab shows open and draft PRs, then merged, then closed.'
           : 'The ticket list and the GitHub tab keep the order of the run.',
       )}
-      {picturesRow(ui, w, view.pictures, view.flipPictures, true)}
+      {picturesRow(ui, w, view.pictures, view.flipPictures)}
     </Box>
   )
 }
@@ -1514,25 +1559,46 @@ export function prCard(ui: UI, w: number, item: GithubView['prs'][number], now: 
   // One line: the headline takes what the indent, the label and the words before it leave.
   const lead = newest === undefined ? '' : `${pr.commitCount} · last ${newest.at === null ? '' : `${sinceOf(newest.at, now)} `}`
   const room = newest === undefined ? 0 : w - 2 - GH_LABEL - lead.length - newest.oid.length - 1
+  // Off the terminal: the state's tag, and the time line as wide as the card's row.
+  const stateTag = ui.Svg === undefined ? null : tagSvg(PR_INKS[pr.state], pr.state)
+  const line = ui.Svg === undefined ? null : prSvg(pr, now, wideOf(w - 2))
 
   return (
     <Box key={`gh${id}`} flexDirection="column">
       <Button key={`gh-${id}`} plain onPress={() => view.setGhFocus(isOpen ? '' : id)}>
         {ticketLabel(ui, id, name, w - 1, { bold: isOpen })}
       </Button>
-      <Box paddingLeft={2}>
-        <Text>
-          <Text>{`PR #${pr.number} `}</Text>
-          <Text bold color={P[PR_INK[pr.state]]}>
-            {pr.state}
+      {ui.Svg !== undefined && stateTag !== null ? (
+        // Off the terminal the state is a tag in its time line's ink: a theme key can draw another color there.
+        <Box paddingLeft={2} columnGap={1} alignItems="center" flexWrap="wrap">
+          <Text>{`PR #${pr.number}`}</Text>
+          <ui.Svg source={stateTag.source} alt={stateTag.alt} />
+          <Text>
+            <Text color={P.text}>{`${times.join(' · ')} · `}</Text>
+            <Text color={P.green}>{`+${grouped(pr.additions)}`}</Text>
+            <Text color={P.blocked}>{` −${grouped(pr.deletions)}`}</Text>
           </Text>
-          <Text color={P.text}>{` · ${times.join(' · ')} · `}</Text>
-          {/* GitHub's own colors for a diff's size: lines added in green, lines removed in red. */}
-          <Text color={P.green}>{`+${grouped(pr.additions)}`}</Text>
-          <Text color={P.blocked}>{` −${grouped(pr.deletions)}`}</Text>
-        </Text>
-      </Box>
+        </Box>
+      ) : (
+        <Box paddingLeft={2}>
+          <Text>
+            <Text>{`PR #${pr.number} `}</Text>
+            <Text bold color={P[PR_INK[pr.state]]}>
+              {pr.state}
+            </Text>
+            <Text color={P.text}>{` · ${times.join(' · ')} · `}</Text>
+            {/* GitHub's own colors for a diff's size: lines added in green, lines removed in red. */}
+            <Text color={P.green}>{`+${grouped(pr.additions)}`}</Text>
+            <Text color={P.blocked}>{` −${grouped(pr.deletions)}`}</Text>
+          </Text>
+        </Box>
+      )}
       {/* The PR's life on one line: its commits as dots, its merge as a ring, its runs as bars under them. */}
+      {ui.Svg !== undefined && line !== null && (
+        <Box paddingLeft={2} flexDirection="column">
+          <ui.Svg source={line.source} alt={line.alt} />
+        </Box>
+      )}
       {ui.Image !== undefined && (
         <Box paddingLeft={2}>
           {picture(
@@ -1720,7 +1786,7 @@ export function drawPane(ui: UI, w: number, view: PaneView) {
                 }`,
                 empty: "No stats yet. The mod counts in Gru's tab and in each worker's tab, once each has the mod.",
                 before: statsTop(ui, w, 'run', board.started, board.stats.tokens, Math.max(view.now, board.readAt)),
-                after: ui.Image === undefined ? null : shares(ui, w, board.stats.shares ?? []),
+                after: ui.Image === undefined && ui.Svg === undefined ? null : shares(ui, w, board.stats.shares ?? []),
               })
             : overview(ui, w, board, view)}
     </Box>
