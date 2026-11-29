@@ -1,11 +1,12 @@
 import { expect, test } from 'claude-code/testing'
 
 import type { GithubPr, SuperRow } from '../types'
+import { clockOf } from './board'
 import { parseGithub } from './github'
 import type { RepoAnswer } from './github'
 import { ANSWER } from './github-fixture'
 import { isRunName } from './view'
-import { buildSuper, isSuperName, ownSuper, rememberSuper, superLogs, superReads, superSettingsOf } from './super'
+import { buildSuper, isSuperName, ownSuper, rememberSuper, superLogs, superReads, superSettingsOf, superSummaryOf } from './super'
 
 /** A row's state and count: `done 3/3`, `blocked 1/2`, or the state alone with no run file to count. */
 const stateWords = (r: Pick<SuperRow, 'state' | 'done' | 'total'>) =>
@@ -387,4 +388,53 @@ test("the map's data: each epic's tickets as stops, its start, its end and its t
   // With no log, no stats and no started epic, the run has no start, and one part draws no bar.
   const bare = buildSuper('super-SUPER-7.json', { 'super-SUPER-7.json': files['super-SUPER-7.json'] ?? '' }, new Map(), T0)
   expect([bare?.started, bare?.stats.shares]).toEqual([null, []])
+})
+
+test("the Overview's two answers: the run's epics by name, a sentence for each state's count, the blocked tickets and the newest step", () => {
+  const step = (minutes: number, text: string) => `${JSON.stringify({ at: new Date(T0 - minutes * 60_000).toISOString(), text })}\n`
+  const files = {
+    ...TWO_EPICS,
+    'super-SUPER-1.log.jsonl': step(30, 'Started the Gru for epic B.'),
+    'run-STARK-2.log.jsonl': step(5, 'One job stopped. It needs a change in another project.'),
+  }
+  const b = buildSuper('super-SUPER-1.json', files, new Map([['STARK-2', 'epic B']]), T0)
+  if (b === null) throw new Error('no board')
+  expect(superSummaryOf(b)).toEqual({
+    work: '2 epics in the run SUPER-1',
+    // Each epic has its ticket list, so the count is whole.
+    where: '5 tickets',
+    status: '1 of 2 epics is done. 1 is blocked.',
+    looks: '1 blocked ticket is worth a look.',
+    // A Gru's step is named for its epic: its title.
+    latest: `Last step, ${clockOf(T0 - 5 * 60_000)}: Epic B: One job stopped. It needs a change in another project.`,
+  })
+  // An epic with no title names its step by its id; Super-Gru's own step says Super-Gru.
+  expect(superSummaryOf({ ...b, log: buildSuper('super-SUPER-1.json', files, new Map(), T0)?.log ?? b.log }).latest).toMatch(/: STARK-2: One job stopped\./)
+  const { 'run-STARK-2.log.jsonl': _gruLog, ...own } = files
+  expect(superSummaryOf(buildSuper('super-SUPER-1.json', own, new Map(), T0) ?? b).latest).toBe(
+    `Last step, ${clockOf(T0 - 30 * 60_000)}: Super-Gru: Started the Gru for epic B.`,
+  )
+
+  // Hand-made rows: each state's own sentence, in the order done, in work, blocked, waiting, and none for a count of 0.
+  const rows = (...states: SuperRow['state'][]) => states.map(state => ({ state, total: state === 'waiting' ? null : 2 })) as unknown as SuperRow[]
+  const board = (list: SuperRow[], tickets: number, looks = 0) => ({
+    launchId: 'SUPER-9',
+    rows: list,
+    tickets,
+    looks: Array.from({ length: looks }, (_, i) => ({ epic: 'STARK-1', id: `STARK-${i}`, waits: '' })),
+    log: { days: [], older: 0 },
+  })
+  expect(superSummaryOf(board(rows('done', 'done', 'in work', 'in work', 'in work', 'blocked', 'waiting'), 10, 2))).toEqual({
+    work: '7 epics in the run SUPER-9',
+    // A waiting epic has no ticket list yet: the count is the run's so far.
+    where: '10 tickets so far',
+    status: '2 of 7 epics are done. 3 are in work. 1 is blocked. 1 is waiting.',
+    looks: '2 blocked tickets are worth a look.',
+    latest: null,
+  })
+  expect(superSummaryOf(board(rows('in work', 'waiting'), 1)).status).toBe('No epic is done yet. 1 is in work. 1 is waiting.')
+  expect(superSummaryOf(board(rows('done', 'done'), 4))).toMatchObject({ status: 'All 2 epics are done.', where: '4 tickets', looks: null })
+  expect(superSummaryOf(board(rows('done'), 1))).toMatchObject({ work: '1 epic in the run SUPER-9', where: '1 ticket', status: 'The 1 epic is done.' })
+  // A run with no epic yet, and so no ticket.
+  expect(superSummaryOf(board([], 0))).toMatchObject({ work: 'The run SUPER-9', where: '', status: 'The run has no epic yet.' })
 })
