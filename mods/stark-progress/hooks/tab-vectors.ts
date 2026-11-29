@@ -45,7 +45,8 @@ function segment(a: readonly [number, number], b: readonly [number, number]): st
  */
 function ticks(frames: number, name: string): string {
   const lit = (d: number) => ((SEGMENTS[d] ?? '').includes(name) ? 1 : GHOST)
-  const stops = Array.from({ length: frames }, (_, d) => `${n((d / frames) * 100)}%{opacity:${lit(d)}}`).join('')
+  // Four decimals: a step of the longest wheel of six figures, an hour, then falls within 2 ms of its second.
+  const stops = Array.from({ length: frames }, (_, d) => `${Number(((d / frames) * 100).toFixed(4))}%{opacity:${lit(d)}}`).join('')
 
   return `@keyframes t${frames}${name}{${stops}100%{opacity:${lit(0)}}}`
 }
@@ -175,6 +176,9 @@ export function boardSvg(title: string, lines: readonly (readonly [label: string
   }
 }
 
+/** A part's words, safe inside an SVG: a ticket's id comes from a file. */
+const esc = (words: string) => words.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
 /** The inks of a share bar's parts after the first, gray one, in turn: each a state's ink, so every one has a light and a dark color. */
 export const SHARE_INKS: readonly Ink[] = ['done', 'review', 'amber', 'starting', 'pr', 'merged']
 
@@ -210,7 +214,7 @@ export function shareSvg(parts: readonly SharePart[], wide: number): { source: s
   const lines: Key[][] = [[]]
   let used = 0
   for (const p of shown) {
-    const words = `${p.words} ${percent(p.value)}`
+    const words = `${esc(p.words)} ${percent(p.value)}`
     const need = words.length * 7 + 32
     if (used + need > wide && (lines.at(-1)?.length ?? 0) > 0) {
       lines.push([])

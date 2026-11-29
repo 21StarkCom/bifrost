@@ -1560,15 +1560,15 @@ export function prCard(ui: UI, w: number, item: GithubView['prs'][number], now: 
   const lead = newest === undefined ? '' : `${pr.commitCount} · last ${newest.at === null ? '' : `${sinceOf(newest.at, now)} `}`
   const room = newest === undefined ? 0 : w - 2 - GH_LABEL - lead.length - newest.oid.length - 1
   // Off the terminal: the state's tag, and the time line as wide as the card's row.
-  const stateTag = tagSvg(PR_INKS[pr.state], pr.state)
-  const line = prSvg(pr, now, wideOf(w - 2))
+  const stateTag = ui.Svg === undefined ? null : tagSvg(PR_INKS[pr.state], pr.state)
+  const line = ui.Svg === undefined ? null : prSvg(pr, now, wideOf(w - 2))
 
   return (
     <Box key={`gh${id}`} flexDirection="column">
       <Button key={`gh-${id}`} plain onPress={() => view.setGhFocus(isOpen ? '' : id)}>
         {ticketLabel(ui, id, name, w - 1, { bold: isOpen })}
       </Button>
-      {ui.Svg !== undefined ? (
+      {ui.Svg !== undefined && stateTag !== null ? (
         // Off the terminal the state is a tag in its time line's ink: a theme key can draw another color there.
         <Box paddingLeft={2} columnGap={1} alignItems="center" flexWrap="wrap">
           <Text>{`PR #${pr.number}`}</Text>
@@ -1594,7 +1594,7 @@ export function prCard(ui: UI, w: number, item: GithubView['prs'][number], now: 
         </Box>
       )}
       {/* The PR's life on one line: its commits as dots, its merge as a ring, its runs as bars under them. */}
-      {ui.Svg !== undefined && (
+      {ui.Svg !== undefined && line !== null && (
         <Box paddingLeft={2} flexDirection="column">
           <ui.Svg source={line.source} alt={line.alt} />
         </Box>

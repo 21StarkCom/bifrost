@@ -43,7 +43,7 @@ test('the clock draws the time so far in seven-segment digits, red on a dark pan
   // A wheel of ten figures has a step for each, and its first again at the end; `a` is dark for 1 and 4.
   expect(source).toContain('@keyframes t10a{0%{opacity:1}10%{opacity:0.1}20%{opacity:1}30%{opacity:1}40%{opacity:0.1}50%{opacity:1}60%{opacity:1}70%{opacity:1}80%{opacity:1}90%{opacity:1}100%{opacity:1}}')
   // A wheel of six figures, for the tens of the seconds and of the minutes.
-  expect(source).toContain('@keyframes t6b{0%{opacity:1}16.7%{opacity:1}33.3%{opacity:1}50%{opacity:1}66.7%{opacity:1}83.3%{opacity:0.1}100%{opacity:1}}')
+  expect(source).toContain('@keyframes t6b{0%{opacity:1}16.6667%{opacity:1}33.3333%{opacity:1}50%{opacity:1}66.6667%{opacity:1}83.3333%{opacity:0.1}100%{opacity:1}}')
 
   // Past 99 hours a third digit stands at the left, with no wheel of its own.
   const long = clockSvg(123 * 3_600_000)
@@ -167,4 +167,45 @@ test("a tag is a soft pill of any ink, and a gray one takes the label's gray for
   expect(tagSvg('merged', 'MERGED').source).toContain('class="t-merged">MERGED</text>')
   expect(tagSvg('todo', 'DRAFT').source).toContain('class="t-label">DRAFT</text>')
   expect(tagSvg('todo', 'DRAFT').alt).toBe('DRAFT')
+})
+
+/** The WCAG relative luminance of `#rrggbb`. */
+function luminance(hex: string): number {
+  const part = (at: number) => {
+    const v = Number.parseInt(hex.slice(at, at + 2), 16) / 255
+
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  }
+
+  return 0.2126 * part(1) + 0.7152 * part(3) + 0.0722 * part(5)
+}
+
+/** The WCAG contrast of two colors. */
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number]
+
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+test("the clock's figures and the board's characters read at 4.5:1 or more on their own grounds", () => {
+  const clock = clockSvg(0).source
+  const panel = /<rect width="[\d.]+" height="\d+" rx="10" fill="(#[0-9a-f]{6})"\/>/.exec(clock)?.[1] ?? ''
+  expect(contrast(CLOCK_RED, panel)).toBeGreaterThanOrEqual(4.5)
+
+  const board = boardSvg('TOKENS', [['IN', 1]], WIDE).source
+  const ink = /font-weight="700" text-anchor="middle" fill="(#[0-9a-f]{6})"/.exec(board)?.[1] ?? ''
+  // A character stands on both halves of its tile.
+  const halves = [...new Set([...board.matchAll(/rx="2" fill="(#[0-9a-f]{6})"\/>/g)].map(m => m[1] ?? ''))]
+  expect(halves).toHaveLength(2)
+  for (const half of halves) expect(contrast(ink, half)).toBeGreaterThanOrEqual(4.5)
+  // The title and the heads stand on the panel.
+  const ground = /<rect width="[\d.]+" height="[\d.]+" rx="8" fill="(#[0-9a-f]{6})"\/>/.exec(board)?.[1] ?? ''
+  for (const words of [...board.matchAll(/letter-spacing="[\d.]+"(?: text-anchor="\w+")? fill="(#[0-9a-f]{6})"/g)].map(m => m[1] ?? ''))
+    expect(contrast(words, ground)).toBeGreaterThanOrEqual(4.5)
+})
+
+test("a share bar's key keeps a name with a character of XML well formed", () => {
+  const share = shareSvg([{ words: 'R&D <1>', value: 1, ink: 'done' }], WIDE)
+  expect(share.source).toContain('R&amp;D &lt;1&gt; 100%')
+  expect(share.alt).toBe('R&D <1> 100%')
 })
