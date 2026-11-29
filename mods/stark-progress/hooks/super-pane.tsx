@@ -185,7 +185,7 @@ function looks(ui: UI, b: SuperBoard) {
         🙋 Worth a look
       </Text>
       {b.looks.map(l => (
-        <Text key={`l-${l.id}`}>{`${l.id} (${l.epic}) is blocked: ${l.waits}`}</Text>
+        <Text key={`l-${l.epic}-${l.id}`}>{`${l.id} (${l.epic}) is blocked: ${l.waits}`}</Text>
       ))}
     </Box>
   )
@@ -405,7 +405,13 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, b: SuperBo
   const card = { flexDirection: 'column', borderStyle: 'round', borderColor: P.track, paddingX: 2, paddingY: 1 } as const
   const lanes = b.rows.flatMap(r => (r.started === null ? [] : [{ ...r, started: r.started }])).sort((x, y) => x.started - y.started)
   const soFar = b.started === null ? null : lanesSvg(lanes, b.started, now, b.endedAt !== null, wide)
-  const started = b.started === null ? '' : `started ${startedWords(b.started, now)}`
+  // An ended run's clock stands at its end: it says how long the run ran, never an `ago` counted to its end.
+  const started =
+    b.started === null
+      ? ''
+      : b.endedAt === null
+        ? `started ${startedWords(b.started, now)}`
+        : `started ${sinceOf(b.started, b.endedAt)}, ran ${dur(Math.max(b.endedAt - b.started, 0))}`
 
   const epic = (r: SuperRow) => {
     const label = (
@@ -497,7 +503,7 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, b: SuperBo
             {b.looks.length === 1 ? '🙋 1 blocked ticket is worth a look' : `🙋 ${b.looks.length} blocked tickets are worth a look`}
           </Text>
           {b.looks.map(l => (
-            <Box key={`l-${l.id}`} flexDirection="column" marginTop={1}>
+            <Box key={`l-${l.epic}-${l.id}`} flexDirection="column" marginTop={1}>
               <Text>
                 <Text color={P.id}>{`[${l.id}]`}</Text>
                 <Text color={P.hint}>{` in ${l.epic}`}</Text>

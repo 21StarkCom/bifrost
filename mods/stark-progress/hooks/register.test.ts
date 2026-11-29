@@ -2781,6 +2781,9 @@ test('the Super-Gru pane draws its Overview as SVG on the desktop surface: two a
   await ended.press({ key: 'tab-overview' })
   expect(await ended.find({ type: 'Text', text: '● this run' })).toBeUndefined()
   expect((await ended.find({ type: 'Text', text: /^ended$/ }))?.props.color).toBe('inactive')
+  // Its clock stands at its end: the card says how long the run ran, never an `ago` counted to its end.
+  expect(await ended.find({ type: 'Text', text: /^4 tickets so far · started \d\d:\d\d, ran 1h30m$/ })).toBeDefined()
+  expect(await ended.find({ type: 'Text', text: / ago$/ })).toBeUndefined()
   const last = (await ended.findAll({ type: 'Svg' })).find(s => String(s.props.alt).startsWith('The run so far'))
   expect(String(last?.props.source)).toMatch(/text-anchor="end" class="f-label">\d\d:\d\d<\/text>/)
   expect(String(last?.props.source)).not.toContain('>now</text>')

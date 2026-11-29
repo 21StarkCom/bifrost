@@ -2,7 +2,7 @@ import { expect, test } from 'claude-code/testing'
 
 import type { SuperRow, SuperState, SuperStop } from '../types'
 import { clockOf } from './board'
-import { EPIC_INKS, epicsSvg, epicSvg, lanesSvg, RING_STATES, stopsKeySvg } from './super-vectors'
+import { EPIC_INKS, epicsSvg, epicSvg, lanesSvg, RING_STATES, stopsKeySvg, SVG_MAX } from './super-vectors'
 import type { Lane } from './super-vectors'
 import { INKS, WORD_INKS } from './vectors'
 import type { Ink } from './vectors'
@@ -76,7 +76,7 @@ test('each Super-Gru picture is one SVG document, under the engine cap, with a l
     const source = p?.source ?? ''
     expect(source.startsWith('<svg xmlns="http://www.w3.org/2000/svg" ')).toBe(true)
     expect(source.endsWith('</svg>')).toBe(true)
-    expect(source.length).toBeLessThan(131_072)
+    expect(source.length).toBeLessThanOrEqual(SVG_MAX)
     expect(source).toContain('@media (prefers-color-scheme: dark){')
     // An image runs no script: the picture holds none, and no handler.
     expect(source).not.toMatch(/<script|\son\w+=/)
@@ -265,4 +265,43 @@ test('the run so far has a lane for each started epic: a line from its start, a 
   const late = lanesSvg([lane('A<&>B', 'in work', 0, null, [])], start, T0, false, WIDE)
   expect(late?.source).toContain('>A&lt;&amp;&gt;B</text>')
   expect(late?.source).toContain(`<line x1="${right - 8}" x2="${right}" y1="37" y2="37" class="s-starting" stroke-width="5"`)
+})
+
+test('no picture passes the cap of an Svg source: a run of very many tickets draws no bead, and an epic of very many draws its line alone', () => {
+  const start = T0 - 120 * MIN
+  // 40 lanes of 60 closes: 2,400 beads are more than a source holds.
+  const many = Array.from({ length: 40 }, (_, i) => lane(`STARK-${i}`, 'in work', 100, null, Array.from({ length: 60 }, (_, k) => 99 - k)))
+  const drawn = lanesSvg(many, start, T0, false, WIDE)
+  expect(drawn?.source.length).toBeLessThanOrEqual(SVG_MAX)
+  // Its words still count each close; each lane keeps its line and its halo at now. Paper cuts only each halo's middle and the key's one bead.
+  expect(drawn?.alt).toBe(`The run so far, since ${clockOf(start)}: 40 epics started, 2,400 tickets closed.`)
+  expect(drawn?.source.match(/class="s-starting" stroke-width="5"/g)).toHaveLength(40)
+  expect(drawn?.source.match(/class="f-paper"/g)).toHaveLength(40 + 1)
+  // A run of 10 such lanes is under the cap, and draws each of its 600 beads.
+  expect(lanesSvg(many.slice(0, 10), start, T0, false, WIDE)?.source.match(/class="f-paper"/g)).toHaveLength(10 * 61 + 1)
+  // So many lanes that the lines alone pass the cap: no picture, and the pane draws none.
+  expect(lanesSvg(Array.from({ length: 400 }, (_, i) => lane(`STARK-${i}`, 'in work', 100, null, [])), start, T0, false, WIDE)).toBeNull()
+
+  // An epic of 1,500 tickets: the thick line as far as the last closed one and one rail to the last stop, with no mark.
+  const huge = line('in work', stops(700, 800, 0, 0))
+  expect(huge.source.length).toBeLessThanOrEqual(SVG_MAX)
+  expect(huge.alt).toBe('Metro line: 700 of 1,500 tickets done, 800 in work.')
+  expect(huge.source).not.toContain('<circle')
+  expect(huge.source.match(/class="s-starting"/g)).toHaveLength(1)
+  expect(huge.source.match(/class="s-todo"/g)).toHaveLength(1)
+})
+
+test('a count of a thousand or more reads with its comma on both sides of `of`, and a long epic id is cut to its column', () => {
+  const big = epicsSvg([row('in work', 1234, 5678)], WIDE)
+  expect(big.alt).toBe('0 of 1 epic done, 1 in work, 0 blocked, 0 waiting. 1,234 of 5,678 tickets done.')
+  expect(big.source).toContain('class="f-strong">1,234</tspan>')
+  expect(big.source).toContain('>of 5,678 tickets done</tspan>')
+
+  // At 360 pixels the id's column holds 19 letters: a longer id ends in an ellipsis, and its lane starts after the column.
+  const long = lanesSvg([lane('X'.repeat(30), 'in work', 50, null, [])], T0 - 120 * MIN, T0, false, 360)
+  expect(long?.source).toContain(`class="f-label">${'X'.repeat(18)}…</text>`)
+  const from = Number(/<line x1="([\d.]+)" x2="[\d.]+" [^>]*class="s-starting" stroke-width="5"/.exec(long?.source ?? '')?.[1])
+  expect(from).toBeGreaterThan(19 * 7.4 + 16)
+  // A short id is whole.
+  expect(lanesSvg(LANES, T0 - 120 * MIN, T0, false, 360)?.source).toContain('class="f-label">STARK-1</text>')
 })

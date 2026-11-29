@@ -794,7 +794,9 @@ that waits gray.
   9 epics are done. 3 are in work. 1 is blocked. 3 are waiting.`), the
   blocked tickets worth a look in amber when there is one, and the newest
   step of Super-Gru's log and the Grus' logs after its time, named for its
-  epic. An ended run says `ended` there, in place of `● this run`.
+  epic. An ended run says `ended` there, in place of `● this run`, and how
+  long it ran, in place of how long ago it started: `started 12:02, ran
+  4h00m`.
 - The run, in one card. A ring of the epics by state: an arc for each state
   with an epic, as long as its share, the done ones first from the top, then
   in work, blocked and waiting, and the done count of all in its middle.
@@ -807,7 +809,8 @@ that waits gray.
   close, a cross on a red disc where a ticket was blocked, and a halo at now
   while the epic is not done. Over the lanes, a key of the marks; under them,
   the run's start and `now`, or the run's end once it ended. It draws once
-  the run has a start and a minute of time.
+  the run has a start and a minute of time. A long epic id is cut to its
+  column.
 - The blocked tickets worth a look, each with its epic and what it waits on.
 - Each group of epics in a card of its own, under its state as a pill and
   its count: Blocked, In work, Waiting, then Done.
@@ -821,6 +824,10 @@ that waits gray.
   many tickets draws its stops closer and smaller. An epic with no ticket
   list yet draws a short line and a dotted rail. A key of the four marks ends
   the card.
+- The engine takes at most 131,072 characters of one SVG. A run of so many
+  closed tickets that its lanes pass that size draws them with no bead, and
+  an epic of so many tickets draws its line and its rail with no stop; their
+  words still count each ticket.
 - An epic that waits or is done is one line: a ring or a check, its id and
   title, and `waiting` or its count done.
 - Each epic's id and title stay text, so a person can select and copy them.

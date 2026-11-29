@@ -1,6 +1,6 @@
 import type { SuperRow, SuperState } from '../types'
 import { clockOf } from './board'
-import { counted } from './stats'
+import { counted, grouped } from './stats'
 import { clamp, n, svg } from './vectors'
 import type { Ink } from './vectors'
 
@@ -15,6 +15,9 @@ import type { Ink } from './vectors'
 type Drawn = { source: string; alt: string }
 
 const MIN = 60_000
+
+/** The most characters an `Svg` source holds: the engine refuses a tree with a longer one. */
+export const SVG_MAX = 131_072
 
 /** The ink of an epic's line, by its state. */
 export const EPIC_INKS: Record<SuperState, Ink> = { done: 'done', 'in work': 'starting', blocked: 'blocked', waiting: 'todo' }
@@ -131,14 +134,14 @@ export function epicsSvg(rows: readonly Pick<SuperRow, 'state' | 'done' | 'total
           })
           .join('')
   const middle =
-    `<text x="${cx}" y="${cy + 3}" font-size="30" font-weight="700" text-anchor="middle" class="f-strong">${count('done')}</text>` +
+    `<text x="${cx}" y="${cy + 3}" font-size="30" font-weight="700" text-anchor="middle" class="f-strong">${grouped(count('done'))}</text>` +
     `<text x="${cx}" y="${cy + 19}" font-size="11" text-anchor="middle" class="f-label">of ${counted(total, 'epic')}</text>` +
     `<text x="${cx}" y="${cy + 32}" font-size="11" text-anchor="middle" class="f-label">done</text>`
   const x0 = 146
   const stats =
     tickets.total === 0
       ? `<text x="${x0}" y="38" font-size="13" class="f-label">No ticket list yet</text>`
-      : `<text x="${x0}" y="38"><tspan font-size="26" font-weight="700" class="f-strong">${tickets.done}</tspan>` +
+      : `<text x="${x0}" y="38"><tspan font-size="26" font-weight="700" class="f-strong">${grouped(tickets.done)}</tspan>` +
         `<tspan dx="6" font-size="13" class="f-label">of ${counted(tickets.total, 'ticket')} done</tspan></text>`
   const rule = `<line x1="${x0}" x2="${wide}" y1="54.5" y2="54.5" class="s-track" stroke-width="1"/>`
   // The key, in the ring's order, down two columns of two.
@@ -159,8 +162,8 @@ export function epicsSvg(rows: readonly Pick<SuperRow, 'state' | 'done' | 'total
   return {
     source: svg(wide, H, `${arcs}${middle}${stats}${rule}${key}`),
     alt:
-      `${count('done')} of ${counted(total, 'epic')} done, ${count('in work')} in work, ${count('blocked')} blocked, ${count('waiting')} waiting.` +
-      (tickets.total === 0 ? '' : ` ${tickets.done} of ${counted(tickets.total, 'ticket')} done.`),
+      `${grouped(count('done'))} of ${counted(total, 'epic')} done, ${count('in work')} in work, ${count('blocked')} blocked, ${count('waiting')} waiting.` +
+      (tickets.total === 0 ? '' : ` ${grouped(tickets.done)} of ${counted(tickets.total, 'ticket')} done.`),
   }
 }
 
@@ -171,6 +174,8 @@ export function epicsSvg(rows: readonly Pick<SuperRow, 'state' | 'done' | 'total
  * a closed ticket, a larger one with a halo a ticket in work, a cross on red
  * a blocked one, and a ring one with no file yet. Many stops stand closer and
  * draw smaller. An epic with no ticket yet is a short line and a dotted rail.
+ * An epic of so many tickets that its marks pass SVG_MAX draws its line and
+ * its rail alone: its words still count each ticket.
  */
 export function epicSvg(r: Pick<SuperRow, 'state' | 'stops' | 'total'>, wide: number): Drawn {
   const ink = EPIC_INKS[r.state]
@@ -201,28 +206,34 @@ export function epicSvg(r: Pick<SuperRow, 'state' | 'stops' | 'total'>, wide: nu
 
     return stop === 'done' ? 0 : stop === 'todo' ? 4.5 * s + 3 : stop === 'blocked' ? 8 * s + 3 : 7 * s + 3
   }
+  const rail = (from: number, to: number) => `<line x1="${n(from)}" x2="${n(to)}" y1="${cy}" y2="${cy}" class="s-todo" stroke-width="2.5" stroke-linecap="round"/>`
   const parts: string[] = []
   // The rail to come: thin and gray, 3:1 on the ground as each mark is.
   for (let i = Math.max(done - 1, 0); i < count - 1; i++) {
     const from = x(i) + (i < done ? 5.5 * s + 3 : reach(i))
     const to = x(i + 1) - reach(i + 1)
-    if (to - from >= 2) parts.push(`<line x1="${n(from)}" x2="${n(to)}" y1="${cy}" y2="${cy}" class="s-todo" stroke-width="2.5" stroke-linecap="round"/>`)
+    if (to - from >= 2) parts.push(rail(from, to))
   }
   // The line so far, in one piece under its beads; with no ticket closed, it stops short of the first stop.
   const end = done > 0 ? x(done - 1) : Math.max(x(0) - reach(0), lead + 6)
-  parts.push(`<line x1="${lead}" x2="${n(end)}" y1="${cy}" y2="${cy}" class="s-${ink}" stroke-width="${n(Math.max(5 * s, 3))}" stroke-linecap="round"/>`)
+  const line = `<line x1="${lead}" x2="${n(end)}" y1="${cy}" y2="${cy}" class="s-${ink}" stroke-width="${n(Math.max(5 * s, 3))}" stroke-linecap="round"/>`
+  parts.push(line)
   for (const [i, stop] of stops.entries()) {
     parts.push(stop === 'done' ? bead(x(i), cy, ink, s) : stop === 'todo' ? ring(x(i), cy, s) : stop === 'blocked' ? cross(x(i), cy, s) : halo(x(i), cy, ink, s))
   }
   const blocked = stops.filter(stop => stop === 'blocked').length
   const todo = stops.filter(stop => stop === 'todo').length
   const inWork = count - done - blocked - todo
-  const bits = [`${done} of ${counted(count, 'ticket')} done`]
-  if (inWork > 0) bits.push(`${inWork} in work`)
-  if (blocked > 0) bits.push(`${blocked} blocked`)
-  if (todo > 0) bits.push(`${todo} not started`)
+  const bits = [`${grouped(done)} of ${counted(count, 'ticket')} done`]
+  if (inWork > 0) bits.push(`${grouped(inWork)} in work`)
+  if (blocked > 0) bits.push(`${grouped(blocked)} blocked`)
+  if (todo > 0) bits.push(`${grouped(todo)} not started`)
 
-  return { source: svg(wide, H, parts.join('')), alt: `Metro line: ${bits.join(', ')}.` }
+  const full = svg(wide, H, parts.join(''))
+  // Past the cap, the line so far and one rail to the last stop: the share done still shows.
+  const source = full.length <= SVG_MAX ? full : svg(wide, H, `${end + 4 < x(count - 1) ? rail(end + 4, x(count - 1)) : ''}${line}`)
+
+  return { source, alt: `Metro line: ${bits.join(', ')}.` }
 }
 
 const STOP_KEYS: readonly KeyMark[] = [
@@ -256,7 +267,8 @@ const LANE_KEYS: readonly KeyMark[] = [
  * ticket's close, a cross on red where a ticket was blocked, and a halo at
  * now while the epic is not done. With its key and the axis's words: the
  * start, and `now`, or the run's end once it ended. Null with no lane, or
- * before the run has a minute of time.
+ * before the run has a minute of time. A run of so many tickets that the
+ * picture passes SVG_MAX draws no bead; null when it is still too long.
  */
 export function lanesSvg(lanes: readonly Lane[], start: number, now: number, isEnded: boolean, wide: number): Drawn | null {
   // The picture changes once a minute, as the terminal's does.
@@ -265,10 +277,13 @@ export function lanesSvg(lanes: readonly Lane[], start: number, now: number, isE
   const key = keyBody(0, 0, '', LANE_KEYS, wide)
   const LANE = 26
   const top = key.height + 6
-  const left = clamp(Math.max(...lanes.map(l => l.epic.length)) * 7.4, 40, wide * 0.4) + 16
+  // An id takes 7.4 pixels a letter, up to 40% of the picture; a longer one is cut, so it never draws over its lane.
+  const letters = Math.max(Math.min(Math.max(...lanes.map(l => l.epic.length)), Math.floor((wide * 0.4) / 7.4)), 5)
+  const idOf = (id: string) => (id.length > letters ? `${id.slice(0, letters - 1)}…` : id)
+  const left = Math.max(letters * 7.4, 40) + 16
   const right = wide - 16
   const x = (t: number) => left + ((clamp(t, start, end) - start) / (end - start)) * (right - left)
-  const parts = lanes.map((l, i) => {
+  const lane = (l: Lane, i: number, hasBeads: boolean) => {
     const cy = top + i * LANE + LANE / 2
     const ink = EPIC_INKS[l.state]
     // A lane keeps 8 pixels at the least, so an epic that started this minute still shows.
@@ -278,13 +293,13 @@ export function lanesSvg(lanes: readonly Lane[], start: number, now: number, isE
 
     return (
       `<line x1="${n(left)}" x2="${n(right)}" y1="${cy}" y2="${cy}" class="s-track" stroke-width="1" stroke-dasharray="1 5" stroke-linecap="round"/>` +
-      `<text x="0" y="${cy + 4}" font-size="11.5" class="f-label">${esc(l.epic)}</text>` +
+      `<text x="0" y="${cy + 4}" font-size="11.5" class="f-label">${esc(idOf(l.epic))}</text>` +
       `<line x1="${n(from)}" x2="${n(to)}" y1="${cy}" y2="${cy}" class="s-${ink}" stroke-width="5" stroke-linecap="round"/>` +
-      l.closes.map(t => bead(on(t), cy, ink, 0.82)).join('') +
+      (hasBeads ? l.closes.map(t => bead(on(t), cy, ink, 0.82)).join('') : '') +
       l.blocks.map(t => cross(on(t), cy, 0.78)).join('') +
       (l.ended === null && l.state !== 'done' ? halo(to, cy, ink, 0.85) : '')
     )
-  })
+  }
   const bottom = top + lanes.length * LANE
   const axis =
     `<text x="${n(left)}" y="${bottom + 14}" font-size="11" class="f-label">${clockOf(start)}</text>` +
@@ -292,8 +307,13 @@ export function lanesSvg(lanes: readonly Lane[], start: number, now: number, isE
   const closes = lanes.reduce((a, l) => a + l.closes.length, 0)
   const blocks = lanes.reduce((a, l) => a + l.blocks.length, 0)
 
+  const draw = (hasBeads: boolean) => svg(wide, bottom + 20, `${key.body}${lanes.map((l, i) => lane(l, i, hasBeads)).join('')}${axis}`)
+  const full = draw(true)
+  const source = full.length <= SVG_MAX ? full : draw(false)
+  if (source.length > SVG_MAX) return null
+
   return {
-    source: svg(wide, bottom + 20, `${key.body}${parts.join('')}${axis}`),
+    source,
     alt: `The run so far, since ${clockOf(start)}: ${counted(lanes.length, 'epic')} started, ${counted(closes, 'ticket')} closed${blocks === 0 ? '' : `, ${blocks} blocked`}.`,
   }
 }
