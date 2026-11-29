@@ -103,8 +103,8 @@ function stateWords(t: Pick<TicketBoard, 'state' | 'status' | 'attention'>): str
 const SAYS_WHY: ReadonlySet<TicketBoard['state']> = new Set(['blocked', 'held', 'running', 'quiet'])
 
 /**
- * The answers the ticket pane's Overview opens with off the terminal: what
- * the worker works on, and where the ticket is now. From the words the pane
+ * The answers the ticket pane's Overview opens with on every surface: what
+ * the worker works on, and what happens now. From the words the pane
  * already reads: a step, a state and elapsed times, never a forecast.
  */
 export function ticketSummaryOf(

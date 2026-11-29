@@ -551,10 +551,58 @@ export function hourKey(ui: UI) {
 /** An hour's words for a terminal with no pictures: the 12 cells the pane draws as text. */
 const hourAlt = (cells: readonly Cell[]) => `Last hour  ${cells.map(markOf).join('')}  now`
 
-/** The key of the rows' last hours on a surface with `Svg`, in the inks their strips draw with. */
 /** The columns a card takes from its pane for its frame and its padding. */
 export const CARD_COLUMNS = 5
 
+/** The two questions each pane's Overview opens on, on every surface. */
+export const ASK_WORK = 'What are we working on?'
+export const ASK_NOW = 'What is happening now?'
+
+/**
+ * The frame of the card of the two questions. With `Svg`, it has the room of
+ * the desktop's other cards. A text Overview gives it a cell of padding a
+ * side and no empty row at its top or bottom, so the card keeps the pane's
+ * rows; one empty row parts the two questions.
+ */
+export const askFrame = (ui: UI) =>
+  ({
+    flexDirection: 'column',
+    borderStyle: 'round',
+    borderColor: ui.P.track,
+    paddingX: ui.Svg === undefined ? 1 : 2,
+    paddingY: ui.Svg === undefined ? 0 : 1,
+    gap: 1,
+  }) as const
+
+/**
+ * The card the Gru pane's Overview opens on, on every surface: what the run
+ * works on, and what happens now, each with a short answer in sentences.
+ */
+function runCard(ui: UI, board: Board) {
+  const { Box, Text, P } = ui
+  const sum = summaryOf(board)
+
+  return (
+    <Box {...askFrame(ui)}>
+      <Box flexDirection="column">
+        <Box justifyContent="space-between" columnGap={1}>
+          <Text color={P.hint}>{ASK_WORK}</Text>
+          <Text color={P.green}>{board.isOwn ? '● this run' : '● live'}</Text>
+        </Box>
+        <Text bold>{sum.work}</Text>
+        <Text color={P.hint}>{`${sum.where}${board.started === null ? '' : ` · started ${startedWords(board.started, board.readAt)}`}`}</Text>
+      </Box>
+      <Box flexDirection="column">
+        <Text color={P.hint}>{ASK_NOW}</Text>
+        <Text bold>{sum.status}</Text>
+        {sum.looks !== null && <Text color={P.amber}>{sum.looks}</Text>}
+        {sum.latest !== null && <Text color={P.hint}>{sum.latest}</Text>}
+      </Box>
+    </Box>
+  )
+}
+
+/** The key of the rows' last hours on a surface with `Svg`, in the inks their strips draw with. */
 export const HOUR_KEYS: readonly Key[] = [
   { ink: 'bar', words: 'calls a minute', mark: 'bar' },
   { ink: 'blocked', words: 'failed', mark: 'bar' },
@@ -603,7 +651,6 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, board: Boa
       ].filter(g => g.rows.length > 0)
     : [{ name: null, rows }]
   const steps = stepCounts(rows)
-  const sum = summaryOf(board)
   // A card's frame and its padding of two columns a side take the room of about five columns.
   const wide = wideOf(w - CARD_COLUMNS)
   const run = runSvg(steps, board, wide)
@@ -685,23 +732,8 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, board: Boa
 
   return (
     <Box flexDirection="column" gap={1}>
-      {/* The pane opens on two questions and a short answer to each: what the run works on, and where it stands now. */}
-      <Box {...card} gap={1}>
-        <Box flexDirection="column">
-          <Box justifyContent="space-between" columnGap={1}>
-            <Text color={P.hint}>What are we working on?</Text>
-            <Text color={P.green}>{board.isOwn ? '● this run' : '● live'}</Text>
-          </Box>
-          <Text bold>{sum.work}</Text>
-          <Text color={P.hint}>{`${sum.where}${board.started === null ? '' : ` · started ${startedWords(board.started, board.readAt)}`}`}</Text>
-        </Box>
-        <Box flexDirection="column">
-          <Text color={P.hint}>What is the current status?</Text>
-          <Text bold>{sum.status}</Text>
-          {sum.looks !== null && <Text color={P.amber}>{sum.looks}</Text>}
-          {sum.latest !== null && <Text color={P.hint}>{sum.latest}</Text>}
-        </Box>
-      </Box>
+      {/* The pane opens on two questions and a short answer to each: what the run works on, and what happens now. */}
+      {runCard(ui, board)}
 
       <Box {...card} gap={1}>
         {pic('run', run)}
@@ -786,32 +818,18 @@ function overview(ui: UI, w: number, board: Board, view: PaneView) {
 
   return (
     <Box flexDirection="column" gap={1}>
-      <Box flexDirection="column">
-        <Box justifyContent="space-between" columnGap={1}>
-          <Text bold>{`Gru · ${board.epic}`}</Text>
-          <Text color={P.green}>{board.isOwn ? '● this run' : '● live'}</Text>
-        </Box>
-        {board.title !== null && <Text>{board.title}</Text>}
-        <Text color={P.text}>
-          {`${board.repos.length > 0 ? board.repos.join(' + ') : board.launchId} · ${rows.length} tickets${
-            board.started === null ? '' : ` · started ${startedWords(board.started, board.readAt)}`
-          }`}
-        </Text>
-      </Box>
+      {/* The card's answers say the run's name, start and counts, so no line above the graph says them again. */}
+      {runCard(ui, board)}
 
-      <Box flexDirection="column">
-        <Text color={P.text}>
-          {`${board.done} of ${rows.length} done · ${board.inProgress} in progress · ${board.notStarted} not started`}
-        </Text>
-        {pics ? progress(ui, w, board) : graph(ui, w, rows)}
-      </Box>
+      <Box flexDirection="column">{pics ? progress(ui, w, board) : graph(ui, w, rows)}</Box>
 
       {looks.length === 0 ? (
         <Text color={P.green}>🌿 Nothing needs you right now.</Text>
       ) : (
         <Box flexDirection="column" borderStyle="round" borderColor={P.amber} paddingX={1}>
+          {/* The card above says how many; the box names each one and why. */}
           <Text bold color={P.amber}>
-            {looks.length === 1 ? '🙋 1 ticket is worth a look' : `🙋 ${looks.length} tickets are worth a look`}
+            🙋 Worth a look
           </Text>
           {looks.map(r => (
             <Box key={`a${r.id}`} flexDirection="column" marginTop={1}>

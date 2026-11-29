@@ -32,40 +32,53 @@ Install it on its own; the seven skill plugins do not need it:
 
 ## What it looks like
 
-Gru's tab, the Gru pane's Overview:
+Gru's tab, the Gru pane's Overview, 64 columns wide, with its graphs as text:
 
 ```
 Overview   Log   Stats   GitHub   Settings
 
-Gru · STARK-1200                                       ● this run
-Export the reading list
-bragi · 4 tickets · started 11:02, 1h51m ago
-━━━━━━━━━━━━ ━━━━━━━━━━━━ ━━━━━━━━━━━━ ━━━━━━━━━━━━
-1 of 4 done · 2 in progress · 1 not started
+╭──────────────────────────────────────────────────────────────╮
+│ What are we working on?                           ● this run │
+│ Export the reading list                                      │
+│ STARK-1200 · 4 tickets in bragi · started 11:02, 1h51m ago   │
+│                                                              │
+│ What is happening now?                                       │
+│ 1 of 4 tickets is done. 2 are in progress. 1 is not started. │
+│ 1 ticket is worth a look.                                    │
+│ Last step, 12:51: Gru: Checked the export command is really  │
+│ done, then sent a helper to the next job.                    │
+╰──────────────────────────────────────────────────────────────╯
 
-╭──────────────────────────────────────────────────╮
-│ 🙋 1 ticket is worth a look                       │
-│                                                  │
-│ Cache the export index                           │
-│ no stage change or commit for 1h38m              │
-╰──────────────────────────────────────────────────╯
+not started  1 ████████
+ticket       0
+PR           1 ████████ · 1 worth a look
+review       1 ████████
+merge        0
+done         1 ████████
+
+╭──────────────────────────────────────────────────────────────╮
+│ 🙋 Worth a look                                              │
+│                                                              │
+│ [STARK-1203] Cache the export index                          │
+│ no stage change or commit for 1h38m                          │
+╰──────────────────────────────────────────────────────────────╯
 
 🚇 Where each ticket is
   ticket PR     review merge  done
 
-── In progress · 2 ────────────────────────────────
+── In progress · 2 ─────────────────────────────────────────────
 
  STARK-1202  Document the export flags
   ●━━━━━━●━━━━━━◉┄┄┄┄┄┄○┄┄┄┄┄┄○  IN REVIEW · 36m
 [STARK-1203] Cache the export index
   ●━━━━━━◉┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○  🐢 SLOW · 1h38m
 
-── To do · 1 ──────────────────────────────────────
+── To do · 1 ───────────────────────────────────────────────────
 
 [STARK-1204] Sign the export bundle
   ○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○  NOT STARTED
 
-── Done · 1 ───────────────────────────────────────
+── Done · 1 ────────────────────────────────────────────────────
 
 [STARK-1201] Add the export command
   ●━━━━━━●━━━━━━●━━━━━━●━━━━━━●  DONE
@@ -74,25 +87,32 @@ Select a name to see more, or a highlighted id to go to its tab.
 Read from ~/.cache/stark-progress at 12:53.
 ```
 
-A Minion's or Agnes's tab, the ticket pane's Overview, with its merge held:
+A Minion's or Agnes's tab, the ticket pane's Overview, 64 columns wide, with
+its merge held:
 
 ```
 Overview   Log   Stats   Settings
 
-[STARK-1202] Document the export flags
-bragi · started 12:21, 32m ago
-Part of [STARK-1200] Export the reading list
+╭──────────────────────────────────────────────────────────────╮
+│ What are we working on?                                      │
+│ Document the export flags                                    │
+│ STARK-1202 in bragi · started 12:21, 32m ago                 │
+│ Part of STARK-1200 · Export the reading list                 │
+│                                                              │
+│ What is happening now?                                       │
+│ The PR is in review. Your settings hold the merge. It has    │
+│ been at this step for 12m.                                   │
+│ It is worth a look.                                          │
+│ Set Merge when checks pass to On in Settings, and the worker │
+│ merges.                                                      │
+│ Next step: wait for your merge OK.                           │
+│ Last step, 12:41: Waiting: you asked to say OK before the    │
+│ merge.                                                       │
+╰──────────────────────────────────────────────────────────────╯
 
 🚇 Where it is
   ticket PR     review merge  done
   ●━━━━━━●━━━━━━◉┄┄┄┄┄┄○┄┄┄┄┄┄○  ✋ HELD · merge · 12m
-
-╭──────────────────────────────────────────────────╮
-│ 🙋 Worth a look                                   │
-│ Held by your settings: merge                     │
-│ Set Merge when checks pass to On in Settings,    │
-│ and the worker merges.                           │
-╰──────────────────────────────────────────────────╯
 
 🔧 Activity
 Last tool call 12m ago.
@@ -103,9 +123,6 @@ Last tool call 12m ago.
 
 Last hour  ····▃▅▆▆▂◆··  now
 ◆ milestone  ▃ tool calls per 5 min  · no calls
-
-👉 Up next
-Wait for your merge OK.
 
 Read from ~/.cache/stark-progress at 12:53.
 ```
@@ -240,20 +257,31 @@ left.
 
 **Overview.** From the top:
 
-- The epic; its title on its own line; then the repos (each from a title's
-  `<repo>: ` lead), the ticket count, and when the run started:
-  `started 11:02, 1h51m ago`, or `started Sat 31 Oct 11:02, 26h05m ago` on an
-  earlier day. The title loses its `EPIC:`, `[tag]` and `<repo>: ` leads, in
-  either order. A `--tickets` run's epic is its first ticket, so its title is
-  that ticket's name as its row has it. Any other epic's title is
+- A card with two questions and a short answer to each: the lines of the
+  desktop's card ([Pictures off the terminal](#pictures-off-the-terminal)),
+  in its order and colors, in a round frame with a cell of padding a side and
+  no empty row at its top or bottom; one empty row parts the two questions.
+  Each line wraps whole in a pane of 64 columns.
+  `What are we working on?`, with `● this run` at its right in Gru's tab
+  (`● live` in another): the epic's title in bold, its id when no title is
+  known; under it the id (only when a title stands above), the ticket count,
+  the repos (each from a title's `<repo>: ` lead) and when the run started:
+  `started 11:02, 1h51m ago`, or `started Sat 31 Oct 11:02, 26h05m ago` on
+  an earlier day. `What is happening now?`: a sentence for each count in
+  bold (`1 of 4 tickets is done. 2 are in progress. 1 is not started.`;
+  done means closed, as the band counts it), the tickets worth a look in
+  amber when there is one, and the newest step of the run's logs after its
+  time. The card says the run's name, start and counts, so no line under it
+  says them again.
+- The title loses its `EPIC:`, `[tag]` and `<repo>: ` leads, in either
+  order. A `--tickets` run's epic is its first ticket, so its title is that
+  ticket's name as its row has it. Any other epic's title is
   `alfred task show <epic> --json`'s `item.name`, run in the session's working
   folder, in the background, with a 30 s timeout; the mod keeps the answer
   until it loads again, and a failed ask shows no title and is tried again
   5 minutes later. The start is the oldest
   line of the run's log (Gru writes one at launch), else when Gru's stats
-  began; with neither, the line names no start.
-- The counts `<n> of <m> done · <k> in progress · <j> not started`. Done
-  means closed, as the band counts it.
+  began; with neither, the card names no start.
 - A bar graph of the tickets at each step, one row a step in the spine's
   order: `not started`, `ticket`, `PR`, `review`, `merge`, `done`. A blocked
   ticket counts at the station it stopped at. All rows share one scale (the
@@ -265,8 +293,9 @@ left.
   longest note the run can have, so a full bar keeps its note; in a pane too
   narrow for a 20-cell bar beside it, a note that does not fit is dropped
   whole, and the box below still names each ticket.
-- A box of the tickets worth a look, with the reason: the band calls it
-  `blocked`, `idle` or `stalled`, or 5 of its last 10 calls failed. With none,
+- A box, `🙋 Worth a look`, of the tickets worth a look, with the reason: the
+  band calls it `blocked`, `idle` or `stalled`, or 5 of its last 10 calls
+  failed. The card says how many, so the box's title does not. With none,
   `🌿 Nothing needs you right now.`
 - `🚇 Where each ticket is`: a name, `[STARK-n] <title>` (the title without
   its `[tag]`, `<repo>: ` lead and `(slice n of m)` tail), then the track and
@@ -487,31 +516,41 @@ header and per status, and none in Settings.
 
 **Overview.** All of it at once, since the pane holds one ticket:
 
-- `[STARK-n] <name>`, bold, as the Gru pane names a ticket: the id in its
-  own color, then the name (the title without its `[tag]`, `<repo>: ` lead
-  and `(slice n of m)` tail). A ticket file with no title shows the id alone.
-- Under it, the repo, the slice and `started <when>, <elapsed> ago`, each
-  only when it exists. The start is the oldest line of the ticket's log, else
-  when its stats began, as a run's start is.
-- `Part of [<epic>] <epic title>` when an epic's run file lists the ticket
-  (a `--tickets` run, launched as `GRU-n`, has no epic to name). The title
-  comes as the Gru pane's does: from alfred, asked once in the background, or
-  from the run file when the epic is a ticket of its run. With no title yet,
-  `Part of <epic>`.
+- A card with two questions and a short answer to each: the lines of the
+  desktop's card ([Pictures off the terminal](#pictures-off-the-terminal)),
+  in its order and colors, in a round frame with a cell of padding a side and
+  no empty row at its top or bottom; one empty row parts the two questions.
+  Each line wraps whole in a pane of 64 columns.
+- `What are we working on?`: the ticket's name in bold (the title without
+  its `[tag]`, `<repo>: ` lead and `(slice n of m)` tail; the id when the
+  file has no title). Under it the id (only when a name stands above) with
+  its repo, the slice and `started <when>, <elapsed> ago`, each only when it
+  exists. The start is the oldest line of the ticket's log, else when its
+  stats began, as a run's start is. Then `Part of <epic> · <epic title>` when
+  an epic's run file lists the ticket (a `--tickets` run, launched as
+  `GRU-n`, has no epic to name). The title comes as the Gru pane's does: from
+  alfred, asked once in the background, or from the run file when the epic is
+  a ticket of its run. With no title yet, `Part of <epic>`.
+- `What is happening now?`: the step and the state in bold, as the desktop's
+  card says them. `It is worth a look.` in amber when the band calls the
+  ticket `blocked`, `idle` or `stalled`, 5 of its last 10 calls failed, or a
+  setting holds it, with the reason when the status does not say it
+  (`It is worth a look: 5 of the last 10 calls failed.`) and the setting that
+  clears a hold. Else
+  `🌿 Nothing needs you right now.` in green.
+- Then `Next step: <the next spine step>`. With a hold, `wait for your merge
+  OK.` or `wait for your release OK.` Else by stage: `ticket` opens the PR,
+  `pr` reviews it, `review` merges it, `merged` releases or closes, and
+  `blocked` waits for the block to clear. A closed ticket has none. Last, the
+  newest step of the ticket's log after its time.
+- The card takes the place of the ticket's name lines, of the box of the
+  ticket worth a look and of `👉 Up next`, so no line says its answers again.
 - `🚇 Where it is`: the five stations and the state, as the Gru pane draws
   them. A held ticket reads `✋ HELD · <merge or release> · <time>`.
-- A box when the ticket is worth a look: the band calls it `blocked`, `idle`
-  or `stalled`, 5 of its last 10 calls failed, or a setting holds it
-  (`Held by your settings: <merge or release>`, and the setting that clears
-  it). Else `🌿 Nothing needs you right now.`
 - `🔧 Activity`: the running or last tool call, the calls in the last 15
   minutes, the failures among the last 10, the diff size, and the commits,
   then its last hour, drawn as the Gru pane's opened row draws it (marks,
   legend and when it shows nothing are the same).
-- `👉 Up next`: the next spine step. With a hold, `Wait for your merge OK.` or
-  `Wait for your release OK.` Else by stage: `ticket` opens the PR, `pr`
-  reviews it, `review` merges it, `merged` releases or closes, and `blocked`
-  waits for the block to clear. A closed ticket has none.
 
 **Log.** `l` opens it. The ticket's own steps, from its worker's log, read
 as the Gru pane's Log reads them, with no name over a step: each one is the
@@ -603,6 +642,8 @@ background. No picture forecasts: each shows counts and time so far.
 
 **The Gru pane's Overview.**
 
+- The card of the two questions stays text, at the top, as in the text
+  Overview.
 - The tickets at each step, as one bar: a part for each step with a ticket, as
   wide as its share, in that station's state color. Under it, each of those
   steps with its count, and `· <k> worth a look` in amber. It takes the place
@@ -648,13 +689,17 @@ background. No picture forecasts: each shows counts and time so far.
   in its checks' color, a ring at the merge or the close, and a bar for each
   Actions run from its start to its end, in its mark's color, in two lanes.
 
-**The ticket pane.** Its metro line; its last hour as the chart with an axis,
+**The ticket pane.** Under the card of the two questions, which stays text:
+its metro line; its last hour as the chart with an axis,
 under `🔧 Activity`; the Log tab's steps on one line; on the Stats tab,
 `⏱ Ticket time`, the clock since the ticket started, and the token board of
 its own counts; and the `Pictures` row under `This pane` in Settings.
 
-**The Super-Gru pane.** Its Overview is a metro map.
+**The Super-Gru pane.** Its Overview is a metro map, under the card of the
+two questions, as the text Overview opens.
 
+- The map keeps the run's name and the counts: the name labels Super-Gru's
+  station, and the counts are the key of the bar under them.
 - Super-Gru's station is a light bar beside the run's name. Under it one line
   for each epic runs down the pane's left, side by side in one trunk, and
   leaves the trunk to the right on its epic's row, in its state's color:
@@ -722,7 +767,7 @@ draws as `success`).
   are we working on?`: the epic's title in bold (its id when no title is
   known), and under it the id (only when a title stands above), the count of
   tickets, the repos and when the
-  run started. `What is the current status?`: a sentence for each count in
+  run started. `What is happening now?`: a sentence for each count in
   bold (`1 of 4 tickets is done. 2 are in progress. 1 is not started.`), the
   tickets worth a look in amber when there is one, and the newest step of
   the run's logs after its time, and its day when that is not today. Counts
@@ -759,8 +804,8 @@ pictures. It holds one ticket, so nothing on it opens.
   ticket's name in bold (its id when its file has no title), and under it the
   id (only when a name stands above) with its repo, the slice and when the
   ticket started; then `Part of <epic> · <epic title>` when an epic's run
-  lists the ticket (`Part of <epic>` until a title is known). `What is the
-  current status?`: in bold, a sentence for
+  lists the ticket (`Part of <epic>` until a title is known).
+  `What is happening now?`: in bold, a sentence for
   the step (`The ticket has no PR yet.`, `The PR is open.`, `The PR is in
   review.`, `The PR is merged.` or `The ticket is done.`) and one for its
   state: `It has been at this step for 36m.`, a hold (`Your settings hold the
@@ -789,8 +834,8 @@ that waits gray.
 - At the top, the card with the two questions. `What are we working on?`: the
   count of epics and the run's name in bold (`9 epics in the run
   SUPER-87100`), and under it the count of the tickets the epics list (`so
-  far` while an epic has no ticket list yet) and when the run started. `What
-  is the current status?`: a sentence for each state's count in bold (`2 of
+  far` while an epic has no ticket list yet) and when the run started.
+  `What is happening now?`: a sentence for each state's count in bold (`2 of
   9 epics are done. 3 are in work. 1 is blocked. 3 are waiting.`), the
   blocked tickets worth a look in amber when there is one, and the newest
   step of Super-Gru's log and the Grus' logs after its time, named for its
@@ -877,8 +922,18 @@ tab `SUPER-GRU (<n>)`, `<n>` the first epic's number. It has five tabs, and
 each one fits a pane of 64 columns, the width of a docked pane on a laptop,
 with no count cut:
 
-- **Overview** (`o`): the epics done of all, then the counts in work,
-  blocked and waiting. Then the epics in groups under a line each: Blocked,
+- **Overview** (`o`): a card with two questions and a short answer to each,
+  the lines of the desktop's card
+  ([Pictures off the terminal](#pictures-off-the-terminal)) in its order and
+  colors, in a round frame with a cell of padding a side and no empty row at
+  its top or bottom; one empty row parts the two questions.
+  `What are we working on?`: the count of epics and the run's name in bold,
+  then the count of tickets and when the run started; an ended run says
+  `ended` at the right, and how long it ran. `What is happening now?`: a
+  sentence for each state's count in bold, the blocked tickets worth a look
+  in amber, and the newest step of the logs. Each line wraps whole in a pane
+  of 64 columns, and no line under the card says its name or counts again.
+  Then the epics in groups under a line each: Blocked,
   In work, Waiting and Done, each group in the run's order and left out when
   empty. Each epic is `[STARK-n] <title>`, the id padded so every title
   starts in one column, and the title alfred gives, less its `EPIC:`,
@@ -966,8 +1021,16 @@ The Overview at 64 columns:
 ```
 o: Overview   l: Log   t: Mega stats   g: GitHub   s: Settings
 
-Super-Gru · SUPER-18441
-7 of 18 epics done · 3 in work · 8 waiting
+╭──────────────────────────────────────────────────────────────╮
+│ What are we working on?                           ● this run │
+│ 18 epics in the run SUPER-18441                              │
+│ 86 tickets so far · started 09:12, 5h31m ago                 │
+│                                                              │
+│ What is happening now?                                       │
+│ 7 of 18 epics are done. 3 are in work. 8 are waiting.        │
+│ Last step, 14:40: Lumiere video and audio: Sent a helper to  │
+│ the next job.                                                │
+╰──────────────────────────────────────────────────────────────╯
 
 ── In work · 3 ─────────────────────────────────────────────────
 

@@ -1,6 +1,9 @@
 import type { Hold, PaneTab, TicketBoard, TicketSettings } from '../types'
 import { clockOf } from './board'
 import {
+  ASK_NOW,
+  ASK_WORK,
+  askFrame,
   CARD_COLUMNS,
   choice,
   hour,
@@ -20,7 +23,6 @@ import {
   statsTab,
   statsTop,
   tabBar,
-  ticketLabel,
   toggle,
   toneOf,
 } from './pane'
@@ -55,6 +57,37 @@ const CLEARS: Record<Hold, string> = {
 }
 
 /**
+ * The card the Overview opens on, on every surface: what the worker works on,
+ * and what happens now, each with a short answer. It takes the place of the
+ * box of the ticket worth a look and of the next step.
+ */
+function ticketCard(ui: UI, t: TicketBoard) {
+  const { Box, Text, P } = ui
+  const sum = ticketSummaryOf(t)
+  const started = t.started === null ? '' : `started ${startedWords(t.started, t.readAt)}`
+  const about = [sum.where, started].filter(words => words !== '').join(' · ')
+
+  return (
+    <Box {...askFrame(ui)}>
+      <Box flexDirection="column">
+        <Text color={P.hint}>{ASK_WORK}</Text>
+        <Text bold>{sum.work}</Text>
+        {about !== '' && <Text color={P.hint}>{about}</Text>}
+        {sum.epic !== null && <Text color={P.hint}>{sum.epic}</Text>}
+      </Box>
+      <Box flexDirection="column">
+        <Text color={P.hint}>{ASK_NOW}</Text>
+        <Text bold>{sum.status}</Text>
+        {sum.look === null ? <Text color={P.green}>🌿 Nothing needs you right now.</Text> : <Text color={P.amber}>{sum.look}</Text>}
+        {t.hold !== null && <Text color={P.text}>{CLEARS[t.hold]}</Text>}
+        {sum.next !== null && <Text>{sum.next}</Text>}
+        {sum.latest !== null && <Text color={P.hint}>{sum.latest}</Text>}
+      </Box>
+    </Box>
+  )
+}
+
+/**
  * The Overview on a surface with an `Svg` element (the desktop app, VS Code,
  * mobile), in the Gru pane's look there: a card of two questions and a short
  * answer to each, the ticket's state as a pill over its metro line, then its
@@ -63,7 +96,6 @@ const CLEARS: Record<Hold, string> = {
  */
 function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, t: TicketBoard) {
   const { Box, Text, P } = ui
-  const sum = ticketSummaryOf(t)
   // A card's frame and its padding of two columns a side take the room of about five columns.
   const wide = wideOf(w - CARD_COLUMNS)
   const scale = hourScale([t])
@@ -74,28 +106,11 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, t: TicketB
     </Box>
   )
   const card = { flexDirection: 'column', borderStyle: 'round', borderColor: P.track, paddingX: 2, paddingY: 1 } as const
-  const started = t.started === null ? '' : `started ${startedWords(t.started, t.readAt)}`
-  const about = [sum.where, started].filter(words => words !== '').join(' · ')
 
   return (
     <Box flexDirection="column" gap={1}>
-      {/* The pane opens on two questions and a short answer to each: what the worker works on, and where the ticket is now. */}
-      <Box {...card} gap={1}>
-        <Box flexDirection="column">
-          <Text color={P.hint}>What are we working on?</Text>
-          <Text bold>{sum.work}</Text>
-          {about !== '' && <Text color={P.hint}>{about}</Text>}
-          {sum.epic !== null && <Text color={P.hint}>{sum.epic}</Text>}
-        </Box>
-        <Box flexDirection="column">
-          <Text color={P.hint}>What is the current status?</Text>
-          <Text bold>{sum.status}</Text>
-          {sum.look === null ? <Text color={P.green}>🌿 Nothing needs you right now.</Text> : <Text color={P.amber}>{sum.look}</Text>}
-          {t.hold !== null && <Text color={P.text}>{CLEARS[t.hold]}</Text>}
-          {sum.next !== null && <Text>{sum.next}</Text>}
-          {sum.latest !== null && <Text color={P.hint}>{sum.latest}</Text>}
-        </Box>
-      </Box>
+      {/* The pane opens on two questions and a short answer to each: what the worker works on, and what happens now. */}
+      {ticketCard(ui, t)}
 
       <Box flexDirection="column">
         <Text bold>Where it is</Text>
@@ -136,25 +151,11 @@ function overview(ui: UI, w: number, t: TicketBoard) {
   if (ui.Svg !== undefined) return deskOverview(ui, ui.Svg, w, t)
   const { Box, Text, P } = ui
   const seg = segFor(w)
-  const started = t.started === null ? null : `started ${startedWords(t.started, t.readAt)}`
-  const about = [t.repo, t.slice, started].filter((words): words is string => words !== null).join(' · ')
-  const part = 'Part of '
 
   return (
     <Box flexDirection="column" gap={1}>
-      <Box flexDirection="column">
-        {ticketLabel(ui, t.id, t.name, w, { bold: true })}
-        {about !== '' && <Text color={P.text}>{about}</Text>}
-        {t.epic !== null &&
-          (t.epicTitle === null ? (
-            <Text color={P.text}>{`${part}${t.epic}`}</Text>
-          ) : (
-            <Text color={P.text}>
-              {part}
-              {ticketLabel(ui, t.epic, t.epicTitle, w - part.length)}
-            </Text>
-          ))}
-      </Box>
+      {/* The card's answers say the ticket's name, its epic, whether it is worth a look and its next step, so no line below says them again. */}
+      {ticketCard(ui, t)}
 
       <Box flexDirection="column">
         <Text bold>🚇 Where it is</Text>
@@ -173,18 +174,6 @@ function overview(ui: UI, w: number, t: TicketBoard) {
         )}
       </Box>
 
-      {t.attention === null ? (
-        <Text color={P.green}>🌿 Nothing needs you right now.</Text>
-      ) : (
-        <Box flexDirection="column" borderStyle="round" borderColor={P.amber} paddingX={1}>
-          <Text bold color={P.amber}>
-            🙋 Worth a look
-          </Text>
-          <Text>{t.attention}</Text>
-          {t.hold !== null && <Text color={P.text}>{CLEARS[t.hold]}</Text>}
-        </Box>
-      )}
-
       <Box flexDirection="column">
         <Text bold>🔧 Activity</Text>
         {t.activity.map((words, i) => (
@@ -196,12 +185,6 @@ function overview(ui: UI, w: number, t: TicketBoard) {
         {ui.Image !== undefined && hasHour(t.hour) && hourKey(ui)}
       </Box>
 
-      {t.next !== null && (
-        <Box flexDirection="column">
-          <Text bold>👉 Up next</Text>
-          <Text>{t.next}</Text>
-        </Box>
-      )}
       <Text color={P.hint}>{`Read from ~/.cache/stark-progress at ${clockOf(t.readAt)}.`}</Text>
     </Box>
   )
