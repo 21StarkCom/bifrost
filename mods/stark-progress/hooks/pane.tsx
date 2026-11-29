@@ -43,6 +43,7 @@ import {
 } from './pictures'
 import type { Picture } from './pictures'
 import { counted, grouped, short } from './stats'
+import { burnSvg, hourSvg, rowSvg, runSvg } from './vectors'
 import { bar, dur, STAGES, STATION_LABELS } from './view'
 
 // The Gru pane: a calm board of one run (Overview) and the run's settings
@@ -82,6 +83,8 @@ export type UI = Pick<Elements['terminal'], 'Box' | 'Text' | 'Button'> & {
   Image?: Elements['terminal']['Image']
   Probe?: Elements['terminal']['Image']
   held?: 'tmux' | 'none'
+  /** The vector element of the desktop app, VS Code and mobile: with it, the Overview draws its graphs as SVG (vectors.ts). */
+  Svg?: Elements['desktop']['Svg']
 }
 
 /** A picture in its box of cells; nothing on a pane that draws text. */
@@ -546,7 +549,211 @@ export function hourKey(ui: UI) {
 /** An hour's words for a terminal with no pictures: the 12 cells the pane draws as text. */
 const hourAlt = (cells: readonly Cell[]) => `Last hour  ${cells.map(markOf).join('')}  now`
 
+/** A state as a pill: its word on its own color, a flag before it when it wants a look, its time after. */
+function statePill(ui: UI, state: BoardState, status: string) {
+  const { Box, Text, P } = ui
+  const look = LOOK[state]
+
+  return (
+    <Box columnGap={1} flexShrink={0}>
+      {look.flag !== null && <Text>{look.flag}</Text>}
+      <Text bold backgroundColor={P[look.ink]} color={P.chipText}>{` ${look.word} `}</Text>
+      {status !== '' && <Text color={P.hint}>{status}</Text>}
+    </Box>
+  )
+}
+
+/**
+ * The Overview on a surface with an `Svg` element (the desktop app, VS Code,
+ * mobile): the run's counts and bar and its burn-up in one card, the tickets
+ * worth a look, then each ticket in its group. A ticket in progress draws its
+ * metro line with each station's name, and its last hour beside it; a ticket
+ * done or not started is one line. Every row a person selects stays a Button.
+ */
+function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, board: Board, view: PaneView) {
+  const { Box, Button, Text, P } = ui
+  const rows = board.rows
+  const scale = hourScale(rows)
+  const looks = rows.filter(r => r.attention !== null)
+  const isActive = (r: BoardRow) => r.tone !== 'none' && r.tone !== 'done'
+  const groups: { name: string | null; rows: BoardRow[] }[] = view.doneLast
+    ? [
+        { name: 'In progress', rows: rows.filter(isActive) },
+        { name: 'Not started', rows: rows.filter(r => r.tone === 'none') },
+        { name: 'Done', rows: rows.filter(r => r.tone === 'done') },
+      ].filter(g => g.rows.length > 0)
+    : [{ name: null, rows }]
+  const steps = stepCounts(rows)
+  const run = runSvg(steps, board)
+  const burn = burnSvg(board)
+  const pic = (key: string, p: { source: string; alt: string }) => <Svg key={key} source={p.source} alt={p.alt} />
+  const others = [...board.others].sort((a, b) => a.launchId.localeCompare(b.launchId))
+  const next = others.find(o => o.launchId.localeCompare(board.launchId) > 0) ?? others[0]
+  const hasStrips = rows.some(r => isActive(r) && hasHour(r.hour))
+
+  const idOf = (r: BoardRow) =>
+    r.tab !== null ? (
+      <Button key={`tab-${r.id}`} plain onPress={() => view.openTab(r.id)}>
+        <Text bold mono backgroundColor={P.chip} color={P.chipText}>{` ${r.id} `}</Text>
+      </Button>
+    ) : (
+      <Text mono color={P.id}>
+        {r.id}
+      </Text>
+    )
+  const nameOf = (r: BoardRow, isOpen: boolean, dim: boolean) => (
+    <Button key={`row-${r.id}`} plain onPress={() => view.setFocus(isOpen ? '' : r.id)}>
+      <Text bold={isOpen || !dim} color={dim ? P.text : undefined}>
+        {r.name === '' ? 'details' : r.name}
+      </Text>
+    </Button>
+  )
+
+  const ticket = (r: BoardRow) => {
+    const isOpen = view.focus === r.id
+    if (!isActive(r) && !isOpen) {
+      // A ticket done or not started: one line, a check or a ring before it.
+      return (
+        <Box key={`r${r.id}`} justifyContent="space-between" columnGap={2}>
+          <Box columnGap={1}>
+            <Text color={r.tone === 'done' ? P.green : P.track}>{r.tone === 'done' ? '✓' : '○'}</Text>
+            {idOf(r)}
+            {nameOf(r, isOpen, true)}
+          </Box>
+          <Text color={P[LOOK[r.state].ink]}>{LOOK[r.state].word.toLowerCase()}</Text>
+        </Box>
+      )
+    }
+
+    return (
+      <Box key={`r${r.id}`} flexDirection="column">
+        <Box justifyContent="space-between" columnGap={2}>
+          <Box columnGap={1}>
+            {idOf(r)}
+            {nameOf(r, isOpen, false)}
+          </Box>
+          {statePill(ui, r.state, r.status)}
+        </Box>
+        <Box marginTop={1}>{pic(`tk${r.id}`, rowSvg(r, isOpen || !hasHour(r.hour) ? null : r.hour, scale))}</Box>
+        {isOpen && (
+          <Box flexDirection="column" paddingLeft={2} marginTop={1}>
+            {r.detail.map((words, i) => (
+              <Text key={`d${i}`} color={P.text}>
+                {words}
+              </Text>
+            ))}
+            {hasHour(r.hour) && (
+              <Box flexDirection="column" marginTop={1}>
+                <Text color={P.hint}>Last hour, calls a minute</Text>
+                {pic(`hc${r.id}`, hourSvg(r.hour, scale))}
+              </Box>
+            )}
+          </Box>
+        )}
+      </Box>
+    )
+  }
+
+  return (
+    <Box flexDirection="column" gap={1}>
+      <Box flexDirection="column">
+        <Box justifyContent="space-between" columnGap={1}>
+          <Text bold>{board.title ?? `Gru · ${board.epic}`}</Text>
+          <Text color={P.green}>{board.isOwn ? '● this run' : '● live'}</Text>
+        </Box>
+        <Text color={P.hint}>
+          {`Gru · ${board.epic} · ${board.repos.length > 0 ? board.repos.join(' + ') : board.launchId}${
+            board.started === null ? '' : ` · started ${startedWords(board.started, board.readAt)}`
+          }`}
+        </Text>
+      </Box>
+
+      <Box flexDirection="column" borderStyle="round" borderColor={P.track} paddingX={2} paddingY={1} gap={1}>
+        {pic('run', run)}
+        <Box columnGap={2} flexWrap="wrap">
+          {steps.map((s, i) =>
+            s.count === 0 ? null : (
+              <Text key={`s${s.label}`}>
+                <Text color={P[STEP_INK[i] ?? 'gray']}>● </Text>
+                <Text color={P.text}>{`${s.label} ${s.count}`}</Text>
+              </Text>
+            ),
+          )}
+        </Box>
+        {burn !== null && (
+          <Box flexDirection="column" marginTop={1}>
+            <Box justifyContent="space-between" columnGap={2} flexWrap="wrap">
+              <Text bold>Tickets done over the run</Text>
+              <Box columnGap={2}>
+                {keyOf(ui, P.green, '━', 'done')}
+                {keyOf(ui, P.blue, '━', 'started')}
+              </Box>
+            </Box>
+            {pic('burn', burn)}
+          </Box>
+        )}
+      </Box>
+
+      {looks.length === 0 ? (
+        <Text color={P.green}>🌿 Nothing needs you right now.</Text>
+      ) : (
+        <Box flexDirection="column" borderStyle="round" borderColor={P.amber} paddingX={2} paddingY={1}>
+          <Text bold color={P.amber}>
+            {looks.length === 1 ? '🙋 1 ticket is worth a look' : `🙋 ${looks.length} tickets are worth a look`}
+          </Text>
+          {looks.map(r => (
+            <Box key={`a${r.id}`} flexDirection="column" marginTop={1}>
+              <Box columnGap={1}>
+                <Text mono color={P.id}>
+                  {r.id}
+                </Text>
+                <Text bold>{r.name}</Text>
+              </Box>
+              <Text color={P.text}>{r.attention}</Text>
+            </Box>
+          ))}
+        </Box>
+      )}
+
+      {groups.map(g => (
+        <Box key={`g${g.name ?? 'all'}`} flexDirection="column" gap={1} marginTop={1}>
+          <Box columnGap={1}>
+            <Text bold>{g.name ?? 'Tickets'}</Text>
+            <Text color={P.hint}>{String(g.rows.length)}</Text>
+          </Box>
+          {g.rows.map(ticket)}
+        </Box>
+      ))}
+      {hasStrips && (
+        <Box columnGap={2} flexWrap="wrap">
+          <Text color={P.hint}>Last hour:</Text>
+          {keyOf(ui, P.text, '▮', 'calls a minute')}
+          {keyOf(ui, P.blocked, '▮', 'failed')}
+          {keyOf(ui, P.green, '●', 'milestone')}
+          {keyOf(ui, P.amber, '┄', 'one long call')}
+        </Box>
+      )}
+      {view.focus === '' && (
+        <Text color={P.hint}>
+          {rows.some(r => r.tab !== null) ? 'Select a name to see more, or a highlighted id to go to its tab.' : 'Select a name to see more.'}
+        </Text>
+      )}
+
+      {next !== undefined && (
+        <Box columnGap={1}>
+          <Text color={P.hint}>{`Also running: ${board.others.map(o => o.epic).join(', ')}.`}</Text>
+          <Button key="switch" plain hotkey="r" onPress={() => view.pick(next.launchId)}>
+            <Text color={P.text}>{`show ${next.epic}`}</Text>
+          </Button>
+        </Box>
+      )}
+      <Text color={P.hint}>{`Read from ~/.cache/stark-progress at ${clockOf(board.readAt)}.`}</Text>
+    </Box>
+  )
+}
+
 function overview(ui: UI, w: number, board: Board, view: PaneView) {
+  if (ui.Svg !== undefined) return deskOverview(ui, ui.Svg, board, view)
   const { Box, Button, Text, P } = ui
   const rows = board.rows
   const pics = ui.Image !== undefined

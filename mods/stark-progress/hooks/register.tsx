@@ -300,8 +300,9 @@ async function uiOf($: EngineInterface, e: { surface: string }, els: Pick<Elemen
   const Probe = pictures && e.surface === 'terminal' ? (els as Elements['terminal']).Image : undefined
   const Image = drawsPictures(pictures, shows) ? Probe : undefined
   const held = Probe === undefined || Image !== undefined ? undefined : shows === 'none' ? ('none' as const) : ('tmux' as const)
+  const Svg = e.surface === 'terminal' ? undefined : (els as Partial<Elements['desktop']>).Svg
 
-  return { ui: { Box: els.Box, Text: els.Text, Button: els.Button, P: paletteFor(e.surface), Image, Probe, held }, pictures }
+  return { ui: { Box: els.Box, Text: els.Text, Button: els.Button, P: paletteFor(e.surface), Image, Probe, held, Svg }, pictures }
 }
 
 /**
