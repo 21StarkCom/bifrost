@@ -16,7 +16,9 @@ the counts of the whole run, the PR activity of every epic, and the settings
 Super-Gru reads. No pane ever
 forecasts the time left. All three draw in
 the terminal and in the Claude desktop app's Code tab; in a terminal that
-shows pictures, each pane draws its graphs as [pictures](#pictures). The mod polls
+shows pictures, each pane draws its graphs as [pictures](#pictures), and in
+the desktop app, VS Code and mobile the Gru pane's Overview draws its graphs
+as [SVG pictures](#pictures-off-the-terminal). The mod polls
 the state files below once a second, and git once every 30 seconds; it asks
 alfred for an epic's title until it has one, and GitHub once a minute while
 the Gru pane or the Super-Gru pane shows its GitHub tab.
@@ -448,7 +450,8 @@ surface, the desktop app's Code tab included, each color is a theme key, so
 it follows the app's light or dark theme: on the desktop's light theme, each
 word measured 5.7:1 or more on the pane's white (the five state keys added in
 0.13.0, `ide`, `planMode`, `bashBorder`, `merged` and `error`, are not measured
-there yet). A moving bar and track take the app's accent, which
+there yet, and in the light theme `planMode` draws the same green as
+`success`, so `PR OPEN` reads in `DONE`'s color in text). A moving bar and track take the app's accent, which
 is blue in the active window and gray, as all of the app's accent, in an
 inactive one. The desktop draws text in a face of mixed widths, so the bar
 graph, the station words, the tracks and the last hour draw in its fixed-width
@@ -551,8 +554,10 @@ Under `This pane`, one more row, which only the panes read: `Pictures`, in
 In a terminal, the Gru pane, the ticket pane and the Super-Gru pane draw
 their graphs as pictures, with the terminal's `Image` element. kitty, Ghostty (cmux uses it)
 and iTerm2 3.5 or later show them, also inside tmux 3.3 or later with
-`allow-passthrough` and `focus-events` on. The desktop app's Code tab and the
-band row draw text.
+`allow-passthrough` and `focus-events` on. In the desktop app's Code tab, VS
+Code and mobile, the Gru pane's Overview draws its graphs as SVG
+([Pictures off the terminal](#pictures-off-the-terminal)); the band row, the
+Gru pane's other tabs and the other panes draw text there.
 
 A terminal that shows no pictures gets each pane's text graphs, not empty
 boxes with the pictures' words in them. The engine gives a mod no fact that
@@ -698,6 +703,41 @@ engine call, since the mod's runtime has no `CompressionStream`.
 `hooks/pictures.ts` says what each picture shows, and keeps each one drawn
 until what it shows changes. The engine takes at most 2 MiB of picture data in
 one pane; a tab of a run of 9 tickets holds under 100 KB.
+
+### Pictures off the terminal
+
+The desktop app's Code tab, VS Code and mobile have no `Image` but an `Svg`
+element, so the Gru pane's Overview draws its graphs as SVG there, while the
+`Pictures` choice is On (Off, it draws the text graphs). The surface draws an
+SVG as an image, isolated from the page, so a picture cannot read the app's
+theme keys: each of its colors is a class with a light ink and a dark one,
+picked by `prefers-color-scheme`. The keys that name a picture's colors, and
+each state's pill, are pictures too, in the same inks, so a key always
+matches its mark: a theme key can draw another color in the app (`planMode`
+draws as `success`).
+
+- The run, in one card: its done, in progress and not started counts large,
+  the bar of the tickets at each step, and under the bar a key of each part
+  with its count. Then `Tickets done over the run`, with a key of its two
+  lines above the chart.
+- The tickets worth a look, as in the terminal.
+- Each ticket in progress: its id and name, its state as a pill in its metro
+  line's ink with its time after it, then its metro line with each station's
+  name, and its last hour on the right. A ticket not started or done is one
+  line: a ring or a check, its id and name, and its state in words.
+- An opened row draws its line alone, then its words, then its hour as a
+  chart with an axis.
+- An id whose worker tab is open is a framed button, since a native button
+  draws no Text color. Each other id is `[STARK-n]` in the app's accent.
+- Under the list, the key of the strips, at its own size.
+
+Unlike a terminal picture, an SVG holds its own words: the counts, the axis
+words, the station names and the keys. Each picture's `alt` says the totals
+it draws: the ticket and step counts, and an hour's calls, failures and
+milestones. Each picture is drawn 560 pixels wide; a column stretches it to
+its width (the run's card, an opened row's chart), and the key of the strips
+keeps its own size. `hooks/vectors.ts` draws them, pure, with no engine
+call. The other tabs and panes draw text on these surfaces.
 
 ## The Super-Gru pane
 
@@ -1099,8 +1139,9 @@ write: its counts are in memory after that.
 - On the GitHub tab: commits that are not pushed, a branch with no PR, reviews
   and review threads, a GitHub tab in the ticket pane, and any write to GitHub
   (a re-run of a failed job, a merge, a comment).
-- Pictures in the desktop app's Code tab, VS Code and mobile: they have `Svg`
-  and no `Image`, so each picture needs a second drawer.
+- Pictures in the desktop app's Code tab, VS Code and mobile beyond the Gru
+  pane's Overview: the Gru pane's other tabs, the ticket pane and the
+  Super-Gru pane draw text there, since each picture needs a second drawer.
 - Pictures in the band row above the prompt.
 - The size of a cell in pixels: the engine gives a mod none. A chart of
   several rows (the tickets done over the run, an hour's chart) stands in the

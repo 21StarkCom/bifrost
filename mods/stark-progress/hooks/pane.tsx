@@ -43,6 +43,7 @@ import {
 } from './pictures'
 import type { Picture } from './pictures'
 import { counted, grouped, short } from './stats'
+import { burnSvg, hourSvg, keySvg, pillSvg, rowSvg, runSvg } from './vectors'
 import { bar, dur, STAGES, STATION_LABELS } from './view'
 
 // The Gru pane: a calm board of one run (Overview) and the run's settings
@@ -82,6 +83,8 @@ export type UI = Pick<Elements['terminal'], 'Box' | 'Text' | 'Button'> & {
   Image?: Elements['terminal']['Image']
   Probe?: Elements['terminal']['Image']
   held?: 'tmux' | 'none'
+  /** The vector element of the desktop app, VS Code and mobile: with it, the Overview draws its graphs as SVG (vectors.ts). */
+  Svg?: Elements['desktop']['Svg']
 }
 
 /** A picture in its box of cells; nothing on a pane that draws text. */
@@ -546,7 +549,196 @@ export function hourKey(ui: UI) {
 /** An hour's words for a terminal with no pictures: the 12 cells the pane draws as text. */
 const hourAlt = (cells: readonly Cell[]) => `Last hour  ${cells.map(markOf).join('')}  now`
 
+/** The key of the rows' last hours on a surface with `Svg`, in the inks their strips draw with. */
+const HOUR_KEY = keySvg('Last hour:', [
+  { ink: 'bar', words: 'calls a minute', mark: 'bar' },
+  { ink: 'blocked', words: 'failed', mark: 'bar' },
+  { ink: 'done', words: 'milestone' },
+  { ink: 'amber', words: 'one long call', mark: 'dash' },
+])
+
+/**
+ * A state as a pill: its word on the ink its metro line draws in, a flag
+ * before it when it wants a look, its time after. The pill is a picture, so
+ * its color is the line's, never a theme key's.
+ */
+function statePill(ui: UI, Svg: NonNullable<UI['Svg']>, id: string, state: BoardState, status: string) {
+  const { Box, Text, P } = ui
+  const look = LOOK[state]
+  const pill = pillSvg(state, look.word)
+
+  return (
+    <Box columnGap={1} flexShrink={0} alignItems="center">
+      {look.flag !== null && <Text>{look.flag}</Text>}
+      <Svg key={`pill-${id}`} source={pill.source} alt={pill.alt} />
+      {status !== '' && <Text color={P.hint}>{status}</Text>}
+    </Box>
+  )
+}
+
+/**
+ * The Overview on a surface with an `Svg` element (the desktop app, VS Code,
+ * mobile): the run's counts and bar and its burn-up in one card, the tickets
+ * worth a look, then each ticket in its group. A ticket in progress draws its
+ * metro line with each station's name, and its last hour beside it; a ticket
+ * done or not started is one line. Every row a person selects stays a Button.
+ */
+function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, board: Board, view: PaneView) {
+  const { Box, Button, Text, P } = ui
+  const rows = board.rows
+  const scale = hourScale(rows)
+  const looks = rows.filter(r => r.attention !== null)
+  const isActive = (r: BoardRow) => r.tone !== 'none' && r.tone !== 'done'
+  const groups: { name: string | null; rows: BoardRow[] }[] = view.doneLast
+    ? [
+        { name: 'In progress', rows: rows.filter(isActive) },
+        { name: 'To do', rows: rows.filter(r => r.tone === 'none') },
+        { name: 'Done', rows: rows.filter(r => r.tone === 'done') },
+      ].filter(g => g.rows.length > 0)
+    : [{ name: null, rows }]
+  const steps = stepCounts(rows)
+  const run = runSvg(steps, board)
+  const burn = burnSvg(board)
+  const pic = (key: string, p: { source: string; alt: string }) => <Svg key={key} source={p.source} alt={p.alt} />
+  const others = [...board.others].sort((a, b) => a.launchId.localeCompare(b.launchId))
+  const next = others.find(o => o.launchId.localeCompare(board.launchId) > 0) ?? others[0]
+  const hasStrips = rows.some(r => isActive(r) && hasHour(r.hour))
+
+  // A native button draws its own label, never a Text's colors: an id whose worker tab is open is a framed button.
+  const idOf = (r: BoardRow) =>
+    r.tab !== null ? (
+      <Button key={`tab-${r.id}`} onPress={() => view.openTab(r.id)}>
+        <Text>{r.id}</Text>
+      </Button>
+    ) : (
+      <Text color={P.id}>{`[${r.id}]`}</Text>
+    )
+  const nameOf = (r: BoardRow, isOpen: boolean, dim: boolean) => (
+    <Button key={`row-${r.id}`} plain onPress={() => view.setFocus(isOpen ? '' : r.id)}>
+      <Text bold={isOpen || !dim} color={dim ? P.text : undefined}>
+        {r.name === '' ? 'details' : r.name}
+      </Text>
+    </Button>
+  )
+
+  const ticket = (r: BoardRow) => {
+    const isOpen = view.focus === r.id
+    if (!isActive(r) && !isOpen) {
+      // A ticket done or not started: one line, a check or a ring before it.
+      return (
+        <Box key={`r${r.id}`} justifyContent="space-between" columnGap={2}>
+          <Box columnGap={1}>
+            <Text color={r.tone === 'done' ? P.green : P.track}>{r.tone === 'done' ? '✓' : '○'}</Text>
+            {idOf(r)}
+            {nameOf(r, isOpen, true)}
+          </Box>
+          <Text color={P[LOOK[r.state].ink]}>{LOOK[r.state].word.toLowerCase()}</Text>
+        </Box>
+      )
+    }
+
+    return (
+      <Box key={`r${r.id}`} flexDirection="column">
+        <Box justifyContent="space-between" columnGap={2}>
+          <Box columnGap={1}>
+            {idOf(r)}
+            {nameOf(r, isOpen, false)}
+          </Box>
+          {statePill(ui, Svg, r.id, r.state, r.status)}
+        </Box>
+        <Box marginTop={1}>{pic(`tk${r.id}`, rowSvg(r, isOpen || !hasHour(r.hour) ? null : r.hour, scale))}</Box>
+        {isOpen && (
+          <Box flexDirection="column" paddingLeft={2} marginTop={1}>
+            {r.detail.map((words, i) => (
+              <Text key={`d${i}`} color={P.text}>
+                {words}
+              </Text>
+            ))}
+            {hasHour(r.hour) && (
+              <Box flexDirection="column" marginTop={1}>
+                <Text color={P.hint}>Last hour, calls a minute</Text>
+                {pic(`hc${r.id}`, hourSvg(r.hour, scale))}
+              </Box>
+            )}
+          </Box>
+        )}
+      </Box>
+    )
+  }
+
+  return (
+    <Box flexDirection="column" gap={1}>
+      <Box flexDirection="column">
+        <Box justifyContent="space-between" columnGap={1}>
+          <Text bold>{board.title ?? `Gru · ${board.epic}`}</Text>
+          <Text color={P.green}>{board.isOwn ? '● this run' : '● live'}</Text>
+        </Box>
+        <Text color={P.hint}>
+          {/* With no title, the bold line already says `Gru · <epic>`. */}
+          {`${board.title === null ? '' : `Gru · ${board.epic} · `}${board.repos.length > 0 ? board.repos.join(' + ') : board.launchId}${
+            board.started === null ? '' : ` · started ${startedWords(board.started, board.readAt)}`
+          }`}
+        </Text>
+      </Box>
+
+      <Box flexDirection="column" borderStyle="round" borderColor={P.track} paddingX={2} paddingY={1} gap={1}>
+        {pic('run', run)}
+        {burn !== null && (
+          <Box flexDirection="column" marginTop={1}>
+            <Text bold>Tickets done over the run</Text>
+            {pic('burn', burn)}
+          </Box>
+        )}
+      </Box>
+
+      {looks.length === 0 ? (
+        <Text color={P.green}>🌿 Nothing needs you right now.</Text>
+      ) : (
+        <Box flexDirection="column" borderStyle="round" borderColor={P.amber} paddingX={2} paddingY={1}>
+          <Text bold color={P.amber}>
+            {looks.length === 1 ? '🙋 1 ticket is worth a look' : `🙋 ${looks.length} tickets are worth a look`}
+          </Text>
+          {looks.map(r => (
+            <Box key={`a${r.id}`} flexDirection="column" marginTop={1}>
+              {ticketLabel(ui, r.id, r.name, w - 4)}
+              <Text color={P.text}>{r.attention}</Text>
+            </Box>
+          ))}
+        </Box>
+      )}
+
+      {groups.map(g => (
+        <Box key={`g${g.name ?? 'all'}`} flexDirection="column" gap={1} marginTop={1}>
+          <Box columnGap={1}>
+            <Text bold>{g.name ?? 'Tickets'}</Text>
+            <Text color={P.hint}>{String(g.rows.length)}</Text>
+          </Box>
+          {g.rows.map(ticket)}
+        </Box>
+      ))}
+      {/* A row Box draws the key at its own size: a column would stretch it to the pane's width, and its words with it. */}
+      {hasStrips && <Box>{pic('hourKey', HOUR_KEY)}</Box>}
+      {view.focus === '' && (
+        <Text color={P.hint}>
+          {rows.some(r => r.tab !== null) ? "Select a name to see more, or an id's button to go to its tab." : 'Select a name to see more.'}
+        </Text>
+      )}
+
+      {next !== undefined && (
+        <Box columnGap={1}>
+          <Text color={P.hint}>{`Also running: ${board.others.map(o => o.epic).join(', ')}.`}</Text>
+          <Button key="switch" plain hotkey="r" onPress={() => view.pick(next.launchId)}>
+            <Text color={P.text}>{`show ${next.epic}`}</Text>
+          </Button>
+        </Box>
+      )}
+      <Text color={P.hint}>{`Read from ~/.cache/stark-progress at ${clockOf(board.readAt)}.`}</Text>
+    </Box>
+  )
+}
+
 function overview(ui: UI, w: number, board: Board, view: PaneView) {
+  if (ui.Svg !== undefined) return deskOverview(ui, ui.Svg, w, board, view)
   const { Box, Button, Text, P } = ui
   const rows = board.rows
   const pics = ui.Image !== undefined
@@ -1101,9 +1293,18 @@ const PICTURES_ON: Record<'shown' | 'tmux' | 'none', string> = {
   none: 'This terminal shows no pictures, so the pane draws its graphs as text. kitty, Ghostty and iTerm2 show them.',
 }
 
-/** The Pictures choice of a pane's Settings: On, the pane draws its graphs as pictures in a terminal that shows them; `p` flips it. */
-export const picturesRow = (ui: UI, w: number, on: boolean, flip: () => unknown) =>
-  settingRow(ui, w, 'Pictures', toggle(ui, 'pictures', on, flip, 'p'), on ? PICTURES_ON[ui.held ?? 'shown'] : 'The pane draws its graphs as text.')
+/**
+ * The Pictures choice of a pane's Settings: On, the pane draws its graphs as pictures in a terminal that shows them; `p` flips it.
+ * `drawsSvg`: the pane draws pictures off the terminal too (the Gru pane's Overview), with the surface's `Svg`.
+ */
+export const picturesRow = (ui: UI, w: number, on: boolean, flip: () => unknown, drawsSvg = false) =>
+  settingRow(
+    ui,
+    w,
+    'Pictures',
+    toggle(ui, 'pictures', on, flip, 'p'),
+    !on ? 'The pane draws its graphs as text.' : drawsSvg && ui.Svg !== undefined ? 'The Overview draws its graphs as pictures.' : PICTURES_ON[ui.held ?? 'shown'],
+  )
 
 function settings(ui: UI, w: number, board: Board, view: PaneView) {
   const { Box, Text, P } = ui
@@ -1157,7 +1358,7 @@ function settings(ui: UI, w: number, board: Board, view: PaneView) {
           ? 'The ticket list shows in progress, then to do, then done, each under its own line. The GitHub tab shows open and draft PRs, then merged, then closed.'
           : 'The ticket list and the GitHub tab keep the order of the run.',
       )}
-      {picturesRow(ui, w, view.pictures, view.flipPictures)}
+      {picturesRow(ui, w, view.pictures, view.flipPictures, true)}
     </Box>
   )
 }
