@@ -718,11 +718,13 @@ draws as `success`).
 
 - At the top, a card with two questions and a short answer to each. `What
   are we working on?`: the epic's title in bold (its id when no title is
-  known), and under it the id, the count of tickets, the repos and when the
+  known), and under it the id (only when a title stands above), the count of
+  tickets, the repos and when the
   run started. `What is the current status?`: a sentence for each count in
   bold (`1 of 4 tickets is done. 2 are in progress. 1 is not started.`), the
   tickets worth a look in amber when there is one, and the newest step of
-  the run's logs after its time. Counts and the newest step only, never a
+  the run's logs after its time, and its day when that is not today. Counts
+  and the newest step only, never a
   forecast.
 - The run, in one card. A ring of the tickets at each step: an arc for each
   step with a ticket, as long as its share, the done ones first from the top,

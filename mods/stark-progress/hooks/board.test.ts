@@ -297,6 +297,7 @@ test("the Overview's summary says what the run works on and where it stands, in 
   type In = Parameters<typeof summaryOf>[0]
   const rows = (looks: number, total: number) => Array.from({ length: total }, (_, i) => ({ attention: i < looks ? 'blocked' : null })) as unknown as In['rows']
   const board = (over: Partial<In> & { total?: number; looks?: number }): In => ({
+    launchId: 'STARK-1200',
     epic: 'STARK-1200',
     title: 'Export the reading list',
     repos: ['bragi'],
@@ -319,6 +320,8 @@ test("the Overview's summary says what the run works on and where it stands, in 
   // With no title, the id says the work, and it is not said again under it.
   expect(summaryOf(board({ title: null, repos: [] }))).toMatchObject({ work: 'STARK-1200', where: '4 tickets' })
   expect(summaryOf(board({ repos: ['bragi', 'idun'] })).where).toBe('STARK-1200 · 4 tickets in bragi + idun')
+  // With no repo known yet, a launch id that is not the epic's stands there.
+  expect(summaryOf(board({ repos: [], launchId: 'GRU-7' })).where).toBe('STARK-1200 · 4 tickets · GRU-7')
 
   // Each count is its own sentence, and a count of 0 is left out.
   expect(summaryOf(board({ done: 0, inProgress: 1, notStarted: 3 })).status).toBe('No ticket is done yet. 1 is in progress. 3 are not started.')
@@ -335,9 +338,19 @@ test("the Overview's summary says what the run works on and where it stands, in 
 
   // The newest step of the logs, after its time; a step of the run's own log names no one.
   const step = (who: string | null, text: string) => ({ at: T0, clock: '12:41', who, id: null, isRun: who === null, text })
-  const log = (...entries: ReturnType<typeof step>[]) => ({ days: [{ label: null, entries }], older: 0 })
+  const log = (...entries: ReturnType<typeof step>[]) => ({ days: [{ label: null as string | null, entries }], older: 0 })
   expect(summaryOf(board({ log: log(step('Cache the export index', 'Opened the PR.'), step('Gru', 'Started 2 Minions.')) })).latest).toBe(
     'Last step, 12:41: Cache the export index: Opened the PR.',
   )
   expect(summaryOf(board({ log: log(step(null, 'Started 2 Minions.')) })).latest).toBe('Last step, 12:41: Started 2 Minions.')
+})
+
+test("the summary's last step says its day when it is not from today", () => {
+  const step = { at: T0, clock: '23:50', who: 'Gru', id: null, isRun: true, text: 'Started 2 Minions.' }
+  const latest = (label: string | null) =>
+    summaryOf({ launchId: 'STARK-1', epic: 'STARK-1', title: null, repos: [], rows: [], done: 0, inProgress: 0, notStarted: 0, log: { days: [{ label, entries: [step] }], older: 0 } }).latest
+  expect(latest(null)).toBe('Last step, 23:50: Gru: Started 2 Minions.')
+  expect(latest('Today')).toBe('Last step, 23:50: Gru: Started 2 Minions.')
+  expect(latest('Yesterday')).toBe('Last step, yesterday 23:50: Gru: Started 2 Minions.')
+  expect(latest('Sat 28 Nov')).toBe('Last step, Sat 28 Nov 23:50: Gru: Started 2 Minions.')
 })

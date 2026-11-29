@@ -293,7 +293,7 @@ export function stepCounts(rows: readonly Pick<BoardRow, 'at' | 'tone' | 'attent
 export type Summary = {
   /** What the run works on: the epic's title, else its id. */
   work: string
-  /** Under it: the epic's id when the title stands above, the count of tickets, and the repos. */
+  /** Under it: the epic's id when the title stands above, the count of tickets, and the repos, or with no repo a launch id that is not the epic's. */
   where: string
   /** Where the run stands: its tickets done, in progress and not started, a sentence each. */
   status: string
@@ -309,7 +309,7 @@ const isAre = (n: number) => (n === 1 ? 'is' : 'are')
  * What the run works on and where it stands now, for the two questions at the
  * top of the Overview. Counts and the newest step only, never a forecast.
  */
-export function summaryOf(board: Pick<Board, 'epic' | 'title' | 'repos' | 'rows' | 'done' | 'inProgress' | 'notStarted' | 'log'>): Summary {
+export function summaryOf(board: Pick<Board, 'launchId' | 'epic' | 'title' | 'repos' | 'rows' | 'done' | 'inProgress' | 'notStarted' | 'log'>): Summary {
   const total = board.rows.length
   const looks = board.rows.filter(r => r.attention !== null).length
   const tickets = `${total} ticket${total === 1 ? '' : 's'}`
@@ -325,14 +325,19 @@ export function summaryOf(board: Pick<Board, 'epic' | 'title' | 'repos' | 'rows'
             ...(board.inProgress > 0 ? [`${board.inProgress} ${isAre(board.inProgress)} in progress.`] : []),
             ...(board.notStarted > 0 ? [`${board.notStarted} ${isAre(board.notStarted)} not started.`] : []),
           ].join(' ')
-  const newest = board.log.days[0]?.entries[0]
+  // With no repo known yet, a launch id that is not the epic's tells two such runs apart.
+  const where = board.repos.length > 0 ? ` in ${board.repos.join(' + ')}` : board.launchId === board.epic ? '' : ` · ${board.launchId}`
+  const day = board.log.days[0]
+  const newest = day?.entries[0]
+  // A step of another day says its day, as the Log tab does: `yesterday 23:50`, `Sat 28 Nov 23:50`.
+  const dayWords = day === undefined || day.label === null || day.label === 'Today' ? '' : `${day.label === 'Yesterday' ? 'yesterday' : day.label} `
 
   return {
     work: board.title ?? board.epic,
-    where: `${board.title === null ? '' : `${board.epic} · `}${tickets}${board.repos.length > 0 ? ` in ${board.repos.join(' + ')}` : ''}`,
+    where: `${board.title === null ? '' : `${board.epic} · `}${tickets}${where}`,
     status,
     looks: looks === 0 ? null : looks === 1 ? '1 ticket is worth a look.' : `${looks} tickets are worth a look.`,
-    latest: newest === undefined ? null : `Last step, ${newest.clock}: ${newest.who === null ? '' : `${newest.who}: `}${newest.text}`,
+    latest: newest === undefined ? null : `Last step, ${dayWords}${newest.clock}: ${newest.who === null ? '' : `${newest.who}: `}${newest.text}`,
   }
 }
 
