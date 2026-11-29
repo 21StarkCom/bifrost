@@ -43,7 +43,8 @@ import {
 } from './pictures'
 import type { Picture } from './pictures'
 import { counted, grouped, short } from './stats'
-import { burnSvg, hourSvg, keySvg, pillSvg, rowSvg, runSvg } from './vectors'
+import { burnSvg, COLUMN, hourSvg, keySvg, pillSvg, rowSvg, runSvg, wideOf } from './vectors'
+import type { Key } from './vectors'
 import { bar, dur, STAGES, STATION_LABELS } from './view'
 
 // The Gru pane: a calm board of one run (Overview) and the run's settings
@@ -550,12 +551,15 @@ export function hourKey(ui: UI) {
 const hourAlt = (cells: readonly Cell[]) => `Last hour  ${cells.map(markOf).join('')}  now`
 
 /** The key of the rows' last hours on a surface with `Svg`, in the inks their strips draw with. */
-const HOUR_KEY = keySvg('Last hour:', [
+/** The columns a card takes from its pane for its frame and its padding. */
+const CARD_COLUMNS = 5
+
+const HOUR_KEYS: readonly Key[] = [
   { ink: 'bar', words: 'calls a minute', mark: 'bar' },
   { ink: 'blocked', words: 'failed', mark: 'bar' },
   { ink: 'done', words: 'milestone' },
   { ink: 'amber', words: 'one long call', mark: 'dash' },
-])
+]
 
 /**
  * A state as a pill: its word on the ink its metro line draws in, a flag
@@ -578,10 +582,11 @@ function statePill(ui: UI, Svg: NonNullable<UI['Svg']>, id: string, state: Board
 
 /**
  * The Overview on a surface with an `Svg` element (the desktop app, VS Code,
- * mobile): the run's counts and bar and its burn-up in one card, the tickets
- * worth a look, then each ticket in its group. A ticket in progress draws its
- * metro line with each station's name, and its last hour beside it; a ticket
- * done or not started is one line. Every row a person selects stays a Button.
+ * mobile): the run's ring and counts and its burn-up in one card, the tickets
+ * worth a look, then each group of tickets in a card of its own. A ticket in
+ * progress draws its metro line with each station's name, and its last hour
+ * beside it; a ticket done or not started is one line. Every row a person
+ * selects stays a Button. Each picture is drawn as wide as its card holds.
  */
 function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, board: Board, view: PaneView) {
   const { Box, Button, Text, P } = ui
@@ -597,12 +602,20 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, board: Boa
       ].filter(g => g.rows.length > 0)
     : [{ name: null, rows }]
   const steps = stepCounts(rows)
-  const run = runSvg(steps, board)
-  const burn = burnSvg(board)
-  const pic = (key: string, p: { source: string; alt: string }) => <Svg key={key} source={p.source} alt={p.alt} />
+  // A card's frame and its padding of two columns a side take the room of about five columns.
+  const wide = wideOf(w - CARD_COLUMNS)
+  const run = runSvg(steps, board, wide)
+  const burn = burnSvg(board, wide)
+  // In a column, the surface fits a picture to the card's width; drawn that wide, it keeps the size of its words.
+  const pic = (key: string, p: { source: string; alt: string }) => (
+    <Box flexDirection="column">
+      <Svg key={key} source={p.source} alt={p.alt} />
+    </Box>
+  )
   const others = [...board.others].sort((a, b) => a.launchId.localeCompare(b.launchId))
   const next = others.find(o => o.launchId.localeCompare(board.launchId) > 0) ?? others[0]
-  const hasStrips = rows.some(r => isActive(r) && hasHour(r.hour))
+  const hasStrip = (r: BoardRow) => isActive(r) && hasHour(r.hour)
+  const card = { flexDirection: 'column', borderStyle: 'round', borderColor: P.track, paddingX: 2, paddingY: 1 } as const
 
   // A native button draws its own label, never a Text's colors: an id whose worker tab is open is a framed button.
   const idOf = (r: BoardRow) =>
@@ -646,7 +659,9 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, board: Boa
           </Box>
           {statePill(ui, Svg, r.id, r.state, r.status)}
         </Box>
-        <Box marginTop={1}>{pic(`tk${r.id}`, rowSvg(r, isOpen || !hasHour(r.hour) ? null : r.hour, scale))}</Box>
+        <Box flexDirection="column" marginTop={1}>
+          {pic(`tk${r.id}`, rowSvg(r, isOpen || !hasHour(r.hour) ? null : r.hour, scale, wide))}
+        </Box>
         {isOpen && (
           <Box flexDirection="column" paddingLeft={2} marginTop={1}>
             {r.detail.map((words, i) => (
@@ -657,7 +672,7 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, board: Boa
             {hasHour(r.hour) && (
               <Box flexDirection="column" marginTop={1}>
                 <Text color={P.hint}>Last hour, calls a minute</Text>
-                {pic(`hc${r.id}`, hourSvg(r.hour, scale))}
+                {pic(`hc${r.id}`, hourSvg(r.hour, scale, Math.round(wide - 2 * COLUMN)))}
               </Box>
             )}
           </Box>
@@ -681,7 +696,7 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, board: Boa
         </Text>
       </Box>
 
-      <Box flexDirection="column" borderStyle="round" borderColor={P.track} paddingX={2} paddingY={1} gap={1}>
+      <Box {...card} gap={1}>
         {pic('run', run)}
         {burn !== null && (
           <Box flexDirection="column" marginTop={1}>
@@ -708,16 +723,18 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, board: Boa
       )}
 
       {groups.map(g => (
-        <Box key={`g${g.name ?? 'all'}`} flexDirection="column" gap={1} marginTop={1}>
+        <Box key={`g${g.name ?? 'all'}`} flexDirection="column" marginTop={1}>
           <Box columnGap={1}>
             <Text bold>{g.name ?? 'Tickets'}</Text>
             <Text color={P.hint}>{String(g.rows.length)}</Text>
           </Box>
-          {g.rows.map(ticket)}
+          {/* A group is one card; the key of the strips ends the card that draws one. */}
+          <Box {...card} gap={1}>
+            {g.rows.map(ticket)}
+            {g.rows.some(hasStrip) && pic(`hourKey${g.name ?? ''}`, keySvg('Last hour:', HOUR_KEYS, wide))}
+          </Box>
         </Box>
       ))}
-      {/* A row Box draws the key at its own size: a column would stretch it to the pane's width, and its words with it. */}
-      {hasStrips && <Box>{pic('hourKey', HOUR_KEY)}</Box>}
       {view.focus === '' && (
         <Text color={P.hint}>
           {rows.some(r => r.tab !== null) ? "Select a name to see more, or an id's button to go to its tab." : 'Select a name to see more.'}

@@ -716,28 +716,39 @@ each state's pill, are pictures too, in the same inks, so a key always
 matches its mark: a theme key can draw another color in the app (`planMode`
 draws as `success`).
 
-- The run, in one card: its done, in progress and not started counts large,
-  the bar of the tickets at each step, and under the bar a key of each part
-  with its count. Then `Tickets done over the run`, with a key of its two
-  lines above the chart.
+- The run, in one card. A ring of the tickets at each step: an arc for each
+  step with a ticket, as long as its share, the done ones first from the top,
+  and the done count of all in its middle. Beside it, the counts in progress
+  and not started, and a key of each arc with its count. Then `Tickets done
+  over the run`: the done line over a fill that fades down, the started line
+  above it, each with its count at now, and a key of the two lines.
 - The tickets worth a look, as in the terminal.
-- Each ticket in progress: its id and name, its state as a pill in its metro
-  line's ink with its time after it, then its metro line with each station's
-  name, and its last hour on the right. A ticket not started or done is one
-  line: a ring or a check, its id and name, and its state in words.
+- Each group of tickets, in a card of its own.
+- Each ticket in progress: its id and name, its state as a pill with its time
+  after it, then its metro line with each station's name, and its last hour
+  on a soft plate at the right. A ticket not started or done is one line: a
+  ring or a check, its id and name, and its state in words.
+- A pill is a soft tint of its metro line's ink, with a dot in that ink and
+  the word in the ink's word color, 4.5:1 or more on the tint in both themes.
+- A metro line draws as a transit map draws one: thick and in the ticket's
+  ink as far as it went, with a bead at each station passed and a larger one
+  with a halo at the station it is at (a cross when blocked); a thin gray rail and
+  a ring at each station to come; a check at the last station when done.
 - An opened row draws its line alone, then its words, then its hour as a
   chart with an axis.
 - An id whose worker tab is open is a framed button, since a native button
   draws no Text color. Each other id is `[STARK-n]` in the app's accent.
-- Under the list, the key of the strips, at its own size.
+- The key of the strips ends the card that draws one.
 
 Unlike a terminal picture, an SVG holds its own words: the counts, the axis
 words, the station names and the keys. Each picture's `alt` says the totals
 it draws: the ticket and step counts, and an hour's calls, failures and
-milestones. Each picture is drawn 560 pixels wide; a column stretches it to
-its width (the run's card, an opened row's chart), and the key of the strips
-keeps its own size. `hooks/vectors.ts` draws them, pure, with no engine
-call. The other tabs and panes draw text on these surfaces.
+milestones. Each picture is drawn as wide as its card holds, 8.8 pixels a
+column of the pane (measured in the desktop app), from 360 to 960 pixels, so
+its words keep their size at any pane width; the surface fits it to the card.
+`hooks/vectors.ts` draws them, pure, with no engine call, and its tests
+measure each word's contrast. The other tabs and panes draw text on these
+surfaces.
 
 ## The Super-Gru pane
 
