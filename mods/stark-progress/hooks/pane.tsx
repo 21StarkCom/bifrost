@@ -561,7 +561,8 @@ export const ASK_NOW = 'What is happening now?'
 /**
  * The frame of the card of the two questions. With `Svg`, it has the room of
  * the desktop's other cards. A text Overview gives it a cell of padding a
- * side and no empty row, so the card keeps the pane's rows.
+ * side and no empty row at its top or bottom, so the card keeps the pane's
+ * rows; one empty row parts the two questions.
  */
 export const askFrame = (ui: UI) =>
   ({
@@ -826,8 +827,9 @@ function overview(ui: UI, w: number, board: Board, view: PaneView) {
         <Text color={P.green}>🌿 Nothing needs you right now.</Text>
       ) : (
         <Box flexDirection="column" borderStyle="round" borderColor={P.amber} paddingX={1}>
+          {/* The card above says how many; the box names each one and why. */}
           <Text bold color={P.amber}>
-            {looks.length === 1 ? '🙋 1 ticket is worth a look' : `🙋 ${looks.length} tickets are worth a look`}
+            🙋 Worth a look
           </Text>
           {looks.map(r => (
             <Box key={`a${r.id}`} flexDirection="column" marginTop={1}>

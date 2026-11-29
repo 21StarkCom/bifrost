@@ -335,9 +335,9 @@ export type SuperSummary = {
 const isAre = (n: number) => (n === 1 ? 'is' : 'are')
 
 /**
- * What the run works on and where it stands now, for the two questions at the
- * top of the Overview off the terminal. Counts and the newest step only, never
- * a forecast.
+ * What the run works on and what happens now, for the two questions at the
+ * top of the Overview on every surface. Counts and the newest step only,
+ * never a forecast.
  */
 export function superSummaryOf(board: Pick<SuperBoard, 'launchId' | 'rows' | 'looks' | 'tickets' | 'log'>): SuperSummary {
   const total = board.rows.length

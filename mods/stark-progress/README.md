@@ -57,7 +57,7 @@ merge        0
 done         1 ████████
 
 ╭──────────────────────────────────────────────────────────────╮
-│ 🙋 1 ticket is worth a look                                  │
+│ 🙋 Worth a look                                              │
 │                                                              │
 │ [STARK-1203] Cache the export index                          │
 │ no stage change or commit for 1h38m                          │
@@ -260,7 +260,8 @@ left.
 - A card with two questions and a short answer to each: the lines of the
   desktop's card ([Pictures off the terminal](#pictures-off-the-terminal)),
   in its order and colors, in a round frame with a cell of padding a side and
-  no empty row. Each line wraps whole in a pane of 64 columns.
+  no empty row at its top or bottom; one empty row parts the two questions.
+  Each line wraps whole in a pane of 64 columns.
   `What are we working on?`, with `● this run` at its right in Gru's tab
   (`● live` in another): the epic's title in bold, its id when no title is
   known; under it the id (only when a title stands above), the ticket count,
@@ -292,8 +293,9 @@ left.
   longest note the run can have, so a full bar keeps its note; in a pane too
   narrow for a 20-cell bar beside it, a note that does not fit is dropped
   whole, and the box below still names each ticket.
-- A box of the tickets worth a look, with the reason: the band calls it
-  `blocked`, `idle` or `stalled`, or 5 of its last 10 calls failed. With none,
+- A box, `🙋 Worth a look`, of the tickets worth a look, with the reason: the
+  band calls it `blocked`, `idle` or `stalled`, or 5 of its last 10 calls
+  failed. The card says how many, so the box's title does not. With none,
   `🌿 Nothing needs you right now.`
 - `🚇 Where each ticket is`: a name, `[STARK-n] <title>` (the title without
   its `[tag]`, `<repo>: ` lead and `(slice n of m)` tail), then the track and
@@ -517,7 +519,8 @@ header and per status, and none in Settings.
 - A card with two questions and a short answer to each: the lines of the
   desktop's card ([Pictures off the terminal](#pictures-off-the-terminal)),
   in its order and colors, in a round frame with a cell of padding a side and
-  no empty row. Each line wraps whole in a pane of 64 columns.
+  no empty row at its top or bottom; one empty row parts the two questions.
+  Each line wraps whole in a pane of 64 columns.
 - `What are we working on?`: the ticket's name in bold (the title without
   its `[tag]`, `<repo>: ` lead and `(slice n of m)` tail; the id when the
   file has no title). Under it the id (only when a name stands above) with
@@ -531,7 +534,9 @@ header and per status, and none in Settings.
 - `What is happening now?`: the step and the state in bold, as the desktop's
   card says them. `It is worth a look.` in amber when the band calls the
   ticket `blocked`, `idle` or `stalled`, 5 of its last 10 calls failed, or a
-  setting holds it, with the setting that clears a hold. Else
+  setting holds it, with the reason when the status does not say it
+  (`It is worth a look: 5 of the last 10 calls failed.`) and the setting that
+  clears a hold. Else
   `🌿 Nothing needs you right now.` in green.
 - Then `Next step: <the next spine step>`. With a hold, `wait for your merge
   OK.` or `wait for your release OK.` Else by stage: `ticket` opens the PR,
@@ -920,7 +925,8 @@ with no count cut:
 - **Overview** (`o`): a card with two questions and a short answer to each,
   the lines of the desktop's card
   ([Pictures off the terminal](#pictures-off-the-terminal)) in its order and
-  colors, in a round frame with a cell of padding a side and no empty row.
+  colors, in a round frame with a cell of padding a side and no empty row at
+  its top or bottom; one empty row parts the two questions.
   `What are we working on?`: the count of epics and the run's name in bold,
   then the count of tickets and when the run started; an ended run says
   `ended` at the right, and how long it ran. `What is happening now?`: a

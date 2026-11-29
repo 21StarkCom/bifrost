@@ -365,7 +365,9 @@ test('the pane draws the run: counts, a ticket worth a look, and a row opened to
   expect(await pane.find({ type: 'Text', text: `review       1 ${'█'.repeat(12)}` })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: 'merge        0' })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: `done         1 ${'█'.repeat(12)}` })).toBeDefined()
-  expect(await pane.find({ type: 'Text', text: '🙋 1 ticket is worth a look' })).toBeDefined()
+  // The box names each ticket worth a look and why; its title does not say the card's count again.
+  expect(await pane.find({ type: 'Text', text: /^🙋 Worth a look$/ })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: /^🙋 \d/ })).toBeUndefined()
   expect(await pane.find({ type: 'Text', text: 'no stage change or commit for 2h00m' })).toBeDefined()
   // A state is UPPERCASE in its own color with no emoji; its time stays as it is.
   expect(await pane.find({ type: 'Text', text: /^IN REVIEW · 10m$/ })).toBeDefined()
@@ -950,7 +952,8 @@ test('a pane too narrow for a 20-cell bar and the note gives the bar the whole l
   // 40 columns: 25 cells are all 2 tickets (40 less the label, the count and a space), so the full bar leaves no room for its note.
   expect(await pane.find({ type: 'Text', text: `PR           2 ${'█'.repeat(25)}` })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: /· 1 worth a look/ })).toBeUndefined()
-  expect(await pane.find({ type: 'Text', text: '🙋 1 ticket is worth a look' })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: /^🙋 Worth a look$/ })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: '1 ticket is worth a look.' })).toBeDefined()
 })
 
 test('a settings press writes the run settings file whole, and the pane reads it back', async ($, on) => {
@@ -1630,7 +1633,8 @@ test('a held ticket reads as worth a look in the ticket pane and on the Gru pane
 
   await $.command.run(command('gru-board'))
   const gru = await $.ui.mount(PANE)
-  expect(await gru.find({ type: 'Text', text: '🙋 1 ticket is worth a look' })).toBeDefined()
+  expect(await gru.find({ type: 'Text', text: '1 ticket is worth a look.' })).toBeDefined()
+  expect(await gru.find({ type: 'Text', text: /^🙋 Worth a look$/ })).toBeDefined()
   expect(await gru.find({ type: 'Text', text: 'held by its settings: merge' })).toBeDefined()
 })
 
