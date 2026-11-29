@@ -1,7 +1,8 @@
-import type { EpicGithub, EpicStats, GithubEvent, PaneTab, SuperBoard, SuperRow, SuperSettings, SuperState } from '../types'
+import type { BoardState, EpicGithub, EpicStats, GithubEvent, PaneTab, SuperBoard, SuperRow, SuperSettings, SuperState } from '../types'
 import { clockOf, MAX_WORKERS } from './board'
 import { superLogName } from './log'
 import {
+  CARD_COLUMNS,
   choice,
   countsText,
   cut,
@@ -18,6 +19,7 @@ import {
   settingRow,
   shares,
   sinceOf,
+  startedWords,
   statsTab,
   statsTop,
   tabBar,
@@ -30,6 +32,9 @@ import type { UI } from './pane'
 import { EPIC_INK, epicLinePicture, EPICS_BOARD_MAX, epicsBoardPicture, fanShape, fanSlices, lanePictures, sharePicture } from './pictures'
 import type { FanLine } from './pictures'
 import { counted, grouped, short } from './stats'
+import { superSummaryOf } from './super'
+import { epicsSvg, epicSvg, lanesSvg, stopsKeySvg } from './super-vectors'
+import { pillSvg, wideOf } from './vectors'
 import { bar, dur } from './view'
 
 // The Super-Gru pane, in Super-Gru's own tab: the epics in groups by state,
@@ -39,7 +44,8 @@ import { bar, dur } from './view'
 // model is super.ts's. Each tab fits a pane of 64 columns, the width of a
 // docked pane on a laptop, with no count cut. In a terminal that draws
 // pictures, the Overview is a metro map: Super-Gru's station, and a line for
-// each epic with a stop for each of its tickets (pictures.ts).
+// each epic with a stop for each of its tickets (pictures.ts). Off the
+// terminal, the Overview draws its graphs as SVG (super-vectors.ts).
 
 /** The Super-Gru pane's tabs, in order; its Stats tab is `Mega stats`. */
 export const SUPER_TABS: readonly PaneTab[] = ['overview', 'log', 'stats', 'github', 'settings']
@@ -179,7 +185,7 @@ function looks(ui: UI, b: SuperBoard) {
         🙋 Worth a look
       </Text>
       {b.looks.map(l => (
-        <Text key={`l-${l.id}`}>{`${l.id} (${l.epic}) is blocked: ${l.waits}`}</Text>
+        <Text key={`l-${l.epic}-${l.id}`}>{`${l.id} (${l.epic}) is blocked: ${l.waits}`}</Text>
       ))}
     </Box>
   )
@@ -362,6 +368,174 @@ function runSoFar(ui: UI, w: number, b: SuperBoard) {
         )
       })}
       {under(ui, idWidth + 1, columns, [sinceOf(drawn.start, now), b.endedAt === null ? 'now' : sinceOf(now, now)])}
+    </Box>
+  )
+}
+
+/** Each group's state as its pill draws it: the state of vectors.ts whose ink is the epics' lines' (super-vectors.ts's EPIC_INKS), and its word. */
+const PILLS: Record<SuperState, readonly [BoardState, string]> = {
+  blocked: ['blocked', 'BLOCKED'],
+  'in work': ['starting', 'IN WORK'],
+  waiting: ['todo', 'WAITING'],
+  done: ['done', 'DONE'],
+}
+
+/**
+ * The Overview on a surface with an `Svg` element (the desktop app, VS Code,
+ * mobile). It opens on two questions and a short answer to each. Then the
+ * run in one card: a ring of the epics by state, and the run so far, a lane
+ * for each started epic. Then the blocked tickets worth a look, and each
+ * group of epics in a card of its own, under its state's pill. An epic in
+ * work or blocked draws its metro line, a stop for each ticket; one that
+ * waits or is done is one line. Each id and title stays text. Each picture
+ * is drawn as wide as its card holds.
+ */
+function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, b: SuperBoard) {
+  const { Box, Text, P } = ui
+  const sum = superSummaryOf(b)
+  // A card's frame and its padding of two columns a side take the room of about five columns.
+  const wide = wideOf(w - CARD_COLUMNS)
+  const now = b.endedAt ?? b.readAt
+  // In a column, the surface fits a picture to the card's width; drawn that wide, it keeps the size of its words.
+  const pic = (key: string, p: { source: string; alt: string }) => (
+    <Box flexDirection="column">
+      <Svg key={key} source={p.source} alt={p.alt} />
+    </Box>
+  )
+  const card = { flexDirection: 'column', borderStyle: 'round', borderColor: P.track, paddingX: 2, paddingY: 1 } as const
+  const lanes = b.rows.flatMap(r => (r.started === null ? [] : [{ ...r, started: r.started }])).sort((x, y) => x.started - y.started)
+  const soFar = b.started === null ? null : lanesSvg(lanes, b.started, now, b.endedAt !== null, wide)
+  // An ended run's clock stands at its end: it says how long the run ran, never an `ago` counted to its end.
+  const started =
+    b.started === null
+      ? ''
+      : b.endedAt === null
+        ? `started ${startedWords(b.started, now)}`
+        : `started ${sinceOf(b.started, b.endedAt)}, ran ${dur(Math.max(b.endedAt - b.started, 0))}`
+
+  const epic = (r: SuperRow) => {
+    const label = (
+      <Text>
+        <Text color={P.id}>{`[${r.epic}]`}</Text>
+        {r.title !== null && ' '}
+        {r.title !== null && (
+          <Text bold={!isQuietRow(r)} color={isQuietRow(r) ? P.text : undefined}>
+            {r.title}
+          </Text>
+        )}
+      </Text>
+    )
+    if (isQuietRow(r)) {
+      // An epic that waits or is done: one line, a ring or a check before it.
+      const isDone = r.state === 'done'
+
+      return (
+        <Box key={`e-${r.epic}`} justifyContent="space-between" columnGap={2}>
+          <Box columnGap={1}>
+            <Text color={isDone ? P.green : P.track}>{isDone ? '✓' : '○'}</Text>
+            {label}
+          </Box>
+          <Box flexShrink={0}>
+            <Text color={isDone ? P.green : P.text}>{!isDone ? 'waiting' : r.total === null ? 'done' : `${r.done ?? 0} of ${r.total} done`}</Text>
+          </Box>
+        </Box>
+      )
+    }
+    const words = progressWords(r)
+
+    return (
+      <Box key={`e-${r.epic}`} flexDirection="column">
+        <Box justifyContent="space-between" columnGap={2}>
+          {label}
+          <Box flexShrink={0}>
+            <Text color={P.hint}>
+              {words === null ? `no ticket list yet · Gru ${r.gruState}` : words.done}
+              {words !== null && words.blocked !== '' && (
+                <Text bold color={P.blocked}>
+                  {words.blocked}
+                </Text>
+              )}
+              {words !== null && words.gru}
+            </Text>
+          </Box>
+        </Box>
+        <Box flexDirection="column" marginTop={1}>
+          {pic(`ln-${r.epic}`, epicSvg(r, wide))}
+        </Box>
+      </Box>
+    )
+  }
+
+  return (
+    <Box flexDirection="column" gap={1}>
+      <Box {...card} gap={1}>
+        <Box flexDirection="column">
+          <Box justifyContent="space-between" columnGap={1}>
+            <Text color={P.hint}>What are we working on?</Text>
+            {b.endedAt === null ? <Text color={P.green}>● this run</Text> : <Text color={P.hint}>ended</Text>}
+          </Box>
+          <Text bold>{sum.work}</Text>
+          {(sum.where !== '' || started !== '') && <Text color={P.hint}>{[sum.where, started].filter(words => words !== '').join(' · ')}</Text>}
+        </Box>
+        <Box flexDirection="column">
+          <Text color={P.hint}>What is the current status?</Text>
+          <Text bold>{sum.status}</Text>
+          {sum.looks !== null && <Text color={P.amber}>{sum.looks}</Text>}
+          {sum.latest !== null && <Text color={P.hint}>{sum.latest}</Text>}
+        </Box>
+      </Box>
+
+      <Box {...card} gap={1}>
+        {pic('epics', epicsSvg(b.rows, wide))}
+        {soFar !== null && (
+          <Box flexDirection="column" marginTop={1}>
+            <Text bold>The run so far</Text>
+            {pic('lanes', soFar)}
+          </Box>
+        )}
+      </Box>
+
+      {b.looks.length === 0 ? (
+        <Text color={P.green}>🌿 Nothing needs you right now.</Text>
+      ) : (
+        <Box flexDirection="column" borderStyle="round" borderColor={P.amber} paddingX={2} paddingY={1}>
+          <Text bold color={P.amber}>
+            {b.looks.length === 1 ? '🙋 1 blocked ticket is worth a look' : `🙋 ${b.looks.length} blocked tickets are worth a look`}
+          </Text>
+          {b.looks.map(l => (
+            <Box key={`l-${l.epic}-${l.id}`} flexDirection="column" marginTop={1}>
+              <Text>
+                <Text color={P.id}>{`[${l.id}]`}</Text>
+                <Text color={P.hint}>{` in ${l.epic}`}</Text>
+              </Text>
+              <Text color={P.text}>{l.waits}</Text>
+            </Box>
+          ))}
+        </Box>
+      )}
+
+      {GROUPS.map(([state]) => {
+        const rows = b.rows.filter(r => r.state === state)
+        if (rows.length === 0) return null
+        const pill = pillSvg(...PILLS[state])
+
+        return (
+          <Box key={`g-${state}`} flexDirection="column" marginTop={1}>
+            {/* In a row, a picture keeps its own size: the pill stands before its group's count. */}
+            <Box columnGap={1} alignItems="center">
+              <Svg key={`pill-${state}`} source={pill.source} alt={pill.alt} />
+              <Text color={P.hint}>{String(rows.length)}</Text>
+            </Box>
+            {/* A group is one card; the key of the stops ends the card that draws one. */}
+            <Box {...card} gap={1}>
+              {rows.map(epic)}
+              {rows.some(r => !isQuietRow(r) && r.stops.length > 0) && pic(`stops-${state}`, stopsKeySvg(wide))}
+            </Box>
+          </Box>
+        )
+      })}
+
+      <Text color={P.hint}>{`Read from ~/.cache/stark-progress at ${clockOf(b.readAt)}.`}</Text>
     </Box>
   )
 }
@@ -766,7 +940,9 @@ export function drawSuperPane(ui: UI, w: number, view: SuperPaneView) {
             ? megaStats(ui, w, b, now)
             : view.tab === 'github'
               ? github(ui, w, b, view)
-              : ((ui.Image === undefined ? null : mapOverview(ui, w, b)) ?? overview(ui, w, b))}
+              : ui.Svg !== undefined
+                ? deskOverview(ui, ui.Svg, w, b)
+                : ((ui.Image === undefined ? null : mapOverview(ui, w, b)) ?? overview(ui, w, b))}
     </Box>
   )
 }

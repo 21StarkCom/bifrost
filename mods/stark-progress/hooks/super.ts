@@ -3,7 +3,7 @@ import { launched, MAX_WORKERS, nameOf, parse, startOf, titleIn, titlesOf } from
 import { buildSuperGithub } from './github'
 import type { RepoAnswer } from './github'
 import { buildLog, LOG_SHOWN, logName, logOf, runLogName, superLogName } from './log'
-import { runStatsName, statsName, superStats, superStatsName } from './stats'
+import { counted, runStatsName, statsName, superStats, superStatsName } from './stats'
 
 // What the Super-Gru pane draws (super-pane.tsx), from the Super-Gru run file
 // (skill/super-gru/references/run-file.md), each epic's Gru run file and
@@ -316,6 +316,61 @@ function superLog(
     ],
     now,
   )
+}
+
+/** The Super-Gru Overview's answers to its two questions, in plain words. */
+export type SuperSummary = {
+  /** What the run works on: its count of epics, and its name. */
+  work: string
+  /** Under it: the count of the tickets its epics list, `so far` while an epic has no list yet; empty with none. */
+  where: string
+  /** Where the run stands: its epics done, in work, blocked and waiting, a sentence each. */
+  status: string
+  /** How many blocked tickets are worth a look, as a sentence; null with none. */
+  looks: string | null
+  /** The newest step of the run's logs, after its local time; null with no step yet. */
+  latest: string | null
+}
+
+const isAre = (n: number) => (n === 1 ? 'is' : 'are')
+
+/**
+ * What the run works on and where it stands now, for the two questions at the
+ * top of the Overview off the terminal. Counts and the newest step only, never
+ * a forecast.
+ */
+export function superSummaryOf(board: Pick<SuperBoard, 'launchId' | 'rows' | 'looks' | 'tickets' | 'log'>): SuperSummary {
+  const total = board.rows.length
+  const count = (state: SuperState) => board.rows.filter(r => r.state === state).length
+  const done = count('done')
+  const status =
+    total === 0
+      ? 'The run has no epic yet.'
+      : done === total
+        ? total === 1
+          ? 'The 1 epic is done.'
+          : `All ${total} epics are done.`
+        : [
+            done === 0 ? 'No epic is done yet.' : `${done} of ${total} epics ${isAre(done)} done.`,
+            ...(['in work', 'blocked', 'waiting'] as const).flatMap(state => (count(state) > 0 ? [`${count(state)} ${isAre(count(state))} ${state}.`] : [])),
+          ].join(' ')
+  // An epic with no ticket list yet (a Gru not started) will add its tickets: the count is the run's so far.
+  const isWhole = board.rows.every(r => r.total !== null)
+  const looks = board.looks.length
+  const day = board.log.days[0]
+  const newest = day?.entries[0]
+  // A step of another day says its day, as the Log tab does: `yesterday 23:50`, `Sat 28 Nov 23:50`.
+  const dayWords = day === undefined || day.label === null || day.label === 'Today' ? '' : `${day.label === 'Yesterday' ? 'yesterday' : day.label} `
+  // A Gru's step is named for its epic: its title, else its id.
+  const who = newest === undefined ? '' : newest.who !== null && newest.who !== '' ? newest.who : (newest.id ?? '')
+
+  return {
+    work: total === 0 ? `The run ${board.launchId}` : `${counted(total, 'epic')} in the run ${board.launchId}`,
+    where: board.tickets === 0 ? '' : `${counted(board.tickets, 'ticket')}${isWhole ? '' : ' so far'}`,
+    status,
+    looks: looks === 0 ? null : looks === 1 ? '1 blocked ticket is worth a look.' : `${looks} blocked tickets are worth a look.`,
+    latest: newest === undefined ? null : `Last step, ${dayWords}${newest.clock}: ${who === '' ? '' : `${who}: `}${newest.text}`,
+  }
 }
 
 /**

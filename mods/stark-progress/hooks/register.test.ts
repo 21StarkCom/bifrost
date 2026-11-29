@@ -2671,6 +2671,124 @@ test("an ended Gru's epic keeps its count, and the pane keeps the last board onc
   expect(JSON.stringify(ran)).not.toMatch(/no Super-Gru run/)
 })
 
+test('the Super-Gru pane draws its Overview as SVG on the desktop surface: two answers, the epics as a ring, the run so far, and a metro line for an epic in work', async ($, on) => {
+  const iso = (minutesAgo: number) => new Date(T0 - minutesAgo * MIN).toISOString()
+  const step = (minutesAgo: number, text: string) => `${JSON.stringify({ at: iso(minutesAgo), text })}\n`
+  const disk: Record<string, string> = {
+    'super-SUPER-1.json': JSON.stringify({
+      session: 'sg',
+      epics: ['STARK-1', 'STARK-2', 'STARK-3'],
+      grus: {
+        'STARK-1': { launch: 'STARK-1', session: 'aaaaaaaa-1', state: 'reported' },
+        'STARK-2': { launch: 'STARK-2', session: 'bbbbbbbb-2', state: 'live' },
+        'STARK-3': { launch: null, session: null, state: 'queued' },
+      },
+    }),
+    'super-SUPER-1.log.jsonl': step(90, 'Started the run.'),
+    'run-STARK-1.json': JSON.stringify({ epic: 'STARK-1', session: 'aaaaaaaa-1', tickets: ['STARK-11'] }),
+    'run-STARK-1.log.jsonl': step(80, 'Read the list.'),
+    'run-STARK-2.json': JSON.stringify({ epic: 'STARK-2', session: 'bbbbbbbb-2', tickets: ['STARK-21', 'STARK-22', 'STARK-23'] }),
+    'run-STARK-2.log.jsonl': step(40, 'Read the list.') + step(4, 'One job stopped. It needs a key.'),
+    'STARK-11.json': ticket('STARK-11', 'closed', { updated: iso(50) }),
+    'STARK-21.json': ticket('STARK-21', 'closed', { updated: iso(20) }),
+    // STARK-23 has no file yet.
+    'STARK-22.json': ticket('STARK-22', 'blocked', { updated: iso(4) }),
+    'STARK-22.log.jsonl': step(4, 'Stopped: waits on a key.'),
+  }
+  const seen = stage(on, disk, { session: 'sg', root: '/r' })
+  seen.alfred = { exitCode: 0, stdout: JSON.stringify({ item: { kind: 'epic', name: 'EPIC: bragi: Export the reading list' } }) }
+  mock.store(on, {})
+  const clock = mock.clock(on, { now: T0 })
+  await $.session.start({ cwd: '/r', surface: 'desktop', isInteractive: true })
+  await clock.advance(1000)
+  await clock.advance(1000)
+
+  const pane = await $.ui.mount({ ...SUPER_PANE, surface: 'desktop' })
+  // The pane opens on its two questions, each with a short answer in sentences.
+  const texts = (await pane.findAll({ type: 'Text' })).map(t => String(t.text))
+  const after = (words: string, n = 1) => texts[texts.indexOf(words) + n]
+  expect(after('What are we working on?')).toBe('● this run')
+  expect(after('What are we working on?', 2)).toBe('3 epics in the run SUPER-1')
+  // The queued epic has no ticket list yet, so the count of tickets is the run's so far.
+  expect(after('What are we working on?', 3)).toMatch(/^4 tickets so far · started \d\d:\d\d, 1h30m ago$/)
+  expect(after('What is the current status?')).toBe('1 of 3 epics is done. 1 is blocked. 1 is waiting.')
+  expect((await pane.find({ type: 'Text', text: '1 of 3 epics is done. 1 is blocked. 1 is waiting.' }))?.props.bold).toBe(true)
+  expect((await pane.find({ type: 'Text', text: '1 blocked ticket is worth a look.' }))?.props.color).toBe('warning')
+  // The newest step of the logs, named for its epic.
+  expect(await pane.find({ type: 'Text', text: /^Last step, \d\d:\d\d: Export the reading list: One job stopped\. It needs a key\.$/ })).toBeDefined()
+  expect((await pane.find({ type: 'Text', text: '● this run' }))?.props.color).toBe('success')
+
+  // The engine keeps no key on an Svg: each picture is found by its words, in the pane's order.
+  const pictures = async () => (await pane.findAll({ type: 'Svg' })).map(s => ({ alt: String(s.props.alt), source: String(s.props.source) }))
+  const [ring, lanes, blockedPill, line, stops, waitingPill, donePill, ...more] = await pictures()
+  expect(ring?.alt).toBe('1 of 3 epics done, 0 in work, 1 blocked, 1 waiting. 2 of 4 tickets done.')
+  expect(ring?.source).toContain('@media (prefers-color-scheme: dark)')
+  // The run so far: a lane for each started epic, with the run's totals in its words.
+  expect(await pane.find({ type: 'Text', text: 'The run so far' })).toBeDefined()
+  expect(lanes?.alt).toMatch(/^The run so far, since \d\d:\d\d: 2 epics started, 2 tickets closed, 1 blocked\.$/)
+  expect(lanes?.source).toContain('>STARK-2</text>')
+  expect(lanes?.source).not.toContain('>STARK-3</text>')
+  // Each group stands under its state's pill, Blocked first; the pill takes its lines' ink.
+  expect([blockedPill?.alt, waitingPill?.alt, donePill?.alt]).toEqual(['BLOCKED', 'WAITING', 'DONE'])
+  expect(blockedPill?.source).toContain('class="f-blocked"')
+  // The blocked epic's metro line: a stop for each ticket, then the key of the stops. An epic that waits or is done draws none.
+  expect(line?.alt).toBe('Metro line: 1 of 3 tickets done, 1 blocked, 1 not started.')
+  expect(line?.source).toContain('class="s-blocked" stroke-width="5"')
+  expect(stops?.alt).toBe('Each stop is a ticket: done, in work, blocked, not started.')
+  expect(more).toEqual([])
+  // Each picture is drawn as wide as its card holds: 75 of the pane's 80 columns.
+  expect(ring?.source).toContain('width="660" height="136"')
+  expect(line?.source).toContain('width="660" height="26"')
+  // No Image off the terminal, and no text bar or text group line.
+  expect(await pane.findAll({ type: 'Image' })).toEqual([])
+  expect(await pane.find({ type: 'Text', text: /^[█▏▎▍▌▋▊▉]+─/ })).toBeUndefined()
+  expect(await pane.find({ type: 'Text', text: /^ (Blocked|In work|Waiting|Done)$/ })).toBeUndefined()
+
+  // Each epic's id and title stay text: the id in the app's accent, an open epic's title bold, a quiet one's dim.
+  for (const id of ['STARK-1', 'STARK-2', 'STARK-3']) expect((await pane.find({ type: 'Text', text: new RegExp(`^\\[${id}\\]$`) }))?.props.color).toBe('suggestion')
+  const titles = await pane.findAll({ type: 'Text', text: /^Export the reading list$/ })
+  expect(titles.map(t => [t.props.bold, t.props.color])).toEqual([[true, undefined], [false, 'inactive'], [false, 'inactive']])
+  // The epic's count in words beside its name, its blocked count in the app's error color.
+  expect(await pane.find({ type: 'Text', text: '1 of 3 done · 1 blocked · Gru live' })).toBeDefined()
+  expect((await pane.find({ type: 'Text', text: /^ · 1 blocked$/ }))?.props).toMatchObject({ bold: true, color: 'error' })
+  expect((await pane.find({ type: 'Text', text: /^1 of 1 done$/ }))?.props.color).toBe('success')
+  expect((await pane.find({ type: 'Text', text: /^waiting$/ }))?.props.color).toBe('inactive')
+  // The blocked ticket worth a look, with what it waits on.
+  expect((await pane.find({ type: 'Text', text: '🙋 1 blocked ticket is worth a look' }))?.props.color).toBe('warning')
+  expect(await pane.find({ type: 'Text', text: '[STARK-22] in STARK-2' })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: 'Stopped: waits on a key.' })).toBeDefined()
+  // No Gru session id, and no forecast.
+  expect(await pane.find({ type: 'Text', text: /bbbbbbbb|aaaaaaaa|left|remaining|ETA/ })).toBeUndefined()
+
+  // The Pictures choice holds on the desktop too: Off, the Overview draws its text.
+  await pane.press({ key: 'tab-settings' })
+  expect(await pane.find({ type: 'Text', text: 'The pane draws its graphs as pictures.' })).toBeDefined()
+  await pane.press({ key: 'set-pictures' })
+  expect(await pane.find({ type: 'Text', text: 'The pane draws its graphs as text.' })).toBeDefined()
+  await pane.press({ key: 'tab-overview' })
+  expect(await pane.findAll({ type: 'Svg' })).toEqual([])
+  expect(await pane.find({ type: 'Text', text: '1 of 3 epics done · 1 blocked · 1 waiting' })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: 'What are we working on?' })).toBeUndefined()
+  await pane.press({ key: 'tab-settings' })
+  await pane.press({ key: 'set-pictures' })
+  await pane.unmount()
+
+  // Super-Gru ends: the card says so, and the run so far ends at the run's end, never at `now`.
+  delete disk['super-SUPER-1.json']
+  await clock.advance(1000)
+  await clock.advance(1000)
+  const ended = await $.ui.mount({ ...SUPER_PANE, surface: 'desktop' })
+  await ended.press({ key: 'tab-overview' })
+  expect(await ended.find({ type: 'Text', text: '● this run' })).toBeUndefined()
+  expect((await ended.find({ type: 'Text', text: /^ended$/ }))?.props.color).toBe('inactive')
+  // Its clock stands at its end: the card says how long the run ran, never an `ago` counted to its end.
+  expect(await ended.find({ type: 'Text', text: /^4 tickets so far · started \d\d:\d\d, ran 1h30m$/ })).toBeDefined()
+  expect(await ended.find({ type: 'Text', text: / ago$/ })).toBeUndefined()
+  const last = (await ended.findAll({ type: 'Svg' })).find(s => String(s.props.alt).startsWith('The run so far'))
+  expect(String(last?.props.source)).toMatch(/text-anchor="end" class="f-label">\d\d:\d\d<\/text>/)
+  expect(String(last?.props.source)).not.toContain('>now</text>')
+})
+
 // Pictures: the panes' graphs as the terminal's Images (pictures.ts), On unless the store says Off.
 
 const pictureRun = (): Record<string, string> => {

@@ -17,8 +17,8 @@ Super-Gru reads. No pane ever
 forecasts the time left. All three draw in
 the terminal and in the Claude desktop app's Code tab; in a terminal that
 shows pictures, each pane draws its graphs as [pictures](#pictures), and in
-the desktop app, VS Code and mobile the Gru pane's Overview, the ticket
-pane's Overview and each pane's Stats and GitHub tabs draw their graphs
+the desktop app, VS Code and mobile each pane's Overview and its Stats and
+GitHub tabs draw their graphs
 as [SVG pictures](#pictures-off-the-terminal). The mod polls
 the state files below once a second, and git once every 30 seconds; it asks
 alfred for an epic's title until it has one, and GitHub once a minute while
@@ -556,10 +556,10 @@ In a terminal, the Gru pane, the ticket pane and the Super-Gru pane draw
 their graphs as pictures, with the terminal's `Image` element. kitty, Ghostty (cmux uses it)
 and iTerm2 3.5 or later show them, also inside tmux 3.3 or later with
 `allow-passthrough` and `focus-events` on. In the desktop app's Code tab, VS
-Code and mobile, the Gru pane's Overview, the ticket pane's Overview and each
-pane's Stats and GitHub tabs draw their graphs as SVG
-([Pictures off the terminal](#pictures-off-the-terminal)); the band row, a Log
-tab and the Super-Gru pane's Overview draw text there.
+Code and mobile, each pane's Overview and its Stats and GitHub tabs draw
+their graphs as SVG
+([Pictures off the terminal](#pictures-off-the-terminal)); the band row and a
+Log tab draw text there.
 
 A terminal that shows no pictures gets each pane's text graphs, not empty
 boxes with the pictures' words in them. The engine gives a mod no fact that
@@ -709,8 +709,7 @@ one pane; a tab of a run of 9 tickets holds under 100 KB.
 ### Pictures off the terminal
 
 The desktop app's Code tab, VS Code and mobile have no `Image` but an `Svg`
-element, so the Gru pane's Overview and the ticket pane's Overview draw their
-graphs as SVG there, while the
+element, so each pane's Overview draws its graphs as SVG there, while the
 `Pictures` choice is On (Off, each draws the text graphs). The surface draws an
 SVG as an image, isolated from the page, so a picture cannot read the app's
 theme keys: each of its colors is a class with a light ink and a dark one,
@@ -783,15 +782,66 @@ pictures. It holds one ticket, so nothing on it opens.
   milestone or running call draws no chart. With no heartbeat, the text
   Overview's 12 cells stand in when they hold a milestone.
 
+**The Super-Gru pane's Overview** draws the same way there, in the same inks:
+an epic that is done is green, one in work blue, a blocked one red, and one
+that waits gray.
+
+- At the top, the card with the two questions. `What are we working on?`: the
+  count of epics and the run's name in bold (`9 epics in the run
+  SUPER-87100`), and under it the count of the tickets the epics list (`so
+  far` while an epic has no ticket list yet) and when the run started. `What
+  is the current status?`: a sentence for each state's count in bold (`2 of
+  9 epics are done. 3 are in work. 1 is blocked. 3 are waiting.`), the
+  blocked tickets worth a look in amber when there is one, and the newest
+  step of Super-Gru's log and the Grus' logs after its time, named for its
+  epic. An ended run says `ended` there, in place of `● this run`, and how
+  long it ran, in place of how long ago it started: `started 12:02, ran
+  4h00m`.
+- The run, in one card. A ring of the epics by state: an arc for each state
+  with an epic, as long as its share, the done ones first from the top, then
+  in work, blocked and waiting, and the done count of all in its middle.
+  Beside it, the tickets done of the tickets the epics list (each epic's
+  count, added), and a key of each arc with its count.
+- In that card, `The run so far`: a lane for each epic whose Gru started,
+  beside its id, the first to start at the top, all on one time from the
+  run's start to now. A line in the epic's ink runs from when its Gru started
+  to when its last ticket closed, or to now; on it a bead at each ticket's
+  close, a cross on a red disc where a ticket was blocked, and a halo at now
+  while the epic is not done. Over the lanes, a key of the marks; under them,
+  the run's start and `now`, or the run's end once it ended. It draws once
+  the run has a start and a minute of time. A long epic id is cut to its
+  column.
+- The blocked tickets worth a look, each with its epic and what it waits on.
+- Each group of epics in a card of its own, under its state as a pill and
+  its count: Blocked, In work, Waiting, then Done.
+- An epic in work or blocked: its id and title, its count in words (`10 of
+  12 done · 1 blocked · Gru live`), and under them its metro line, a stop for
+  each of its tickets, the closed ones first. The line comes in from the
+  left, thick and in the epic's ink, as far as its last closed ticket; past
+  it runs a thin gray rail. A bead is a closed ticket, a larger one with a
+  halo a ticket in work, a cross on a red disc a blocked one, and a ring one
+  with no file yet. At most 34 pixels stand between two stops; an epic of
+  many tickets draws its stops closer and smaller. An epic with no ticket
+  list yet draws a short line and a dotted rail. A key of the four marks ends
+  the card.
+- The engine takes at most 131,072 characters of one SVG. A run of so many
+  closed tickets that its lanes pass that size draws them with no bead, and
+  an epic of so many tickets draws its line and its rail with no stop; their
+  words still count each ticket.
+- An epic that waits or is done is one line: a ring or a check, its id and
+  title, and `waiting` or its count done.
+- Each epic's id and title stay text, so a person can select and copy them.
+
 Unlike a terminal picture, an SVG holds its own words: the counts, the axis
 words, the station names and the keys. Each picture's `alt` says the totals
-it draws: the ticket and step counts, and an hour's calls, failures and
-milestones. Each picture is drawn as wide as its card holds, 8.8 pixels a
+it draws: the ticket and step counts, an hour's calls, failures and
+milestones, the epics by state, and an epic's tickets done, in work, blocked
+and not started. Each picture is drawn as wide as its card holds, 8.8 pixels a
 column of the pane (measured in the desktop app), from 360 to 960 pixels, so
 its words keep their size at any pane width; the surface fits it to the card.
-`hooks/vectors.ts` draws them, pure, with no engine call, and its tests
-measure each word's contrast. A Log tab and the Super-Gru pane's Overview
-draw text on these surfaces.
+`hooks/vectors.ts` draws them, and `hooks/super-vectors.ts` the Super-Gru
+pane's Overview, pure, with no engine call, and their tests
+measure each word's contrast. A Log tab draws text on these surfaces.
 
 **The Stats and GitHub tabs, in each pane.** `hooks/tab-vectors.ts` draws
 their pictures as the terminal's are, so these tabs look the same on both.
@@ -894,6 +944,9 @@ with no count cut:
 
 In a terminal that shows pictures, the Overview is a metro map of the same
 groups, and Mega stats adds a clock and two boards: [Pictures](#pictures).
+In the desktop app, VS Code and mobile, the Overview draws the same groups
+as cards, with SVG pictures:
+[Pictures off the terminal](#pictures-off-the-terminal).
 
 An epic's counts come from its Gru's run file (`run-<launch>.json`), or what
 Super-Gru's tab kept of it, and its tickets' files, as the Gru pane reads
@@ -1218,10 +1271,13 @@ write: its counts are in memory after that.
 - On the GitHub tab: commits that are not pushed, a branch with no PR, reviews
   and review threads, a GitHub tab in the ticket pane, and any write to GitHub
   (a re-run of a failed job, a merge, a comment).
-- Pictures in the desktop app's Code tab, VS Code and mobile beyond the Gru
-  pane's Overview, the ticket pane's Overview and each pane's Stats and
-  GitHub tabs: a Log tab and the Super-Gru pane's Overview, epics board and
-  share bars draw text there, since each picture needs a second drawer.
+- Pictures in the desktop app's Code tab, VS Code and mobile beyond each
+  pane's Overview and its Stats and GitHub tabs: a Log tab and the Super-Gru
+  pane's epics board and share bars draw text there, since each picture needs
+  a second drawer.
+- The trunk of the Super-Gru map in the desktop app, VS Code and mobile:
+  there each epic's line stands alone under its name. A trunk must meet each
+  row of text, and the surface gives a mod no height of a row.
 - Pictures in the band row above the prompt.
 - The size of a cell in pixels: the engine gives a mod none. A chart of
   several rows (the tickets done over the run, an hour's chart) stands in the
