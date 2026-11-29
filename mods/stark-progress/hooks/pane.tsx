@@ -552,9 +552,9 @@ const hourAlt = (cells: readonly Cell[]) => `Last hour  ${cells.map(markOf).join
 
 /** The key of the rows' last hours on a surface with `Svg`, in the inks their strips draw with. */
 /** The columns a card takes from its pane for its frame and its padding. */
-const CARD_COLUMNS = 5
+export const CARD_COLUMNS = 5
 
-const HOUR_KEYS: readonly Key[] = [
+export const HOUR_KEYS: readonly Key[] = [
   { ink: 'bar', words: 'calls a minute', mark: 'bar' },
   { ink: 'blocked', words: 'failed', mark: 'bar' },
   { ink: 'done', words: 'milestone' },
@@ -566,7 +566,7 @@ const HOUR_KEYS: readonly Key[] = [
  * before it when it wants a look, its time after. The pill is a picture, so
  * its color is the line's, never a theme key's.
  */
-function statePill(ui: UI, Svg: NonNullable<UI['Svg']>, id: string, state: BoardState, status: string) {
+export function statePill(ui: UI, Svg: NonNullable<UI['Svg']>, id: string, state: BoardState, status: string) {
   const { Box, Text, P } = ui
   const look = LOOK[state]
   const pill = pillSvg(state, look.word)

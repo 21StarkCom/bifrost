@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { buildTicket, ticketSettingsName, ticketSettingsOf } from './ticket'
+import { buildTicket, ticketSettingsName, ticketSettingsOf, ticketSummaryOf } from './ticket'
 
 const T0 = Date.parse('2026-10-29T12:00:00Z')
 const MIN = 60_000
@@ -134,4 +134,107 @@ test("a ticket's start is its log's oldest line, else when its stats began, and 
 test('a ticket with no title, no log and no stats has no name and no start: the pane shows its id alone', () => {
   const t = buildTicket('STARK-1', T0, { 'STARK-1.json': JSON.stringify({ id: 'STARK-1', stage: 'ticket' }) }, new Map(), null)
   expect(t).toMatchObject({ name: '', repo: null, slice: null, epic: null, epicTitle: null, started: null })
+})
+
+/** The summary of the ticket that these files make, read as the pane reads it. */
+const summary = (stage: string, extra: Record<string, unknown> = {}, more: Record<string, string> = {}, titles: ReadonlyMap<string, string> = new Map()) => {
+  const t = buildTicket('STARK-1', T0, { 'STARK-1.json': ticket(stage, extra), ...more }, new Map(), null, titles)
+  if (t === null) throw new Error('no ticket')
+
+  return ticketSummaryOf(t)
+}
+
+test('the summary says what the worker works on: the name, then the id with its repo, the slice and the epic', () => {
+  const run = { 'run-STARK-10.json': JSON.stringify({ epic: 'STARK-10', session: 'g', tickets: ['STARK-1'] }) }
+  expect(summary('pr', {}, run, new Map([['STARK-10', 'EPIC: bragi: read the words file aloud']]))).toMatchObject({
+    work: 'Read the words file',
+    where: 'STARK-1 in bragi · slice 2 of 3',
+    epic: 'Part of STARK-10 · Read the words file aloud',
+  })
+  // An epic with no title known yet is its id alone; a ticket in no epic's run names none.
+  expect(summary('pr', {}, run).epic).toBe('Part of STARK-10')
+  expect(summary('pr').epic).toBe(null)
+  // A title with no repo lead and no slice: the id alone stands under the name.
+  expect(summary('pr', { title: 'Read the words file' })).toMatchObject({ work: 'Read the words file', where: 'STARK-1' })
+  // A ticket with no title is its id, with nothing under it.
+  expect(summary('pr', { title: '' })).toMatchObject({ work: 'STARK-1', where: '' })
+})
+
+test('the summary says where the ticket is: its step and how long, and the next step of the spine', () => {
+  expect(summary('ticket')).toMatchObject({
+    status: 'The ticket has no PR yet. It has been at this step for 10m.',
+    look: null,
+    next: 'Next step: open the PR.',
+  })
+  expect(summary('pr')).toMatchObject({ status: 'The PR is open. It has been at this step for 10m.', next: 'Next step: review the PR.' })
+  expect(summary('review')).toMatchObject({ status: 'The PR is in review. It has been at this step for 10m.', next: 'Next step: merge the PR.' })
+  expect(summary('merged')).toMatchObject({
+    status: 'The PR is merged. It has been at this step for 10m.',
+    next: 'Next step: release, or close the ticket.',
+  })
+  // A closed ticket is done: no time, no next step, nothing to look at.
+  expect(summary('closed')).toMatchObject({ status: 'The ticket is done.', look: null, next: null })
+  // A file with no time of its stage names the step alone.
+  expect(summary('pr', { updated: null }).status).toBe('The PR is open.')
+  // Counts and elapsed times only: no answer forecasts.
+  for (const stage of ['ticket', 'pr', 'review', 'merged', 'closed', 'blocked'])
+    expect(Object.values(summary(stage)).join(' ')).not.toMatch(/left|ETA|~\d|remain/)
+})
+
+test('the summary says a hold, a block, a quiet worker, a long call and a slow ticket, and why each is worth a look', () => {
+  // A hold names its step and the time in the stage; the pane adds the setting that clears it.
+  expect(summary('review', { hold: 'merge' })).toMatchObject({
+    status: 'The PR is in review. Your settings hold the merge. It has been at this step for 10m.',
+    look: 'It is worth a look.',
+    next: 'Next step: wait for your merge OK.',
+  })
+  expect(summary('merged', { hold: 'release' }).status).toBe('The PR is merged. Your settings hold the release. It has been at this step for 10m.')
+  // A block stands at the PR when the file names one, else at the ticket.
+  expect(summary('blocked')).toMatchObject({
+    status: 'The ticket has no PR yet. It has been blocked for 10m.',
+    look: 'It is worth a look.',
+    next: 'Next step: wait for the block to clear.',
+  })
+  expect(summary('blocked', { pr: 'https://github.com/o/r/pull/7' }).status).toBe('The PR is open. It has been blocked for 10m.')
+  expect(summary('blocked', { updated: null }).status).toBe('The ticket has no PR yet. It is blocked.')
+
+  const beat = (b: Record<string, unknown>) => ({ 'STARK-1.beat.json': JSON.stringify({ minutes: [], recent: [], running: null, ...b }) })
+  // No call started or ended for 15 minutes, and none runs.
+  expect(summary('pr', {}, beat({ lastActivity: iso(20) }))).toMatchObject({
+    status: 'The PR is open. Its worker has made no tool call for 20m.',
+    look: 'It is worth a look.',
+  })
+  // One call still runs, in a tab that lives: the sentence names its tool.
+  expect(summary('pr', {}, beat({ updated: iso(1), lastActivity: iso(20), running: { tool: 'Bash', since: iso(20) } }))).toMatchObject({
+    status: 'The PR is open. One Bash call has run for 20m.',
+    look: 'It is worth a look.',
+  })
+  // No stage change or commit for 45 minutes is slow, and worth a look from 90.
+  expect(summary('pr', { updated: iso(50) })).toMatchObject({
+    status: 'The PR is open. It has had no stage change or commit for 50m.',
+    look: null,
+  })
+  expect(summary('pr', { updated: iso(100) })).toMatchObject({
+    status: 'The PR is open. It has had no stage change or commit for 1h40m.',
+    look: 'It is worth a look.',
+  })
+  // Failed calls are a reason the status does not give, so the look names it.
+  const failing = beat({ lastActivity: iso(1), recent: [true, true, true, true, true, false, false, false, false, false] })
+  expect(summary('pr', {}, failing)).toMatchObject({
+    status: 'The PR is open. It has been at this step for 10m.',
+    look: 'It is worth a look: 5 of the last 10 calls failed.',
+  })
+})
+
+test("the summary ends on the newest step of the ticket's log, with its day when that is not today", () => {
+  const at = (minutesAgo: number) => new Date(T0 - minutesAgo * MIN)
+  const clock = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  const log = (lines: [number, string][]) => ({
+    'STARK-1.log.jsonl': lines.map(([ago, text]) => `${JSON.stringify({ at: iso(ago), text })}\n`).join(''),
+  })
+  expect(summary('pr').latest).toBe(null)
+  expect(summary('pr', {}, log([[30, 'Read the job.'], [5, 'Opened the PR.']])).latest).toBe(`Last step, ${clock(at(5))}: Opened the PR.`)
+  // A step of two days before says its day, as the Log tab does.
+  const old = summary('pr', {}, log([[2 * 24 * 60, 'Read the job.']])).latest
+  expect(old).toMatch(/^Last step, \w{3} \d{1,2} \w{3} \d\d:\d\d: Read the job\.$/)
 })
