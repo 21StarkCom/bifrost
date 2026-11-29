@@ -732,9 +732,11 @@ draws as `success`).
 - Under the list, the key of the strips, at its own size.
 
 Unlike a terminal picture, an SVG holds its own words: the counts, the axis
-words, the station names and the keys. Each picture's `alt` says every count
-it holds. Each picture is drawn 560 pixels wide; the card stretches the run's
-pictures to its width. `hooks/vectors.ts` draws them, pure, with no engine
+words, the station names and the keys. Each picture's `alt` says the totals
+it draws: the ticket and step counts, and an hour's calls, failures and
+milestones. Each picture is drawn 560 pixels wide; a column stretches it to
+its width (the run's card, an opened row's chart), and the key of the strips
+keeps its own size. `hooks/vectors.ts` draws them, pure, with no engine
 call. The other tabs and panes draw text on these surfaces.
 
 ## The Super-Gru pane

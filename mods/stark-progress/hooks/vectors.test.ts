@@ -106,6 +106,7 @@ test("a ticket's metro line fills each station passed, rings the one it is at, c
   expect(blocked.source).toContain('stroke="#fff"')
 
   expect(rowSvg({ at: -1, state: 'todo' }, null, 1).alt).toBe('Metro line: not started.')
+  expect(rowSvg({ at: 5, state: 'done' }, null, 1).alt).toBe('Metro line: done.')
   expect(rowSvg({ at: -1, state: 'todo' }, null, 1).source.match(/r="4" fill="none"/g)).toHaveLength(5)
 
   const busy = rowSvg({ at: 1, state: 'slow' }, hour([[0, 0], [4, 1], [2, 0]], [2], 1), 4)

@@ -1941,6 +1941,9 @@ test('the Gru pane draws its Overview as SVG on the desktop surface, and a press
   const pane = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect(await pane.find({ type: 'Text', text: 'Gru · STARK-10' })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: /draws in the terminal/ })).toBeUndefined()
+  // With no title, the line under the bold one does not say `Gru · STARK-10` again.
+  expect((await pane.findAll({ type: 'Text', text: /^bragi · started / })).length).toBe(1)
+  expect(await pane.find({ type: 'Text', text: /^Gru · STARK-10 · / })).toBeUndefined()
   // The app's own theme, light or dark: theme keys, never the terminal's dark-only hex palette.
   expect((await pane.find({ type: 'Text', text: '● this run' }))?.props.color).toBe('success')
   // The engine keeps no key on an Svg: each picture is found by its words, which every surface keeps.

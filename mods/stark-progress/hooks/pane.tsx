@@ -674,7 +674,8 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, board: Boa
           <Text color={P.green}>{board.isOwn ? '● this run' : '● live'}</Text>
         </Box>
         <Text color={P.hint}>
-          {`Gru · ${board.epic} · ${board.repos.length > 0 ? board.repos.join(' + ') : board.launchId}${
+          {/* With no title, the bold line already says `Gru · <epic>`. */}
+          {`${board.title === null ? '' : `Gru · ${board.epic} · `}${board.repos.length > 0 ? board.repos.join(' + ') : board.launchId}${
             board.started === null ? '' : ` · started ${startedWords(board.started, board.readAt)}`
           }`}
         </Text>

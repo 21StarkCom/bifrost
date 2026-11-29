@@ -272,7 +272,7 @@ export function rowSvg(r: Pick<BoardRow, 'at' | 'state'>, hour: RowHour | null, 
     )
   }
   if (hour !== null) parts.push(strip(hour, max, STRIP_X, WIDE - STRIP_X, 4, 30))
-  const stage = r.at < 0 ? 'not started' : r.at >= STAGES.length ? 'past done' : `at ${STATION_LABELS[r.at]}`
+  const stage = r.at < 0 ? 'not started' : r.at >= STAGES.length ? 'done' : `at ${STATION_LABELS[r.at]}`
 
   return { source: svg(WIDE, 36, parts.join('')), alt: `Metro line: ${stage}.${hour === null ? '' : ` ${hourWords(hour)}`}` }
 }
