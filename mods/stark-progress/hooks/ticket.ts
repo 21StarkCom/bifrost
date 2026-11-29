@@ -47,6 +47,98 @@ export function epicRunOf(id: string, files: Record<string, string>, mtimes: Rea
   return runsOf(files, mtimes).find(run => run.tickets.includes(id) && run.epic === run.launchId && run.epic !== id)
 }
 
+/** The Overview's answers to its two questions, in plain words. */
+export type TicketSummary = {
+  /** What the worker works on: the ticket's name, else its id. */
+  work: string
+  /** Under it: the id when a name stands above, with the repo, then the slice; '' with none of them. */
+  where: string
+  /** The epic the ticket is part of, with its title once one is known; null with no epic. */
+  epic: string | null
+  /** Where the ticket is: its step, then its state and how long, a sentence each. */
+  status: string
+  /** That it is worth a look, with the reason when the status does not say it; null when nothing needs the person. */
+  look: string | null
+  /** The next spine step, as a sentence; null once the ticket is closed. */
+  next: string | null
+  /** The newest step of the ticket's log, after its local time; null with no step yet. */
+  latest: string | null
+}
+
+/** The step a ticket is at, by its station: before the PR, the PR open, in review, merged. */
+const STEPS = ['The ticket has no PR yet.', 'The PR is open.', 'The PR is in review.', 'The PR is merged.'] as const
+
+const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1)
+
+/** A state's own sentence after the step's: how long the ticket has been there, or what its state says. Null with nothing to add. */
+function stateWords(t: Pick<TicketBoard, 'state' | 'status' | 'attention'>): string | null {
+  const here = (time: string) => (time === '' ? null : `It has been at this step for ${time}.`)
+  switch (t.state) {
+    case 'todo':
+    case 'done':
+      return null
+    case 'blocked':
+      return t.status === '' ? 'It is blocked.' : `It has been blocked for ${t.status}.`
+    case 'held': {
+      // A held ticket's words are its hold, then its time in the step when the file has one: `merge · 12m`.
+      const [hold = '', time = ''] = t.status.split(' · ')
+      const held = `Your settings hold the ${hold}.`
+      const since = here(time)
+
+      return since === null ? held : `${held} ${since}`
+    }
+    case 'running':
+      // The pane's own reason names the tool: `one Bash call has run for 20m`.
+      return `${capital(t.attention ?? `one call has run for ${t.status}`)}.`
+    case 'quiet':
+      return t.status === '' ? 'Its worker is quiet.' : `Its worker has made no tool call for ${t.status}.`
+    case 'slow':
+      return t.status === '' ? 'It is slow.' : `It has had no stage change or commit for ${t.status}.`
+    default:
+      return here(t.status)
+  }
+}
+
+/** The states whose own sentence already says why the ticket is worth a look. */
+const SAYS_WHY: ReadonlySet<TicketBoard['state']> = new Set(['blocked', 'held', 'running', 'quiet'])
+
+/**
+ * The answers the ticket pane's Overview opens with off the terminal: what
+ * the worker works on, and where the ticket is now. From the words the pane
+ * already reads: a step, a state and elapsed times, never a forecast.
+ */
+export function ticketSummaryOf(
+  t: Pick<TicketBoard, 'id' | 'name' | 'repo' | 'slice' | 'epic' | 'epicTitle' | 'at' | 'state' | 'status' | 'attention' | 'next' | 'log'>,
+): TicketSummary {
+  // A blocked ticket's file keeps no stage history: it says only whether the ticket has a PR, never that PR's state.
+  const step =
+    t.state === 'blocked'
+      ? t.at > 0
+        ? 'The ticket has a PR.'
+        : 'The ticket has no PR yet.'
+      : t.at < 0
+        ? 'The ticket is not started.'
+        : (STEPS[t.at] ?? 'The ticket is done.')
+  const state = stateWords(t)
+  // A slow ticket's own sentence says it has no stage change or commit; failed calls are a reason of their own.
+  const saysWhy = SAYS_WHY.has(t.state) || (t.attention?.startsWith('no stage change') ?? false)
+  const named = t.name === '' ? null : t.repo === null ? t.id : `${t.id} in ${t.repo}`
+  const day = t.log.days[0]
+  const newest = day?.entries[0]
+  // A step of another day says its day, as the Log tab does: `yesterday 23:50`, `Sat 28 Nov 23:50`.
+  const dayWords = day === undefined || day.label === null || day.label === 'Today' ? '' : `${day.label === 'Yesterday' ? 'yesterday' : day.label} `
+
+  return {
+    work: t.name === '' ? t.id : t.name,
+    where: [named, t.slice].filter((words): words is string => words !== null).join(' · '),
+    epic: t.epic === null ? null : t.epicTitle === null ? `Part of ${t.epic}` : `Part of ${t.epic} · ${t.epicTitle}`,
+    status: state === null ? step : `${step} ${state}`,
+    look: t.attention === null ? null : saysWhy ? 'It is worth a look.' : `It is worth a look: ${t.attention}.`,
+    next: t.next === null ? null : `Next step: ${t.next.charAt(0).toLowerCase()}${t.next.slice(1)}`,
+    latest: newest === undefined ? null : `Last step, ${dayWords}${newest.clock}: ${newest.text}`,
+  }
+}
+
 /** The ticket pane for `id`, or null while the ticket has no file. */
 export function buildTicket(
   id: string,

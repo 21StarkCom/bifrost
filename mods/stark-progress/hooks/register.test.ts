@@ -2005,22 +2005,109 @@ test('the Gru pane draws its Overview as SVG on the desktop surface, and a press
   expect((await pane.find({ type: 'Text', text: /^ +ticket PR +review/ }))?.props.mono).toBe(true)
 })
 
-test('the ticket pane draws its ticket on the desktop surface', async ($, on) => {
-  const disk: Record<string, string> = { 'STARK-1.json': ticket('STARK-1', 'pr', { title: 'bragi: read the words file' }) }
+test('the ticket pane draws its Overview as SVG on the desktop surface, under two questions and their answers', async ($, on) => {
+  const disk: Record<string, string> = {
+    'run-STARK-10.json': JSON.stringify({ epic: 'STARK-10', session: 'gru', tickets: ['STARK-1'] }),
+    'STARK-1.json': ticket('STARK-1', 'pr', { title: 'bragi: read the words file (slice 2 of 3)' }),
+    'STARK-1.beat.json': JSON.stringify({
+      session: 'w',
+      lastActivity: new Date(T0 - MIN).toISOString(),
+      running: null,
+      minutes: [{ at: Math.floor(T0 / MIN) - 2, calls: 4, fails: 1 }],
+      recent: [false, true],
+    }),
+    'STARK-1.log.jsonl': logFile([30, 'Read the job.'], [5, 'Opened the PR.']),
+  }
   stage(on, disk, { session: 'w', root: WORKTREE })
   const clock = mock.clock(on, { now: T0 })
   await $.session.start({ cwd: WORKTREE, surface: 'desktop', isInteractive: true })
   await clock.advance(1000)
 
-  const pane = await $.ui.mount({ ...TICKET_PANE, surface: 'desktop' })
-  expect(await pane.find({ type: 'Text', text: /^\[STARK-1\] Read the words file$/ })).toBeDefined()
-  expect((await pane.find({ type: 'Text', text: /^\[STARK-1\]$/ }))?.props.color).toBe('suggestion')
-  expect(await pane.find({ type: 'Text', text: 'PR OPEN · 10m' })).toBeDefined()
-  // The desktop takes theme keys, so a state follows the app's light or dark theme.
-  expect(await inkOf(pane, /^PR OPEN$/)).toMatchObject({ color: 'planMode' })
+  const desk = { ...TICKET_PANE, surface: 'desktop' } as const
+  const pane = await $.ui.mount(desk)
+  // The pane opens on its two questions, each with a short answer: the ticket's name, then its id, repo, slice, start and epic.
+  const textsOf = async (p: typeof pane) => (await p.findAll({ type: 'Text' })).map(t => String(t.text))
+  const texts = await textsOf(pane)
+  const work = texts.indexOf('What are we working on?')
+  expect(texts.slice(work + 1, work + 4)).toEqual([
+    'Read the words file',
+    `STARK-1 in bragi · slice 2 of 3 · started ${clockAt(30)}, 30m ago`,
+    'Part of STARK-10',
+  ])
+  expect((await pane.find({ type: 'Text', text: 'Read the words file' }))?.props.bold).toBe(true)
+  // Where the ticket is, whether it needs the person, the next step of the spine and the newest step of its log.
+  const status = texts.indexOf('What is the current status?')
+  expect(texts.slice(status + 1, status + 5)).toEqual([
+    'The PR is open. It has been at this step for 10m.',
+    '🌿 Nothing needs you right now.',
+    'Next step: review the PR.',
+    `Last step, ${clockAt(5)}: Opened the PR.`,
+  ])
+  expect((await pane.find({ type: 'Text', text: 'The PR is open. It has been at this step for 10m.' }))?.props.bold).toBe(true)
+  // The app's own theme, light or dark: theme keys, never the terminal's dark-only hex palette.
+  expect((await pane.find({ type: 'Text', text: '🌿 Nothing needs you right now.' }))?.props.color).toBe('success')
+  expect((await pane.find({ type: 'Text', text: /^STARK-1 in bragi/ }))?.props.color).toBe('inactive')
+  // The engine keeps no key on an Svg: each picture is found by its words, which every surface keeps.
+  const picturesOf = async (p: typeof pane) => (await p.findAll({ type: 'Svg' })).map(s => ({ alt: String(s.props.alt), source: String(s.props.source) }))
+  // The state as a pill in its metro line's ink, the line alone, then the last hour as a chart and the key of its marks.
+  const [pill, row, chart, key, ...more] = await picturesOf(pane)
+  expect(pill?.alt).toBe('PR OPEN')
+  expect(pill?.source).toContain('class="f-pr"')
+  expect(row?.alt).toBe('Metro line: at PR.')
+  expect(chart?.alt).toBe('Last hour, calls a minute: 4 calls in the last hour, 1 failed, 1 milestone.')
+  expect(key?.alt).toBe('Last hour: calls a minute, failed, milestone, one long call.')
+  expect(more).toEqual([])
+  // Each picture of a card is drawn as wide as the card holds: the pane's 80 columns less the card's five.
+  for (const p of [row, chart, key]) {
+    expect(p?.source).toContain(`<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(75 * 8.8)}" `)
+    expect(p?.source).toContain('@media (prefers-color-scheme: dark)')
+  }
+  // The pill's time stands beside it, and the cards have plain names: no emoji header, and no text graph.
+  expect(await pane.find({ type: 'Text', text: '10m' })).toBeDefined()
+  for (const name of ['Where it is', 'Activity']) expect((await pane.find({ type: 'Text', text: name }))?.props.bold).toBe(true)
+  expect(await pane.find({ type: 'Text', text: '4 tool calls in the last 15 minutes.' })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: /^ +ticket PR +review/ })).toBeUndefined()
+  expect(await pane.find({ type: 'Text', text: /^Last hour {2}/ })).toBeUndefined()
   expect(await pane.find({ type: 'Text', text: /draws in the terminal/ })).toBeUndefined()
-  expect((await pane.find({ type: 'Text', text: /^bragi · started / }))?.props.color).toBe('inactive')
-  expect((await pane.find({ type: 'Text', text: /^ +ticket PR +review/ }))?.props.mono).toBe(true)
+  // Counts and elapsed times only: nothing forecasts the time left.
+  expect(await pane.find({ type: 'Text', text: /left|ETA|~\d/ })).toBeUndefined()
+  await pane.unmount()
+
+  // A hold: the answer names it, says the ticket is worth a look, and gives the setting that clears it.
+  disk['STARK-1.json'] = ticket('STARK-1', 'review', { title: 'bragi: read the words file (slice 2 of 3)', hold: 'merge' })
+  await clock.advance(1000)
+  const held = await $.ui.mount(desk)
+  const heldTexts = await textsOf(held)
+  const heldStatus = heldTexts.indexOf('What is the current status?')
+  expect(heldTexts.slice(heldStatus + 1, heldStatus + 5)).toEqual([
+    'The PR is in review. Your settings hold the merge. It has been at this step for 10m.',
+    'It is worth a look.',
+    'Set Merge when checks pass to On in Settings, and the worker merges.',
+    'Next step: wait for your merge OK.',
+  ])
+  expect((await held.find({ type: 'Text', text: 'It is worth a look.' }))?.props.color).toBe('warning')
+  // Its pill takes the amber ink, with its flag before it and its hold and time after.
+  const [heldPill, heldRow] = await picturesOf(held)
+  expect(heldPill?.alt).toBe('HELD')
+  expect(heldPill?.source).toContain('class="t-amber"')
+  expect(heldRow?.alt).toBe('Metro line: at review.')
+  expect(await held.find({ type: 'Text', text: '✋' })).toBeDefined()
+  expect(await held.find({ type: 'Text', text: 'merge · 10m' })).toBeDefined()
+
+  // The Pictures choice holds on the desktop too: Off, the Overview draws the text graphs, in the app's theme keys.
+  await held.press({ key: 'tab-settings' })
+  await held.press({ key: 'set-pictures' })
+  await held.press({ key: 'tab-overview' })
+  expect(await held.findAll({ type: 'Svg' })).toEqual([])
+  expect(await held.find({ type: 'Text', text: 'What are we working on?' })).toBeUndefined()
+  expect(await held.find({ type: 'Text', text: /^\[STARK-1\] Read the words file$/ })).toBeDefined()
+  expect((await held.find({ type: 'Text', text: /^\[STARK-1\]$/ }))?.props.color).toBe('suggestion')
+  expect(await held.find({ type: 'Text', text: '✋ HELD · merge · 10m' })).toBeDefined()
+  expect(await inkOf(held, /^✋ HELD$/)).toMatchObject({ color: 'warning' })
+  expect((await held.find({ type: 'Text', text: /^bragi · slice 2 of 3 · started / }))?.props.color).toBe('inactive')
+  expect((await held.find({ type: 'Text', text: /^ +ticket PR +review/ }))?.props.mono).toBe(true)
+  expect(await held.find({ type: 'Text', text: /^Last hour {2}.+ {2}now$/ })).toBeDefined()
+  expect(await held.find({ type: 'Text', text: '🙋 Worth a look' })).toBeDefined()
 })
 
 /** The four counts a model request reports, and the model that answered. */

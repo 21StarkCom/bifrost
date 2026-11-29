@@ -17,7 +17,8 @@ Super-Gru reads. No pane ever
 forecasts the time left. All three draw in
 the terminal and in the Claude desktop app's Code tab; in a terminal that
 shows pictures, each pane draws its graphs as [pictures](#pictures), and in
-the desktop app, VS Code and mobile the Gru pane's Overview draws its graphs
+the desktop app, VS Code and mobile the Gru pane's Overview and the ticket
+pane's Overview draw their graphs
 as [SVG pictures](#pictures-off-the-terminal). The mod polls
 the state files below once a second, and git once every 30 seconds; it asks
 alfred for an epic's title until it has one, and GitHub once a minute while
@@ -555,9 +556,10 @@ In a terminal, the Gru pane, the ticket pane and the Super-Gru pane draw
 their graphs as pictures, with the terminal's `Image` element. kitty, Ghostty (cmux uses it)
 and iTerm2 3.5 or later show them, also inside tmux 3.3 or later with
 `allow-passthrough` and `focus-events` on. In the desktop app's Code tab, VS
-Code and mobile, the Gru pane's Overview draws its graphs as SVG
+Code and mobile, the Gru pane's Overview and the ticket pane's Overview draw
+their graphs as SVG
 ([Pictures off the terminal](#pictures-off-the-terminal)); the band row, the
-Gru pane's other tabs and the other panes draw text there.
+two panes' other tabs and the Super-Gru pane draw text there.
 
 A terminal that shows no pictures gets each pane's text graphs, not empty
 boxes with the pictures' words in them. The engine gives a mod no fact that
@@ -707,8 +709,9 @@ one pane; a tab of a run of 9 tickets holds under 100 KB.
 ### Pictures off the terminal
 
 The desktop app's Code tab, VS Code and mobile have no `Image` but an `Svg`
-element, so the Gru pane's Overview draws its graphs as SVG there, while the
-`Pictures` choice is On (Off, it draws the text graphs). The surface draws an
+element, so the Gru pane's Overview and the ticket pane's Overview draw their
+graphs as SVG there, while the
+`Pictures` choice is On (Off, each draws the text graphs). The surface draws an
 SVG as an image, isolated from the page, so a picture cannot read the app's
 theme keys: each of its colors is a class with a light ink and a dark one,
 picked by `prefers-color-scheme`. The keys that name a picture's colors, and
@@ -750,6 +753,36 @@ draws as `success`).
   draws no Text color. Each other id is `[STARK-n]` in the app's accent.
 - The key of the strips ends the card that draws one.
 
+**The ticket pane's Overview** draws in the same look, with the same
+pictures. It holds one ticket, so nothing on it opens.
+
+- At the top, the card of the two questions. `What are we working on?`: the
+  ticket's name in bold (its id when its file has no title), and under it the
+  id (only when a name stands above) with its repo, the slice and when the
+  ticket started; then `Part of <epic> · <epic title>` when an epic's run
+  lists the ticket (`Part of <epic>` until a title is known). `What is the
+  current status?`: in bold, a sentence for
+  the step (`The ticket has no PR yet.`, `The PR is open.`, `The PR is in
+  review.`, `The PR is merged.` or `The ticket is done.`) and one for its
+  state: `It has been at this step for 36m.`, a hold (`Your settings hold the
+  merge.`, then the time at the step), a block, a worker with no tool call,
+  one long call with its tool, or no stage change or commit. A blocked
+  ticket's file keeps no stage history, so its step says only `The ticket has
+  a PR.` or `The ticket has no PR yet.` Under it, `It is
+  worth a look.` in amber, with the reason when the status does not say it
+  (`It is worth a look: 5 of the last 10 calls failed.`), and for a hold the
+  setting that clears it; with nothing to look at, `🌿 Nothing needs you right
+  now.` Then `Next step: <the next spine step>`, and the newest step of the
+  ticket's log after its time, and its day when that is not today. The card
+  takes the place of the box of the ticket worth a look and of `👉 Up next`.
+  Elapsed times only, never a forecast.
+- `Where it is`, a card: the state as a pill with its time after it, then the
+  ticket's metro line with each station's name.
+- `Activity`, a card: the lines of the text Overview, then the last hour as
+  a chart with an axis, and the key of its marks. An hour with no call,
+  milestone or running call draws no chart. With no heartbeat, the text
+  Overview's 12 cells stand in when they hold a milestone.
+
 Unlike a terminal picture, an SVG holds its own words: the counts, the axis
 words, the station names and the keys. Each picture's `alt` says the totals
 it draws: the ticket and step counts, and an hour's calls, failures and
@@ -757,8 +790,8 @@ milestones. Each picture is drawn as wide as its card holds, 8.8 pixels a
 column of the pane (measured in the desktop app), from 360 to 960 pixels, so
 its words keep their size at any pane width; the surface fits it to the card.
 `hooks/vectors.ts` draws them, pure, with no engine call, and its tests
-measure each word's contrast. The other tabs and panes draw text on these
-surfaces.
+measure each word's contrast. The two panes' other tabs and the Super-Gru
+pane draw text on these surfaces.
 
 ## The Super-Gru pane
 
@@ -1161,8 +1194,9 @@ write: its counts are in memory after that.
   and review threads, a GitHub tab in the ticket pane, and any write to GitHub
   (a re-run of a failed job, a merge, a comment).
 - Pictures in the desktop app's Code tab, VS Code and mobile beyond the Gru
-  pane's Overview: the Gru pane's other tabs, the ticket pane and the
-  Super-Gru pane draw text there, since each picture needs a second drawer.
+  pane's Overview and the ticket pane's Overview: the two panes' other tabs
+  and the Super-Gru pane draw text there, since each picture needs a second
+  drawer.
 - Pictures in the band row above the prompt.
 - The size of a cell in pixels: the engine gives a mod none. A chart of
   several rows (the tickets done over the run, an hour's chart) stands in the
