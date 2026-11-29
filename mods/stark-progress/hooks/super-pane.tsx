@@ -2,6 +2,9 @@ import type { BoardState, EpicGithub, EpicStats, GithubEvent, PaneTab, SuperBoar
 import { clockOf, MAX_WORKERS } from './board'
 import { superLogName } from './log'
 import {
+  ASK_NOW,
+  ASK_WORK,
+  askFrame,
   CARD_COLUMNS,
   choice,
   countsText,
@@ -133,14 +136,45 @@ function epicRow(ui: UI, w: number, r: SuperRow, idWidth: number, barWidth: numb
   )
 }
 
+/**
+ * The card the Overview opens on, on every surface: what the run works on,
+ * and what happens now, each with a short answer in sentences. An ended run
+ * says `ended`, and how long it ran.
+ */
+function runCard(ui: UI, b: SuperBoard) {
+  const { Box, Text, P } = ui
+  const sum = superSummaryOf(b)
+  // An ended run's clock stands at its end: it says how long the run ran, never an `ago` counted to its end.
+  const started =
+    b.started === null
+      ? ''
+      : b.endedAt === null
+        ? `started ${startedWords(b.started, b.readAt)}`
+        : `started ${sinceOf(b.started, b.endedAt)}, ran ${dur(Math.max(b.endedAt - b.started, 0))}`
+
+  return (
+    <Box {...askFrame(ui)}>
+      <Box flexDirection="column">
+        <Box justifyContent="space-between" columnGap={1}>
+          <Text color={P.hint}>{ASK_WORK}</Text>
+          {b.endedAt === null ? <Text color={P.green}>● this run</Text> : <Text color={P.hint}>ended</Text>}
+        </Box>
+        <Text bold>{sum.work}</Text>
+        {(sum.where !== '' || started !== '') && <Text color={P.hint}>{[sum.where, started].filter(words => words !== '').join(' · ')}</Text>}
+      </Box>
+      <Box flexDirection="column">
+        <Text color={P.hint}>{ASK_NOW}</Text>
+        <Text bold>{sum.status}</Text>
+        {sum.looks !== null && <Text color={P.amber}>{sum.looks}</Text>}
+        {sum.latest !== null && <Text color={P.hint}>{sum.latest}</Text>}
+      </Box>
+    </Box>
+  )
+}
+
 function overview(ui: UI, w: number, b: SuperBoard) {
   const { Box, Text, P } = ui
   const byState = new Map(GROUPS.map(([state]) => [state, b.rows.filter(r => r.state === state)]))
-  const count = (state: SuperState) => byState.get(state)?.length ?? 0
-  const counts = (['in work', 'blocked', 'waiting'] as const)
-    .filter(state => count(state) > 0)
-    .map(state => ` · ${count(state)} ${state}`)
-    .join('')
   // `[` and `]` around the widest id.
   const idWidth = Math.max(...b.rows.map(r => r.epic.length + 2), 6)
   // The bar takes what the longest words of a drawn bar leave after the indent and the gap, BAR_MIN to BAR_MAX cells.
@@ -155,10 +189,9 @@ function overview(ui: UI, w: number, b: SuperBoard) {
 
   return (
     <Box flexDirection="column" gap={1}>
-      {/* One column with no gap: each group's line brings its own empty row above and below it. */}
+      {/* One column with no gap: each group's line brings its own empty row above and below it. The card's answers say the run's name and counts. */}
       <Box flexDirection="column">
-        <Text bold>{`Super-Gru · ${b.launchId}`}</Text>
-        <Text color={P.text}>{`${count('done')} of ${b.rows.length} epics done${counts}`}</Text>
+        {runCard(ui, b)}
         {GROUPS.flatMap(([state, name]) => {
           const rows = byState.get(state) ?? []
 
@@ -284,6 +317,8 @@ function mapOverview(ui: UI, w: number, b: SuperBoard) {
 
   return (
     <Box flexDirection="column" gap={1}>
+      {/* The map keeps the run's name and its counts: they label Super-Gru's station and key the bar. */}
+      {runCard(ui, b)}
       <Box flexDirection="column">
         <Box>
           <Box flexDirection="column" width={shape.columns} flexShrink={0}>
@@ -392,7 +427,6 @@ const PILLS: Record<SuperState, readonly [BoardState, string]> = {
  */
 function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, b: SuperBoard) {
   const { Box, Text, P } = ui
-  const sum = superSummaryOf(b)
   // A card's frame and its padding of two columns a side take the room of about five columns.
   const wide = wideOf(w - CARD_COLUMNS)
   const now = b.endedAt ?? b.readAt
@@ -405,13 +439,6 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, b: SuperBo
   const card = { flexDirection: 'column', borderStyle: 'round', borderColor: P.track, paddingX: 2, paddingY: 1 } as const
   const lanes = b.rows.flatMap(r => (r.started === null ? [] : [{ ...r, started: r.started }])).sort((x, y) => x.started - y.started)
   const soFar = b.started === null ? null : lanesSvg(lanes, b.started, now, b.endedAt !== null, wide)
-  // An ended run's clock stands at its end: it says how long the run ran, never an `ago` counted to its end.
-  const started =
-    b.started === null
-      ? ''
-      : b.endedAt === null
-        ? `started ${startedWords(b.started, now)}`
-        : `started ${sinceOf(b.started, b.endedAt)}, ran ${dur(Math.max(b.endedAt - b.started, 0))}`
 
   const epic = (r: SuperRow) => {
     const label = (
@@ -468,22 +495,7 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, b: SuperBo
 
   return (
     <Box flexDirection="column" gap={1}>
-      <Box {...card} gap={1}>
-        <Box flexDirection="column">
-          <Box justifyContent="space-between" columnGap={1}>
-            <Text color={P.hint}>What are we working on?</Text>
-            {b.endedAt === null ? <Text color={P.green}>● this run</Text> : <Text color={P.hint}>ended</Text>}
-          </Box>
-          <Text bold>{sum.work}</Text>
-          {(sum.where !== '' || started !== '') && <Text color={P.hint}>{[sum.where, started].filter(words => words !== '').join(' · ')}</Text>}
-        </Box>
-        <Box flexDirection="column">
-          <Text color={P.hint}>What is the current status?</Text>
-          <Text bold>{sum.status}</Text>
-          {sum.looks !== null && <Text color={P.amber}>{sum.looks}</Text>}
-          {sum.latest !== null && <Text color={P.hint}>{sum.latest}</Text>}
-        </Box>
-      </Box>
+      {runCard(ui, b)}
 
       <Box {...card} gap={1}>
         {pic('epics', epicsSvg(b.rows, wide))}

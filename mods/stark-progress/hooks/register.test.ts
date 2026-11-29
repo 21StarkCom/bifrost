@@ -35,6 +35,23 @@ const TICKET_PANE = {
   props: { ...PANE.props, title: 'STARK-1' },
 } as const
 
+/**
+ * The run a Gru pane shows, by its card's answer: the epic alone when the run
+ * has no title, else the epic before its count of tickets.
+ */
+const runShown = (epic: string) => new RegExp(`^${epic}( · |$)`)
+
+/**
+ * The first `count` Texts of a pane's card, from its first question: none sets
+ * a `wrap` that cuts its line, so a narrow pane wraps each one whole.
+ */
+async function cardWraps(pane: { findAll: (q: { type: string }) => Promise<{ text?: unknown; props: Record<string, unknown> }[]> }, count: number) {
+  const all = await pane.findAll({ type: 'Text' })
+  const at = all.findIndex(t => t.text === 'What are we working on?')
+  expect(at).toBeGreaterThan(-1)
+  expect(all.slice(at, at + count).map(t => t.props.wrap)).toEqual(Array.from({ length: count }, () => undefined))
+}
+
 /** A run of the command in the composer, as a person types it. */
 const command = (name: string) => ({
   command: name,
@@ -223,7 +240,7 @@ test("the Overview names the epic and the run's start; the Stats tab adds the st
   const pane = await $.ui.mount(PANE)
   // alfred's title, less its `EPIC:` and `repo: ` leads.
   expect(await pane.find({ type: 'Text', text: /^Read the words file aloud$/ })).toBeDefined()
-  expect(await pane.find({ type: 'Text', text: /^STARK-10 · 1 tickets · started \d\d:\d\d, 2h10m ago$/ })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: /^STARK-10 · 1 ticket · started \d\d:\d\d, 2h10m ago$/ })).toBeDefined()
   expect(seen.runs.filter(argv => argv[0] === 'alfred')).toHaveLength(1)
 
   await pane.press({ key: 'tab-stats' })
@@ -252,7 +269,7 @@ test("a --tickets run's epic takes its title from the run file, and alfred is ne
   const pane = await $.ui.mount(PANE)
   expect(await pane.find({ type: 'Text', text: /^Say the names$/ })).toBeDefined()
   // No log: the start is when Gru's stats began, which this tab's first poll wrote.
-  expect(await pane.find({ type: 'Text', text: /^demo · 1 tickets · started \d\d:\d\d, 0m ago$/ })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: /^STARK-1 · 1 ticket in demo · started \d\d:\d\d, 0m ago$/ })).toBeDefined()
   expect(seen.runs.filter(argv => argv[0] === 'alfred')).toEqual([])
 
   // An epic alfred does not know: one ask, and no title line.
@@ -313,11 +330,34 @@ test('the pane draws the run: counts, a ticket worth a look, and a row opened to
   await clock.advance(1000)
 
   const pane = await $.ui.mount(PANE)
-  expect(await pane.find({ type: 'Text', text: 'Gru · STARK-10' })).toBeDefined()
-  // The terminal keeps its palette for a dark theme.
+  // With no Svg, the pane opens on the desktop's card: the two questions, each over the same answers, in the same order.
+  const texts = (await pane.findAll({ type: 'Text' })).map(t => String(t.text))
+  const work = texts.indexOf('What are we working on?')
+  expect(work).toBeGreaterThan(0)
+  expect(texts.slice(work, work + 8)).toEqual([
+    'What are we working on?',
+    '● this run',
+    // The run has no title, so its id says what it works on.
+    'STARK-10',
+    expect.stringMatching(/^4 tickets in bragi · started \d\d:\d\d, 0m ago$/),
+    'What is happening now?',
+    '1 of 4 tickets is done. 2 are in progress. 1 is not started.',
+    '1 ticket is worth a look.',
+    // The graph comes next: no log has a step yet.
+    expect.stringMatching(/^not started +1 /),
+  ])
+  await cardWraps(pane, 7)
+  expect(await pane.find({ type: 'Text', text: runShown('STARK-10') })).toBeDefined()
+  // The terminal keeps its palette for a dark theme: each question in the hint's color, each main answer bold, a look in amber.
   expect((await pane.find({ type: 'Text', text: '● this run' }))?.props.color).toBe('#95d5b2')
-  expect(await pane.find({ type: 'Text', text: 'bragi · 4 tickets' })).toBeDefined()
-  expect(await pane.find({ type: 'Text', text: '1 of 4 done · 2 in progress · 1 not started' })).toBeDefined()
+  for (const ask of ['What are we working on?', 'What is happening now?']) {
+    expect((await pane.find({ type: 'Text', text: ask }))?.props.color).toBe('#9ba1b8')
+  }
+  expect((await pane.find({ type: 'Text', text: /^STARK-10$/ }))?.props.bold).toBe(true)
+  expect((await pane.find({ type: 'Text', text: '1 of 4 tickets is done. 2 are in progress. 1 is not started.' }))?.props.bold).toBe(true)
+  expect((await pane.find({ type: 'Text', text: '1 ticket is worth a look.' }))?.props.color).toBe('#e9c46a')
+  // The card says the run's name, start and counts, so no line repeats them over the graph.
+  expect(await pane.find({ type: 'Text', text: /^Gru · |^bragi · 4 tickets| done · \d+ in progress/ })).toBeUndefined()
   // The graph: the count, then a bar, 48 cells all 4 tickets (80 less the label, the count, a space and the longest note), and the stalled PR named worth a look.
   expect(await pane.find({ type: 'Text', text: `not started  1 ${'█'.repeat(12)}` })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: 'ticket       0' })).toBeDefined()
@@ -984,7 +1024,7 @@ test("the pane clears once Gru's run file is gone, and the band names this tab's
   // The pane shows the other run; the band's line still names this tab's own.
   const pane = await $.ui.mount(PANE)
   await pane.press({ key: 'switch' })
-  expect(await pane.find({ type: 'Text', text: 'Gru · STARK-20' })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: runShown('STARK-20') })).toBeDefined()
   const band = await $.ui.mount(BAND)
   expect(await band.find({ type: 'Text', text: /^Gru · STARK-10 · / })).toBeDefined()
   await band.unmount()
@@ -1027,7 +1067,7 @@ test("Gru's tab never moves to a busier run once its own run file is gone; /gru-
   await clock.advance(1000)
   await clock.advance(1000)
   const pane = await $.ui.mount(PANE)
-  expect(await pane.find({ type: 'Text', text: 'Gru · STARK-10' })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: runShown('STARK-10') })).toBeDefined()
   await pane.unmount()
 
   delete disk['run-STARK-10.json']
@@ -1043,7 +1083,7 @@ test("Gru's tab never moves to a busier run once its own run file is gone; /gru-
   // The operator asks: now the tab shows the other run.
   await $.command.run(command('gru-board'))
   const asked = await $.ui.mount(PANE)
-  expect(await asked.find({ type: 'Text', text: 'Gru · STARK-20' })).toBeDefined()
+  expect(await asked.find({ type: 'Text', text: runShown('STARK-20') })).toBeDefined()
 })
 
 test("a poll that cannot read Gru's own run file keeps Gru's board: no end, and no other run", async ($, on) => {
@@ -1064,7 +1104,7 @@ test("a poll that cannot read Gru's own run file keeps Gru's board: no end, and 
   seen.failReads.add('run-STARK-10.json')
   await clock.advance(1000)
   const missed = await $.ui.mount(PANE)
-  expect(await missed.find({ type: 'Text', text: 'Gru · STARK-10' })).toBeDefined()
+  expect(await missed.find({ type: 'Text', text: runShown('STARK-10') })).toBeDefined()
   expect(await missed.find({ type: 'Text', text: /ended/ })).toBeUndefined()
   await missed.unmount()
   const band = await $.ui.mount(BAND)
@@ -1079,8 +1119,8 @@ test("a poll that cannot read Gru's own run file keeps Gru's board: no end, and 
   seen.failReads.clear()
   await clock.advance(1000)
   const back = await $.ui.mount(PANE)
-  expect(await back.find({ type: 'Text', text: 'Gru · STARK-10' })).toBeDefined()
-  expect(await back.find({ type: 'Text', text: /Gru · STARK-20/ })).toBeUndefined()
+  expect(await back.find({ type: 'Text', text: runShown('STARK-10') })).toBeDefined()
+  expect(await back.find({ type: 'Text', text: runShown('STARK-20') })).toBeUndefined()
 })
 
 test('/gru-board in another session shows the most recently active run, and r shows the next', async ($, on) => {
@@ -1117,10 +1157,10 @@ test('/gru-board in another session shows the most recently active run, and r sh
   expect(wanted).toEqual([true])
   expect(seen.opens).toEqual(['gru-board'])
   const pane = await $.ui.mount(PANE)
-  expect(await pane.find({ type: 'Text', text: 'Gru · STARK-20' })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: runShown('STARK-20') })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: 'Also running: STARK-10.' })).toBeDefined()
   await pane.press({ key: 'switch' })
-  expect(await pane.find({ type: 'Text', text: 'Gru · STARK-10' })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: runShown('STARK-10') })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: 'Also running: STARK-20.' })).toBeDefined()
 })
 
@@ -1142,12 +1182,12 @@ test('outside Gru, the pane stays on its run while the other one gets busier, an
   await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
   await $.command.run(command('gru-board'))
   const pane = await $.ui.mount(PANE)
-  expect(await pane.find({ type: 'Text', text: 'Gru · STARK-20' })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: runShown('STARK-20') })).toBeDefined()
 
   // STARK-10's worker writes its heartbeat: that run is now the most active one.
   mtimes['STARK-11.json'] = T0 + 2000
   await clock.advance(3000)
-  expect(await pane.find({ type: 'Text', text: 'Gru · STARK-20' })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: runShown('STARK-20') })).toBeDefined()
 
   await pane.press({ key: 'tab-settings' })
   await pane.press({ key: 'set-follow-ups' })
@@ -1353,16 +1393,35 @@ test('the ticket pane draws the whole ticket: name, epic, track, activity and th
   await clock.advance(1000)
 
   const pane = await $.ui.mount(TICKET_PANE)
-  // Named as the Gru pane names a ticket: the id in its own color, then the name, all bold.
-  expect((await pane.find({ type: 'Text', text: /^\[STARK-1\] Read the words file$/ }))?.props.bold).toBe(true)
-  expect((await pane.find({ type: 'Text', text: /^\[STARK-1\]$/ }))?.props.color).toBe('#c9b3f5')
-  // No log line, and the stats this tab's first poll began: the start is that poll.
-  expect(await pane.find({ type: 'Text', text: /^bragi · slice 2 of 3 · started \d\d:\d\d, 0m ago$/ })).toBeDefined()
-  // An epic alfred does not know keeps its id alone.
-  expect(await pane.find({ type: 'Text', text: 'Part of STARK-10' })).toBeDefined()
+  // With no Svg, the pane opens on the desktop's card: the two questions, each over the same answers, in the same order.
+  const texts = (await pane.findAll({ type: 'Text' })).map(t => String(t.text))
+  const work = texts.indexOf('What are we working on?')
+  expect(work).toBeGreaterThan(0)
+  expect(texts.slice(work, work + 8)).toEqual([
+    'What are we working on?',
+    'Read the words file',
+    // No log line, and the stats this tab's first poll began: the start is that poll.
+    expect.stringMatching(/^STARK-1 in bragi · slice 2 of 3 · started \d\d:\d\d, 0m ago$/),
+    // An epic alfred does not know keeps its id alone.
+    'Part of STARK-10',
+    'What is happening now?',
+    'The PR is open. It has been at this step for 10m.',
+    '🌿 Nothing needs you right now.',
+    'Next step: review the PR.',
+  ])
+  await cardWraps(pane, 8)
+  // The terminal's palette: each question in the hint's color, each main answer bold, the calm line green.
+  for (const ask of ['What are we working on?', 'What is happening now?']) {
+    expect((await pane.find({ type: 'Text', text: ask }))?.props.color).toBe('#9ba1b8')
+  }
+  expect((await pane.find({ type: 'Text', text: 'Read the words file' }))?.props.bold).toBe(true)
+  expect((await pane.find({ type: 'Text', text: 'The PR is open. It has been at this step for 10m.' }))?.props.bold).toBe(true)
+  expect((await pane.find({ type: 'Text', text: '🌿 Nothing needs you right now.' }))?.props.color).toBe('#95d5b2')
+  // The card frames its answers, so no line under it says them again: no name line, no box worth a look, no Up next.
+  expect(await pane.findAll({ type: 'Text', text: '🌿 Nothing needs you right now.' })).toHaveLength(1)
+  expect(await pane.find({ type: 'Text', text: /^\[STARK-1\]|^bragi · |^👉 Up next$|^Review the PR\.$/ })).toBeUndefined()
   expect(await pane.find({ type: 'Text', text: 'PR OPEN · 10m' })).toBeDefined()
   expect(await inkOf(pane, /^PR OPEN$/)).toMatchObject({ color: '#a5b4fc', bold: false })
-  expect(await pane.find({ type: 'Text', text: '🌿 Nothing needs you right now.' })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: '4 tool calls in the last 15 minutes.' })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: '0 of the last 2 calls failed.' })).toBeDefined()
   // Its last hour, as the Gru pane draws an opened row: the stage change 10 minutes ago, then 4 calls 2 minutes ago.
@@ -1370,7 +1429,6 @@ test('the ticket pane draws the whole ticket: name, epic, track, activity and th
   expect(await pane.find({ type: 'Text', text: '◆ milestone' })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: '▃ tool calls per 5 min' })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: '· no calls' })).toBeDefined()
-  expect(await pane.find({ type: 'Text', text: 'Review the PR.' })).toBeDefined()
   // Counts and elapsed times only: nothing forecasts the time left.
   expect(await pane.find({ type: 'Text', text: /left|ETA|~\d/ })).toBeUndefined()
 
@@ -1399,10 +1457,9 @@ test("the ticket pane names its epic's title from alfred and starts at its log's
   await clock.advance(1000)
 
   const pane = await $.ui.mount(TICKET_PANE)
-  // alfred's title, less its `EPIC:` and `repo: ` leads, named as the Gru pane names a ticket.
-  expect(await pane.find({ type: 'Text', text: /^Part of \[STARK-10\] Read the words file aloud$/ })).toBeDefined()
-  expect((await pane.find({ type: 'Text', text: /^\[STARK-10\]$/ }))?.props.color).toBe('#c9b3f5')
-  expect(await pane.find({ type: 'Text', text: /^bragi · started \d\d:\d\d, 2h10m ago$/ })).toBeDefined()
+  // alfred's title, less its `EPIC:` and `repo: ` leads, after the epic's id, as the card names it.
+  expect(await pane.find({ type: 'Text', text: /^Part of STARK-10 · Read the words file aloud$/ })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: /^STARK-1 in bragi · started \d\d:\d\d, 2h10m ago$/ })).toBeDefined()
   // One ask, kept for the later polls.
   expect(seen.runs.filter(argv => argv[0] === 'alfred')).toEqual([['alfred', 'task', 'show', 'STARK-10', '--json']])
 
@@ -1427,7 +1484,7 @@ test("the ticket pane names an epic that is a ticket of its own run by the epic'
   await clock.advance(1000)
 
   const pane = await $.ui.mount(TICKET_PANE)
-  expect(await pane.find({ type: 'Text', text: /^Part of \[STARK-10\] Speak the hints aloud$/ })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: /^Part of STARK-10 · Speak the hints aloud$/ })).toBeDefined()
   // The epic's title is its file's: alfred is not asked.
   expect(seen.runs.filter(argv => argv[0] === 'alfred')).toEqual([])
 })
@@ -1501,7 +1558,7 @@ test("a poll that lists the ticket file but cannot read it keeps the ticket pane
   await clock.advance(1000)
   expect(seen.runs).not.toContainEqual(['rm', '-f', `${DIR}/STARK-1.beat.json`])
   const pane = await $.ui.mount(TICKET_PANE)
-  expect(await pane.find({ type: 'Text', text: /^\[STARK-1\] Read the words file$/ })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: /^Read the words file$/ })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: /ended|No ticket file yet/ })).toBeUndefined()
   await pane.unmount()
   const band = await $.ui.mount(BAND)
@@ -1556,10 +1613,17 @@ test('a held ticket reads as worth a look in the ticket pane and on the Gru pane
   await clock.advance(1000)
 
   const pane = await $.ui.mount(TICKET_PANE)
-  expect(await pane.find({ type: 'Text', text: '🙋 Worth a look' })).toBeDefined()
-  expect(await pane.find({ type: 'Text', text: 'Held by your settings: merge' })).toBeDefined()
-  expect(await pane.find({ type: 'Text', text: /Set Merge when checks pass to On/ })).toBeDefined()
-  expect(await pane.find({ type: 'Text', text: 'Wait for your merge OK.' })).toBeDefined()
+  // The card's answer names the hold, says the ticket is worth a look in amber, and gives the setting that clears it.
+  const texts = (await pane.findAll({ type: 'Text' })).map(t => String(t.text))
+  const now = texts.indexOf('What is happening now?')
+  expect(texts.slice(now + 1, now + 5)).toEqual([
+    'The PR is in review. Your settings hold the merge. It has been at this step for 10m.',
+    'It is worth a look.',
+    'Set Merge when checks pass to On in Settings, and the worker merges.',
+    'Next step: wait for your merge OK.',
+  ])
+  expect((await pane.find({ type: 'Text', text: 'It is worth a look.' }))?.props.color).toBe('#e9c46a')
+  expect(await pane.find({ type: 'Text', text: /^🙋 Worth a look$|^🌿 / })).toBeUndefined()
   expect(await pane.find({ type: 'Text', text: '✋ HELD · merge · 10m' })).toBeDefined()
   expect(await inkOf(pane, /^✋ HELD$/)).toMatchObject({ color: '#e9c46a', bold: true })
   await pane.unmount()
@@ -1891,7 +1955,7 @@ test("a run's log counts as its activity: /gru-board shows the run whose log cha
   await $.command.run(command('gru-board'))
 
   const pane = await $.ui.mount(PANE)
-  expect(await pane.find({ type: 'Text', text: 'Gru · STARK-20' })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: runShown('STARK-20') })).toBeDefined()
 })
 
 test('a poll reads a log again only once it grew, and then shows the new step', async ($, on) => {
@@ -1945,7 +2009,7 @@ test('the Gru pane draws its Overview as SVG on the desktop surface, and a press
   expect(after('What are we working on?')).toBe('● this run')
   expect(texts[texts.indexOf('What are we working on?') + 2]).toBe('STARK-10')
   expect(texts[texts.indexOf('What are we working on?') + 3]).toBe('3 tickets in bragi · started 14:00, 0m ago')
-  expect(after('What is the current status?')).toBe('1 of 3 tickets is done. 1 is in progress. 1 is not started.')
+  expect(after('What is happening now?')).toBe('1 of 3 tickets is done. 1 is in progress. 1 is not started.')
   expect((await pane.find({ type: 'Text', text: '1 of 3 tickets is done. 1 is in progress. 1 is not started.' }))?.props.bold).toBe(true)
   // No ticket is worth a look, and no log has a step yet.
   expect(await pane.find({ type: 'Text', text: /worth a look\.$/ })).toBeUndefined()
@@ -2001,7 +2065,12 @@ test('the Gru pane draws its Overview as SVG on the desktop surface, and a press
   expect(await pane.find({ type: 'Text', text: 'The pane draws its graphs as text.' })).toBeDefined()
   await pane.press({ key: 'tab-overview' })
   expect(await pane.findAll({ type: 'Svg' })).toEqual([])
-  expect(await pane.find({ type: 'Text', text: '1 of 3 done · 1 in progress · 1 not started' })).toBeDefined()
+  // The text Overview opens on the same card: the same answers, in the same order.
+  const textTexts = (await pane.findAll({ type: 'Text' })).map(t => String(t.text))
+  const textWork = textTexts.indexOf('What are we working on?')
+  expect(textTexts.slice(textWork, textWork + 6)).toEqual(texts.slice(texts.indexOf('What are we working on?'), texts.indexOf('What are we working on?') + 6))
+  expect(textTexts[textWork + 4]).toBe('What is happening now?')
+  expect(await pane.find({ type: 'Text', text: / done · \d+ in progress · / })).toBeUndefined()
   expect((await pane.find({ type: 'Text', text: /^ +ticket PR +review/ }))?.props.mono).toBe(true)
 })
 
@@ -2036,7 +2105,7 @@ test('the ticket pane draws its Overview as SVG on the desktop surface, under tw
   ])
   expect((await pane.find({ type: 'Text', text: 'Read the words file' }))?.props.bold).toBe(true)
   // Where the ticket is, whether it needs the person, the next step of the spine and the newest step of its log.
-  const status = texts.indexOf('What is the current status?')
+  const status = texts.indexOf('What is happening now?')
   expect(texts.slice(status + 1, status + 5)).toEqual([
     'The PR is open. It has been at this step for 10m.',
     '🌿 Nothing needs you right now.',
@@ -2078,7 +2147,7 @@ test('the ticket pane draws its Overview as SVG on the desktop surface, under tw
   await clock.advance(1000)
   const held = await $.ui.mount(desk)
   const heldTexts = await textsOf(held)
-  const heldStatus = heldTexts.indexOf('What is the current status?')
+  const heldStatus = heldTexts.indexOf('What is happening now?')
   expect(heldTexts.slice(heldStatus + 1, heldStatus + 5)).toEqual([
     'The PR is in review. Your settings hold the merge. It has been at this step for 10m.',
     'It is worth a look.',
@@ -2094,20 +2163,24 @@ test('the ticket pane draws its Overview as SVG on the desktop surface, under tw
   expect(await held.find({ type: 'Text', text: '✋' })).toBeDefined()
   expect(await held.find({ type: 'Text', text: 'merge · 10m' })).toBeDefined()
 
-  // The Pictures choice holds on the desktop too: Off, the Overview draws the text graphs, in the app's theme keys.
+  // The Pictures choice holds on the desktop too: Off, the Overview draws the text graphs, in the app's theme keys,
+  // under the same card of two questions.
   await held.press({ key: 'tab-settings' })
   await held.press({ key: 'set-pictures' })
   await held.press({ key: 'tab-overview' })
   expect(await held.findAll({ type: 'Svg' })).toEqual([])
-  expect(await held.find({ type: 'Text', text: 'What are we working on?' })).toBeUndefined()
-  expect(await held.find({ type: 'Text', text: /^\[STARK-1\] Read the words file$/ })).toBeDefined()
-  expect((await held.find({ type: 'Text', text: /^\[STARK-1\]$/ }))?.props.color).toBe('suggestion')
+  const textTexts = await textsOf(held)
+  const textWork = textTexts.indexOf('What are we working on?')
+  expect(textTexts.slice(textWork + 1, textWork + 3)).toEqual(['Read the words file', expect.stringMatching(/^STARK-1 in bragi · slice 2 of 3 · started /)])
+  const textNow = textTexts.indexOf('What is happening now?')
+  expect(textTexts.slice(textNow + 1, textNow + 5)).toEqual(heldTexts.slice(heldStatus + 1, heldStatus + 5))
   expect(await held.find({ type: 'Text', text: '✋ HELD · merge · 10m' })).toBeDefined()
   expect(await inkOf(held, /^✋ HELD$/)).toMatchObject({ color: 'warning' })
-  expect((await held.find({ type: 'Text', text: /^bragi · slice 2 of 3 · started / }))?.props.color).toBe('inactive')
+  expect((await held.find({ type: 'Text', text: /^STARK-1 in bragi · slice 2 of 3 · started / }))?.props.color).toBe('inactive')
+  expect((await held.find({ type: 'Text', text: 'It is worth a look.' }))?.props.color).toBe('warning')
   expect((await held.find({ type: 'Text', text: /^ +ticket PR +review/ }))?.props.mono).toBe(true)
   expect(await held.find({ type: 'Text', text: /^Last hour {2}.+ {2}now$/ })).toBeDefined()
-  expect(await held.find({ type: 'Text', text: '🙋 Worth a look' })).toBeDefined()
+  expect(await held.find({ type: 'Text', text: /^🙋 Worth a look$|^\[STARK-1\]/ })).toBeUndefined()
 })
 
 /** The four counts a model request reports, and the model that answered. */
@@ -2456,7 +2529,26 @@ test("Super-Gru's tab opens its board: one row per epic, a blocked ticket worth 
   expect(seen.opens).toEqual(['super-board'])
 
   const pane = await $.ui.mount(SUPER_PANE)
-  expect(await pane.find({ type: 'Text', text: '1 of 2 epics done · 1 blocked' })).toBeDefined()
+  // With no Svg, the Overview opens on the desktop's card: the two questions, each over the same answers, in the same order.
+  const texts = (await pane.findAll({ type: 'Text' })).map(t => String(t.text))
+  const work = texts.indexOf('What are we working on?')
+  expect(work).toBeGreaterThan(0)
+  expect(texts.slice(work, work + 7)).toEqual([
+    'What are we working on?',
+    '● this run',
+    '2 epics in the run SUPER-1',
+    expect.stringMatching(/^5 tickets · started \d\d:\d\d, 0m ago$/),
+    'What is happening now?',
+    '1 of 2 epics is done. 1 is blocked.',
+    '1 blocked ticket is worth a look.',
+  ])
+  await cardWraps(pane, 7)
+  expect((await pane.find({ type: 'Text', text: 'What is happening now?' }))?.props.color).toBe('#9ba1b8')
+  expect((await pane.find({ type: 'Text', text: '2 epics in the run SUPER-1' }))?.props.bold).toBe(true)
+  expect((await pane.find({ type: 'Text', text: '1 of 2 epics is done. 1 is blocked.' }))?.props.bold).toBe(true)
+  expect((await pane.find({ type: 'Text', text: '1 blocked ticket is worth a look.' }))?.props.color).toBe('#e9c46a')
+  // The card says the run's name and its counts, so no line under it says them again.
+  expect(await pane.find({ type: 'Text', text: /^Super-Gru · |epics done · / })).toBeUndefined()
   // The groups in order, Blocked before Done; each epic under its group's line.
   const lines = (await pane.findAll({ type: 'Text', text: /^ (Blocked|In work|Waiting|Done)$/ })).map(t => t.text)
   expect(lines).toEqual([' Blocked', ' Done'])
@@ -2485,7 +2577,7 @@ test("Super-Gru's tab opens its board: one row per epic, a blocked ticket worth 
   const missed = await $.ui.mount(SUPER_PANE)
   await missed.press({ key: 'tab-overview' })
   expect(await missed.find({ type: 'Text', text: 'No Super-Gru run' })).toBeUndefined()
-  expect(await missed.find({ type: 'Text', text: '1 of 2 epics done · 1 blocked' })).toBeDefined()
+  expect(await missed.find({ type: 'Text', text: '1 of 2 epics is done. 1 is blocked.' })).toBeDefined()
 })
 
 test('a tab whose session is no Super-Gru opens no Super-Gru board', async ($, on) => {
@@ -2568,7 +2660,7 @@ test("a narrow pane's By epic table drops calls, then output, and leaves out an 
   expect(await narrow.find({ type: 'Text', text: /^ +done +working +lines +PRs merged$/ })).toBeDefined()
   await narrow.press({ key: 'tab-overview' })
   expect(await narrow.find({ type: 'Text', text: /^ Waiting$/ })).toBeDefined()
-  expect(await narrow.find({ type: 'Text', text: '2 of 5 epics done · 2 in work · 1 waiting' })).toBeDefined()
+  expect(await narrow.find({ type: 'Text', text: '2 of 5 epics are done. 2 are in work. 1 is waiting.' })).toBeDefined()
   expect(await narrow.find({ type: 'Text', text: 'no ticket list yet · Gru live' })).toBeDefined()
 })
 
@@ -2643,7 +2735,7 @@ test("an ended Gru's epic keeps its count, and the pane keeps the last board onc
   disk['super-SUPER-1.json'] = (disk['super-SUPER-1.json'] ?? '').replace('"state":"live"', '"state":"ended"')
   await clock.advance(1000)
   const pane = await $.ui.mount(SUPER_PANE)
-  expect(await pane.find({ type: 'Text', text: '1 of 2 epics done · 1 in work' })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: '1 of 2 epics is done. 1 is in work.' })).toBeDefined()
   await pane.press({ key: 'tab-stats' })
   expect(await pane.find({ type: 'Text', text: 'Gru STARK-1' })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: /^ +STARK-1 +1\/1 / })).toBeDefined()
@@ -2662,7 +2754,11 @@ test("an ended Gru's epic keeps its count, and the pane keeps the last board onc
   const after = await $.ui.mount(SUPER_PANE)
   await after.press({ key: 'tab-overview' })
   expect(await after.find({ type: 'Text', text: /^The run ended at \d\d:\d\d\. The pane keeps its last counts; it reads no more\.$/ })).toBeDefined()
-  expect(await after.find({ type: 'Text', text: '1 of 2 epics done · 1 in work' })).toBeDefined()
+  expect(await after.find({ type: 'Text', text: '1 of 2 epics is done. 1 is in work.' })).toBeDefined()
+  // The text card says the run ended, and how long it ran, as the desktop's does.
+  expect(await after.find({ type: 'Text', text: '● this run' })).toBeUndefined()
+  expect((await after.find({ type: 'Text', text: /^ended$/ }))?.props.color).toBe('#9ba1b8')
+  expect(await after.find({ type: 'Text', text: /^2 tickets · started \d\d:\d\d, ran 30m$/ })).toBeDefined()
   await after.press({ key: 'tab-log' })
   expect(await after.find({ type: 'Text', text: 'Started the Gru for the export work.' })).toBeDefined()
   await after.press({ key: 'tab-settings' })
@@ -2711,7 +2807,7 @@ test('the Super-Gru pane draws its Overview as SVG on the desktop surface: two a
   expect(after('What are we working on?', 2)).toBe('3 epics in the run SUPER-1')
   // The queued epic has no ticket list yet, so the count of tickets is the run's so far.
   expect(after('What are we working on?', 3)).toMatch(/^4 tickets so far · started \d\d:\d\d, 1h30m ago$/)
-  expect(after('What is the current status?')).toBe('1 of 3 epics is done. 1 is blocked. 1 is waiting.')
+  expect(after('What is happening now?')).toBe('1 of 3 epics is done. 1 is blocked. 1 is waiting.')
   expect((await pane.find({ type: 'Text', text: '1 of 3 epics is done. 1 is blocked. 1 is waiting.' }))?.props.bold).toBe(true)
   expect((await pane.find({ type: 'Text', text: '1 blocked ticket is worth a look.' }))?.props.color).toBe('warning')
   // The newest step of the logs, named for its epic.
@@ -2767,8 +2863,11 @@ test('the Super-Gru pane draws its Overview as SVG on the desktop surface: two a
   expect(await pane.find({ type: 'Text', text: 'The pane draws its graphs as text.' })).toBeDefined()
   await pane.press({ key: 'tab-overview' })
   expect(await pane.findAll({ type: 'Svg' })).toEqual([])
-  expect(await pane.find({ type: 'Text', text: '1 of 3 epics done · 1 blocked · 1 waiting' })).toBeDefined()
-  expect(await pane.find({ type: 'Text', text: 'What are we working on?' })).toBeUndefined()
+  // The text Overview opens on the same card: the same answers, in the same order.
+  const textTexts = (await pane.findAll({ type: 'Text' })).map(t => String(t.text))
+  const textWork = textTexts.indexOf('What are we working on?')
+  expect(textTexts.slice(textWork, textWork + 8)).toEqual(texts.slice(texts.indexOf('What are we working on?'), texts.indexOf('What are we working on?') + 8))
+  expect(await pane.find({ type: 'Text', text: /epics done · / })).toBeUndefined()
   await pane.press({ key: 'tab-settings' })
   await pane.press({ key: 'set-pictures' })
   await pane.unmount()
@@ -2842,6 +2941,19 @@ test('with Pictures on, the Gru pane draws its graphs as pictures in a terminal,
   await clock.advance(1000)
 
   const pane = await $.ui.mount(PANE)
+  // The pictures stand under the card of two questions, each over the desktop card's answers, in the same order.
+  const texts = (await pane.findAll({ type: 'Text' })).map(t => String(t.text))
+  const work = texts.indexOf('What are we working on?')
+  expect(work).toBeGreaterThan(0)
+  expect(texts.slice(work, work + 7)).toEqual([
+    'What are we working on?',
+    '● this run',
+    'STARK-10',
+    expect.stringMatching(/^3 tickets · started \d\d:\d\d, 2h10m ago$/),
+    'What is happening now?',
+    '1 of 3 tickets is done. 1 is in progress. 1 is not started.',
+    expect.stringMatching(/^Last step, \d\d:\d\d: .*Checked a job\.$/),
+  ])
   // The tickets at each step are one bar, whose words say each count; the text graph is gone.
   expect((await pane.find({ type: 'Image', key: 'steps' }))?.props).toMatchObject({
     rows: 1,
@@ -3249,6 +3361,21 @@ test('with Pictures on, the Super-Gru pane draws its map, the run so far, its cl
   await clock.advance(1000)
 
   const pane = await $.ui.mount(SUPER_PANE)
+  // The map opens under the card of two questions, each over the desktop card's answers, in the same order.
+  const texts = (await pane.findAll({ type: 'Text' })).map(t => String(t.text))
+  const work = texts.indexOf('What are we working on?')
+  expect(work).toBeGreaterThan(0)
+  expect(texts.slice(work, work + 7)).toEqual([
+    'What are we working on?',
+    '● this run',
+    '3 epics in the run SUPER-1',
+    expect.stringMatching(/^4 tickets so far · started \d\d:\d\d, 1h30m ago$/),
+    'What is happening now?',
+    '1 of 3 epics is done. 1 is in work. 1 is waiting.',
+    expect.stringMatching(/^Last step, \d\d:\d\d: STARK-2: Read the list\.$/),
+  ])
+  // The map keeps the run's name beside Super-Gru's station, under the card.
+  expect(texts.indexOf('Super-Gru · SUPER-1')).toBeGreaterThan(work + 6)
   // The counts name each state by its color, over one bar of the epics.
   expect(await pane.find({ type: 'Text', text: '1 of 3 epics done' })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: '1 in work' })).toBeDefined()
@@ -3313,7 +3440,8 @@ test('with Pictures on, the Super-Gru pane draws its map, the run so far, its cl
   await pane.press({ key: 'tab-overview' })
   expect(await pane.findAll({ type: 'Image' })).toEqual([])
   expect(await pane.find({ type: 'Text', text: /^[█▏▎▍▌▋▊▉]+─+ {2}1 of 3 done · Gru live$/ })).toBeDefined()
-  expect(await pane.find({ type: 'Text', text: '1 of 3 epics done · 1 in work · 1 waiting' })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: '1 of 3 epics is done. 1 is in work. 1 is waiting.' })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: /^Super-Gru · |epics done · / })).toBeUndefined()
   const before = blits.length
   await pane.press({ key: 'tab-stats' })
   await clock.advance(1000)
