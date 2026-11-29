@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Worker learning loop · visual spec</title>
+<!-- Built by ~/Code/_scratch/learning-loop/visual/build.ts from docs/specs/2026-11-29-worker-learning-loop-spec.md, revision 2. -->
+<style>:root,[data-stone="dark"]{color-scheme:dark;--bg:oklch(0.1909 0.0246 276.5);--bg-2:oklch(0.2094 0.0302 274.8);--surface:oklch(0.2094 0.0302 274.8);--surface-raised:oklch(0.2716 0.0705 268.0);--surface-solid:oklch(0.2094 0.0302 274.8);--surface-hover:oklch(0.3185 0.0946 267.2);--border-subtle:oklch(0.4033 0.1112 268.8);--border-strong:oklch(0.545 0.02 268.9);--success:oklch(0.6512 0.1468 147.4);--warning:oklch(0.8537 0.1572 84.1);--danger:oklch(0.6284 0.1949 13.2);--info:oklch(0.5438 0.1910 267.0);--danger-solid:oklch(0.6639 0.1803 13.6);--warning-solid:oklch(0.8849 0.1805 94.8);--success-ink:oklch(0.7797 0.1419 148.5);--warning-ink:oklch(0.8617 0.1730 89.0);--danger-ink:oklch(0.7814 0.1289 15.1);--info-ink:oklch(0.7759 0.1138 273.0);--text:oklch(0.9108 0.0427 269.6);--text-muted:oklch(0.7759 0.1138 273.0);--text-faint:oklch(0.7759 0.1138 273.0);--life:oklch(0.5438 0.1910 267.0);--life-glow:0.5;--border-edge:oklch(0.4491 0.1201 268.9);--sh-background:oklch(0.1909 0.0246 276.5);--sh-foreground:oklch(0.9108 0.0427 269.6);--sh-card:oklch(0.2094 0.0302 274.8);--sh-card-foreground:oklch(0.9108 0.0427 269.6);--sh-popover:oklch(0.2094 0.0302 274.8);--sh-popover-foreground:oklch(0.9108 0.0427 269.6);--sh-primary:oklch(0.5438 0.1910 267.0);--sh-primary-foreground:oklch(0.9543 0.0219 269.6);--sh-secondary:oklch(0.2716 0.0705 268.0);--sh-secondary-foreground:oklch(0.9108 0.0427 269.6);--sh-muted:oklch(0.2716 0.0705 268.0);--sh-muted-foreground:oklch(0.7759 0.1138 273.0);--sh-accent:oklch(0.3185 0.0946 267.2);--sh-accent-foreground:oklch(0.9108 0.0427 269.6);--sh-destructive:oklch(0.6284 0.1949 13.2);--sh-destructive-foreground:oklch(0.1888 0.0139 1.9);--sh-border:oklch(0.4033 0.1112 268.8);--sh-input:oklch(0.545 0.02 268.9);--sh-ring:oklch(0.5438 0.1910 267.0);--sh-chart-1:oklch(0.5438 0.1910 267.0);--sh-chart-2:oklch(0.6512 0.1468 147.4);--sh-chart-3:oklch(0.8537 0.1572 84.1);--sh-chart-4:oklch(0.6284 0.1949 13.2);--sh-chart-5:oklch(0.5438 0.1910 267.0);--sh-sidebar:oklch(0.2094 0.0302 274.8);--sh-sidebar-foreground:oklch(0.9108 0.0427 269.6);--sh-sidebar-primary:oklch(0.5438 0.1910 267.0);--sh-sidebar-primary-foreground:oklch(0.9543 0.0219 269.6);--sh-sidebar-accent:oklch(0.3185 0.0946 267.2);--sh-sidebar-accent-foreground:oklch(0.9108 0.0427 269.6);--sh-sidebar-border:oklch(0.4033 0.1112 268.8);--sh-sidebar-ring:oklch(0.5438 0.1910 267.0);--syntax-comment:oklch(0.7759 0.02 273);--syntax-keyword:oklch(0.7759 0.1138 273.0);--syntax-string:oklch(0.7797 0.1419 148.5);--syntax-number:oklch(0.7814 0.1289 15.1);--syntax-function:oklch(0.7759 0.1138 273.0);--syntax-type:oklch(0.8617 0.1730 89.0);--syntax-variable:oklch(0.9108 0.0427 269.6);--syntax-constant:oklch(0.7814 0.1289 15.1);--syntax-operator:oklch(0.7759 0.1138 273.0);--syntax-punctuation:oklch(0.9108 0.0427 269.6);--syntax-tag:oklch(0.7759 0.1138 273.0);--data-sky:oklch(0.7927 0.0991 231.6);--data-cyan:oklch(0.7854 0.1158 213.8);--data-orange:oklch(0.7888 0.1434 56.2);--data-pink:oklch(0.7846 0.1550 347.0);--diagram-person:oklch(0.3201 0.0968 252.3);--diagram-person-ink:oklch(0.9071 0.0510 238.4);--diagram-system:oklch(0.4160 0.1133 252.0);--diagram-system-ink:oklch(0.9071 0.0510 238.4);--diagram-container:oklch(0.5027 0.1295 253.14);--diagram-container-ink:oklch(0.9071 0.0510 238.4);--diagram-component:oklch(0.7642 0.1257 249.5);--diagram-component-ink:oklch(0.1936 0.0255 256.5);--diagram-external:oklch(0.2716 0.0705 268.0);--diagram-external-ink:oklch(0.9108 0.0427 269.6);--diagram-edge:oklch(0.545 0.02 268.9);--diagram-edge-label:oklch(0.7759 0.1138 273.0);--diagram-edge-label-bg:oklch(0.2094 0.0302 274.8);--radius:0.5rem;--radius-sm:0.3rem;--radius-md:0.4rem;--radius-lg:0.5rem;--radius-xl:0.7rem;--radius-2xl:0.9rem;--font-sans:"Inter", "Segoe UI Variable", system-ui, -apple-system, sans-serif;--font-sans-stack:"Inter", "Segoe UI Variable", system-ui, -apple-system, sans-serif;--font-heading-stack:"Inter", "Segoe UI Variable", system-ui, -apple-system, sans-serif;--font-mono-stack:ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;--text-xs:0.7901rem;--text-xs--line-height:1.333;--text-sm:0.8889rem;--text-sm--line-height:1.429;--text-base:1rem;--text-base--line-height:1.5;--text-lg:1.2rem;--text-lg--line-height:1.556;--text-xl:1.44rem;--text-xl--line-height:1.4;--text-2xl:1.728rem;--text-2xl--line-height:1.333;--text-3xl:2.0736rem;--text-3xl--line-height:1.2;--text-4xl:2.4883rem;--text-4xl--line-height:1.111;--text-5xl:2.986rem;--text-5xl--line-height:1;--font-weight-semibold:600;--font-weight-bold:700;--tracking-tighter:-0.05em;--tracking-tight:-0.025em;--tracking-normal:0em;--tracking-wide:0.025em;--tracking-wider:0.05em;--tracking-widest:0.1em;--spacing:0.25rem;--container-3xs:16rem;--container-2xs:18rem;--container-xs:20rem;--container-sm:24rem;--container-md:28rem;--container-lg:32rem;--container-xl:36rem;--container-2xl:42rem;--container-3xl:48rem;--container-4xl:56rem;--container-5xl:64rem;--container-6xl:72rem;--container-7xl:80rem;--sh-shadow-2xs:0 0 transparent;--sh-shadow-xs:0 0 transparent;--sh-shadow-sm:0 0 transparent;--sh-shadow-md:0 0 transparent;--sh-shadow-lg:0 0 transparent;--sh-shadow-xl:0 0 transparent;--sh-shadow-2xl:0 0 transparent;--sh-stroke-scale:1;--sh-stroke-mix:0%;--sh-glass-filter:none;--sh-glass-tint:0%;--sh-duration-scale:1;--default-transition-duration:150ms;--default-transition-timing-function:cubic-bezier(0.2, 0.8, 0.2, 1);--ease-in:cubic-bezier(0.2, 0.8, 0.2, 1);--ease-out:cubic-bezier(0.2, 0.8, 0.2, 1);--ease-in-out:cubic-bezier(0.2, 0.8, 0.2, 1);--sh-radius:0.5rem}html[data-theme="light"]{color-scheme:light;--bg:oklch(0.9943 0.0013 286.4);--bg-2:oklch(0.9823 0.0083 271.3);--surface:oklch(0.9823 0.0083 271.3);--surface-raised:oklch(0.9609 0.0170 267.8);--surface-solid:oklch(0.9823 0.0083 271.3);--surface-hover:oklch(0.9346 0.0310 269.8);--border-subtle:oklch(0.8620 0.0675 271.1);--border-strong:oklch(0.6362 0.02 271.4);--success:oklch(0.6512 0.1468 147.4);--warning:oklch(0.8537 0.1572 84.1);--danger:oklch(0.6284 0.1949 13.2);--info:oklch(0.5438 0.1910 267.0);--danger-solid:oklch(0.6012 0.1967 13.5);--warning-solid:oklch(0.8313 0.1679 80.8);--success-ink:oklch(0.5262 0.1294 147.2);--warning-ink:oklch(0.3522 0.0486 54.2);--danger-ink:oklch(0.5489 0.1985 13.9);--info-ink:oklch(0.5092 0.1725 267.2);--text:oklch(0.3126 0.0858 268.6);--text-muted:oklch(0.5092 0.1725 267.2);--text-faint:oklch(0.5092 0.1725 267.2);--life:oklch(0.5438 0.1910 267.0);--life-glow:0.5;--border-edge:oklch(0.8062 0.0875 271.4);--sh-background:oklch(0.9943 0.0013 286.4);--sh-foreground:oklch(0.3126 0.0858 268.6);--sh-card:oklch(0.9823 0.0083 271.3);--sh-card-foreground:oklch(0.3126 0.0858 268.6);--sh-popover:oklch(0.9823 0.0083 271.3);--sh-popover-foreground:oklch(0.3126 0.0858 268.6);--sh-primary:oklch(0.5438 0.1910 267.0);--sh-primary-foreground:oklch(0.9943 0.0013 286.4);--sh-secondary:oklch(0.9609 0.0170 267.8);--sh-secondary-foreground:oklch(0.3126 0.0858 268.6);--sh-muted:oklch(0.9609 0.0170 267.8);--sh-muted-foreground:oklch(0.5092 0.1725 267.2);--sh-accent:oklch(0.9346 0.0310 269.8);--sh-accent-foreground:oklch(0.3126 0.0858 268.6);--sh-destructive:oklch(0.6284 0.1949 13.2);--sh-destructive-foreground:oklch(0.2133 0.0586 268.6);--sh-border:oklch(0.8620 0.0675 271.1);--sh-input:oklch(0.6362 0.02 271.4);--sh-ring:oklch(0.5438 0.1910 267.0);--sh-chart-1:oklch(0.5438 0.1910 267.0);--sh-chart-2:oklch(0.6512 0.1468 147.4);--sh-chart-3:oklch(0.8537 0.1572 84.1);--sh-chart-4:oklch(0.6284 0.1949 13.2);--sh-chart-5:oklch(0.5438 0.1910 267.0);--sh-sidebar:oklch(0.9823 0.0083 271.3);--sh-sidebar-foreground:oklch(0.3126 0.0858 268.6);--sh-sidebar-primary:oklch(0.5438 0.1910 267.0);--sh-sidebar-primary-foreground:oklch(0.9943 0.0013 286.4);--sh-sidebar-accent:oklch(0.9346 0.0310 269.8);--sh-sidebar-accent-foreground:oklch(0.3126 0.0858 268.6);--sh-sidebar-border:oklch(0.8620 0.0675 271.1);--sh-sidebar-ring:oklch(0.5438 0.1910 267.0);--syntax-comment:oklch(0.5092 0.02 267.2);--syntax-keyword:oklch(0.5092 0.1725 267.2);--syntax-string:oklch(0.5262 0.1294 147.2);--syntax-number:oklch(0.5489 0.1985 13.9);--syntax-function:oklch(0.5092 0.1725 267.2);--syntax-type:oklch(0.3522 0.0486 54.2);--syntax-variable:oklch(0.3126 0.0858 268.6);--syntax-constant:oklch(0.5489 0.1985 13.9);--syntax-operator:oklch(0.5092 0.1725 267.2);--syntax-punctuation:oklch(0.3126 0.0858 268.6);--syntax-tag:oklch(0.5092 0.1725 267.2);--data-sky:oklch(0.5255 0.1079 232.5);--data-cyan:oklch(0.5470 0.0966 220.8);--data-orange:oklch(0.5702 0.1675 42.7);--data-pink:oklch(0.5575 0.2069 347.3);--diagram-person:oklch(0.3240 0.0964 258.8);--diagram-person-ink:oklch(0.9931 0.0034 247.9);--diagram-system:oklch(0.5558 0.1622 252.2);--diagram-system-ink:oklch(0.9931 0.0034 247.9);--diagram-container:oklch(0.7336 0.1214 243.1);--diagram-container-ink:oklch(0.3240 0.0964 258.8);--diagram-component:oklch(0.8633 0.0682 243.3);--diagram-component-ink:oklch(0.3240 0.0964 258.8);--diagram-external:oklch(0.9609 0.0170 267.8);--diagram-external-ink:oklch(0.3126 0.0858 268.6);--diagram-edge:oklch(0.6362 0.02 271.4);--diagram-edge-label:oklch(0.5092 0.1725 267.2);--diagram-edge-label-bg:oklch(0.9823 0.0083 271.3)}@media (prefers-color-scheme: light){:root:not([data-theme]){color-scheme:light;--bg:oklch(0.9943 0.0013 286.4);--bg-2:oklch(0.9823 0.0083 271.3);--surface:oklch(0.9823 0.0083 271.3);--surface-raised:oklch(0.9609 0.0170 267.8);--surface-solid:oklch(0.9823 0.0083 271.3);--surface-hover:oklch(0.9346 0.0310 269.8);--border-subtle:oklch(0.8620 0.0675 271.1);--border-strong:oklch(0.6362 0.02 271.4);--success:oklch(0.6512 0.1468 147.4);--warning:oklch(0.8537 0.1572 84.1);--danger:oklch(0.6284 0.1949 13.2);--info:oklch(0.5438 0.1910 267.0);--danger-solid:oklch(0.6012 0.1967 13.5);--warning-solid:oklch(0.8313 0.1679 80.8);--success-ink:oklch(0.5262 0.1294 147.2);--warning-ink:oklch(0.3522 0.0486 54.2);--danger-ink:oklch(0.5489 0.1985 13.9);--info-ink:oklch(0.5092 0.1725 267.2);--text:oklch(0.3126 0.0858 268.6);--text-muted:oklch(0.5092 0.1725 267.2);--text-faint:oklch(0.5092 0.1725 267.2);--life:oklch(0.5438 0.1910 267.0);--life-glow:0.5;--border-edge:oklch(0.8062 0.0875 271.4);--sh-background:oklch(0.9943 0.0013 286.4);--sh-foreground:oklch(0.3126 0.0858 268.6);--sh-card:oklch(0.9823 0.0083 271.3);--sh-card-foreground:oklch(0.3126 0.0858 268.6);--sh-popover:oklch(0.9823 0.0083 271.3);--sh-popover-foreground:oklch(0.3126 0.0858 268.6);--sh-primary:oklch(0.5438 0.1910 267.0);--sh-primary-foreground:oklch(0.9943 0.0013 286.4);--sh-secondary:oklch(0.9609 0.0170 267.8);--sh-secondary-foreground:oklch(0.3126 0.0858 268.6);--sh-muted:oklch(0.9609 0.0170 267.8);--sh-muted-foreground:oklch(0.5092 0.1725 267.2);--sh-accent:oklch(0.9346 0.0310 269.8);--sh-accent-foreground:oklch(0.3126 0.0858 268.6);--sh-destructive:oklch(0.6284 0.1949 13.2);--sh-destructive-foreground:oklch(0.2133 0.0586 268.6);--sh-border:oklch(0.8620 0.0675 271.1);--sh-input:oklch(0.6362 0.02 271.4);--sh-ring:oklch(0.5438 0.1910 267.0);--sh-chart-1:oklch(0.5438 0.1910 267.0);--sh-chart-2:oklch(0.6512 0.1468 147.4);--sh-chart-3:oklch(0.8537 0.1572 84.1);--sh-chart-4:oklch(0.6284 0.1949 13.2);--sh-chart-5:oklch(0.5438 0.1910 267.0);--sh-sidebar:oklch(0.9823 0.0083 271.3);--sh-sidebar-foreground:oklch(0.3126 0.0858 268.6);--sh-sidebar-primary:oklch(0.5438 0.1910 267.0);--sh-sidebar-primary-foreground:oklch(0.9943 0.0013 286.4);--sh-sidebar-accent:oklch(0.9346 0.0310 269.8);--sh-sidebar-accent-foreground:oklch(0.3126 0.0858 268.6);--sh-sidebar-border:oklch(0.8620 0.0675 271.1);--sh-sidebar-ring:oklch(0.5438 0.1910 267.0);--syntax-comment:oklch(0.5092 0.02 267.2);--syntax-keyword:oklch(0.5092 0.1725 267.2);--syntax-string:oklch(0.5262 0.1294 147.2);--syntax-number:oklch(0.5489 0.1985 13.9);--syntax-function:oklch(0.5092 0.1725 267.2);--syntax-type:oklch(0.3522 0.0486 54.2);--syntax-variable:oklch(0.3126 0.0858 268.6);--syntax-constant:oklch(0.5489 0.1985 13.9);--syntax-operator:oklch(0.5092 0.1725 267.2);--syntax-punctuation:oklch(0.3126 0.0858 268.6);--syntax-tag:oklch(0.5092 0.1725 267.2);--data-sky:oklch(0.5255 0.1079 232.5);--data-cyan:oklch(0.5470 0.0966 220.8);--data-orange:oklch(0.5702 0.1675 42.7);--data-pink:oklch(0.5575 0.2069 347.3);--diagram-person:oklch(0.3240 0.0964 258.8);--diagram-person-ink:oklch(0.9931 0.0034 247.9);--diagram-system:oklch(0.5558 0.1622 252.2);--diagram-system-ink:oklch(0.9931 0.0034 247.9);--diagram-container:oklch(0.7336 0.1214 243.1);--diagram-container-ink:oklch(0.3240 0.0964 258.8);--diagram-component:oklch(0.8633 0.0682 243.3);--diagram-component-ink:oklch(0.3240 0.0964 258.8);--diagram-external:oklch(0.9609 0.0170 267.8);--diagram-external-ink:oklch(0.3126 0.0858 268.6);--diagram-edge:oklch(0.6362 0.02 271.4);--diagram-edge-label:oklch(0.5092 0.1725 267.2);--diagram-edge-label-bg:oklch(0.9823 0.0083 271.3)}}@media (prefers-reduced-motion: reduce){:root,[data-stone="dark"]{--sh-duration-scale:0.0001;--default-transition-duration:0.01ms;--default-transition-timing-function:linear;--ease-in:linear;--ease-out:linear;--ease-in-out:linear}}
+</style>
+<style>/* @21starkcom/static-kit/report.css: the look of a report or docs page with
+   no React and no build (STARK-17766).
+
+   Link or inline it with a `@21starkcom/themes` file. It needs no `kit.css`.
+   With `kit.css`, load it after: its rules sit in the `components` layer,
+   under the kit's utilities and over its base rules.
+
+   Names only: each colour is a theme var or a `color-mix()` of two, and each
+   font and radius is a theme var. Mark the page's root `.report` (`<body>`
+   is fine). The parts: type and prose, `.report-table`, `.report-callout`,
+   `.report-pill`, code, `.report-figure` and `.report-nav`. A callout and a
+   pill take a `data-tone`: `info`, `success`, `warning`, `danger` or
+   `neutral`. A legend key takes a `data-series`: `sky`, `cyan`, `orange` or
+   `pink`, the theme's `--data-*` group.
+
+   An element rule has the weight of one class (`.report :where(h2)`), so a
+   part's class, and a class of the page, outranks it. */
+@layer components {
+  /* The sheet's own colours, on the root and again on a dark island inside
+     it (`data-stone="dark"`), so each reads that element's own theme vars. */
+  .report,
+  .report [data-stone="dark"] {
+    /* Link text. `--life` is a fill: as text it misses 4.5:1 in most hues.
+       At 30% in the text colour it clears on every ground here. */
+    --report-link: color-mix(in oklab, var(--life) 30%, var(--text));
+    /* A wash of the text colour: the ground of code, a hovered row and a
+       hovered nav link. It follows the stone and the ground under it. Only
+       `--text` and the link sit on it: muted text misses 4.5:1 there. */
+    --report-wash: color-mix(in oklab, var(--text) 6%, transparent);
+    --report-hair: var(--border-subtle);
+    color: var(--text);
+  }
+  .report {
+    --report-measure: 46rem;
+    --report-wide: 72rem;
+    box-sizing: border-box;
+    margin: 0;
+    background: var(--bg);
+    font-family: var(--font-sans-stack, system-ui, sans-serif);
+    font-size: var(--text-base, 1rem);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .report *,
+  .report *::before,
+  .report *::after {
+    box-sizing: border-box;
+  }
+
+  /* ---------- type and prose ---------- */
+  .report-prose > * {
+    max-width: var(--report-measure);
+  }
+  .report-prose > .report-table,
+  .report-prose > .report-figure {
+    max-width: var(--report-wide);
+  }
+  .report :where(h1),
+  .report :where(h2),
+  .report :where(h3),
+  .report :where(h4) {
+    font-family: var(--font-heading-stack, inherit);
+    font-weight: var(--font-weight-semibold, 600);
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  .report :where(h1) {
+    margin: 0 0 0.6em;
+    font-size: var(--text-4xl, 2.25rem);
+    font-weight: var(--font-weight-bold, 700);
+    line-height: 1.15;
+    letter-spacing: var(--tracking-tight, -0.025em);
+  }
+  .report :where(h2) {
+    margin: 2.2em 0 0.6em;
+    padding-top: 1.2em;
+    border-top: 1px solid var(--report-hair);
+    font-size: var(--text-2xl, 1.5rem);
+  }
+  .report :where(h3) {
+    margin: 1.8em 0 0.4em;
+    font-size: var(--text-lg, 1.125rem);
+  }
+  .report :where(h4) {
+    margin: 1.4em 0 0.3em;
+    font-size: var(--text-base, 1rem);
+  }
+  .report :where(p),
+  .report :where(ul),
+  .report :where(ol),
+  .report :where(dl) {
+    margin: 0 0 1em;
+  }
+  .report :where(ul),
+  .report :where(ol) {
+    padding-inline-start: 1.4em;
+  }
+  /* The markers and the link's line are stated, not left to the browser:
+     under `kit.css`, its preflight takes both away. */
+  .report :where(ul) {
+    list-style: disc;
+  }
+  .report :where(ol) {
+    list-style: decimal;
+  }
+  .report :where(li + li) {
+    margin-top: 0.25em;
+  }
+  .report :where(dt) {
+    font-weight: 600;
+  }
+  .report :where(dd) {
+    margin: 0 0 0.6em;
+    color: var(--text-muted);
+  }
+  .report-lede {
+    font-size: var(--text-lg, 1.125rem);
+    color: var(--text-muted);
+  }
+  .report-meta,
+  .report :where(small) {
+    font-size: var(--text-sm, 0.875rem);
+    color: var(--text-muted);
+  }
+  .report :where(a) {
+    color: var(--report-link);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+  .report :where(a:focus-visible) {
+    outline: 2px solid var(--life);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm, 0.25rem);
+  }
+  .report :where(strong),
+  .report :where(b) {
+    font-weight: 600;
+  }
+  .report :where(hr) {
+    margin: 2em 0;
+    border: 0;
+    border-top: 1px solid var(--report-hair);
+  }
+  .report :where(blockquote) {
+    margin: 1em 0;
+    padding: 0.2em 1em;
+    border-inline-start: 3px solid var(--border-strong);
+    color: var(--text-muted);
+  }
+  .report :where(img) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  /* ---------- code ---------- */
+  .report :where(code),
+  .report :where(kbd),
+  .report :where(samp),
+  .report :where(pre) {
+    font-family: var(--font-mono-stack, ui-monospace, monospace);
+    font-size: 0.88em;
+  }
+  .report :where(:not(pre) > code) {
+    padding: 0.1em 0.35em;
+    border-radius: var(--radius-sm, 0.25rem);
+    background: var(--report-wash);
+    color: var(--text);
+  }
+  .report :where(a code) {
+    color: inherit;
+  }
+  .report :where(pre) {
+    margin: 0 0 1em;
+    padding: 0.9em 1em;
+    overflow: auto;
+    border: 1px solid var(--report-hair);
+    border-radius: var(--radius-md, 0.375rem);
+    background: var(--report-wash);
+    color: var(--text);
+    line-height: 1.5;
+    tab-size: 2;
+  }
+  .report :where(pre code) {
+    font-size: 1em;
+  }
+  .report :where(kbd) {
+    padding: 0 0.35em;
+    border: 1px solid var(--border-strong);
+    border-bottom-width: 2px;
+    border-radius: var(--radius-sm, 0.25rem);
+  }
+
+  /* ---------- tables ----------
+     `.report-table` is the frame around a `<table>`: it scrolls a wide one.
+     A cell of numbers takes `data-align="end"`. */
+  .report-table {
+    margin: 1.2em 0;
+    overflow: auto;
+    border: 1px solid var(--report-hair);
+    border-radius: var(--radius-lg, 0.5rem);
+    background: var(--surface);
+  }
+  .report :where(table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm, 0.875rem);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.5;
+  }
+  .report :where(caption) {
+    padding: 0.55em 0.75em;
+    color: var(--text-muted);
+    text-align: start;
+  }
+  .report :where(th),
+  .report :where(td) {
+    padding: 0.55em 0.75em;
+    text-align: start;
+    vertical-align: top;
+  }
+  .report :where(th) {
+    font-weight: 600;
+  }
+  .report :where(thead th) {
+    border-bottom: 1px solid var(--border-strong);
+    color: var(--text-muted);
+  }
+  .report :where(tbody tr + tr > *) {
+    border-top: 1px solid var(--report-hair);
+  }
+  .report :where(tbody tr:hover > *) {
+    background: var(--report-wash);
+  }
+  .report [data-align="end"] {
+    text-align: end;
+  }
+
+  /* ---------- callouts and status pills ----------
+     One tone, two colours: the status fill for an edge and a tint, and its
+     ink for words. A consumer with no ink gets the fill. */
+  .report-pill,
+  :is(.report-callout, .report-pill)[data-tone="neutral"] {
+    --report-tone: var(--border-strong);
+    --report-tone-ink: var(--text-muted);
+  }
+  .report-callout,
+  :is(.report-callout, .report-pill)[data-tone="info"] {
+    --report-tone: var(--info);
+    --report-tone-ink: var(--info-ink, var(--info));
+  }
+  :is(.report-callout, .report-pill)[data-tone="success"] {
+    --report-tone: var(--success);
+    --report-tone-ink: var(--success-ink, var(--success));
+  }
+  :is(.report-callout, .report-pill)[data-tone="warning"] {
+    --report-tone: var(--warning);
+    --report-tone-ink: var(--warning-ink, var(--warning));
+  }
+  :is(.report-callout, .report-pill)[data-tone="danger"] {
+    --report-tone: var(--danger);
+    --report-tone-ink: var(--danger-ink, var(--danger));
+  }
+  .report-callout {
+    margin: 1.4em 0;
+    padding: 0.75em 1em;
+    border: 1px solid var(--report-hair);
+    border-inline-start: 4px solid var(--report-tone);
+    border-radius: var(--radius-lg, 0.5rem);
+    background: var(--surface);
+  }
+  .report-callout > :first-child {
+    margin-top: 0;
+  }
+  .report-callout > :last-child {
+    margin-bottom: 0;
+  }
+  .report-callout-title {
+    margin: 0 0 0.25em;
+    font-size: var(--text-sm, 0.875rem);
+    font-weight: 700;
+    letter-spacing: var(--tracking-wide, 0.025em);
+    text-transform: uppercase;
+    color: var(--report-tone-ink);
+  }
+  /* The pill's words are the ink mixed a quarter into the text colour: the
+     tint under them takes some of the ink's contrast away. */
+  .report-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: 0.05em 0.65em;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--report-tone) 16%, transparent);
+    color: color-mix(in oklab, var(--report-tone-ink) 75%, var(--text));
+    font-size: var(--text-xs, 0.75rem);
+    font-weight: 600;
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+
+  /* ---------- figures ----------
+     `.report-figure` frames a picture, a chart or a diagram over its caption.
+     An SVG inside takes its fills from `var(--data-*)` and `var(--diagram-*)`. */
+  .report :where(figure) {
+    margin: 1.6em 0;
+  }
+  .report :where(figcaption) {
+    margin-top: 0.5em;
+    font-size: var(--text-sm, 0.875rem);
+    color: var(--text-muted);
+  }
+  .report-figure {
+    overflow: hidden;
+    border: 1px solid var(--report-hair);
+    border-radius: var(--radius-lg, 0.5rem);
+    background: var(--surface);
+  }
+  .report-figure > :is(img, svg, picture, canvas) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .report-figure > figcaption {
+    margin: 0;
+    padding: 0.55em 1em;
+    border-top: 1px solid var(--report-hair);
+  }
+  .report-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25em 1em;
+    margin: 0.5em 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm, 0.875rem);
+    color: var(--text-muted);
+  }
+  .report-legend > * {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    margin: 0;
+  }
+  .report-swatch {
+    flex: none;
+    width: 0.7em;
+    height: 0.7em;
+    border-radius: 999px;
+    background: var(--report-series, var(--border-strong));
+  }
+  .report-swatch[data-series="sky"] {
+    --report-series: var(--data-sky);
+  }
+  .report-swatch[data-series="cyan"] {
+    --report-series: var(--data-cyan);
+  }
+  .report-swatch[data-series="orange"] {
+    --report-series: var(--data-orange);
+  }
+  .report-swatch[data-series="pink"] {
+    --report-series: var(--data-pink);
+  }
+
+  /* ---------- the layout and the page nav ---------- */
+  .report-layout {
+    display: grid;
+    grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr);
+    gap: 2.5rem;
+    max-width: 90rem;
+    margin-inline: auto;
+    padding: 2rem 1.5rem 4rem;
+  }
+  .report-nav {
+    position: sticky;
+    top: 1.5rem;
+    align-self: start;
+    max-height: calc(100vh - 3rem);
+    overflow: auto;
+    font-size: var(--text-sm, 0.875rem);
+  }
+  .report-nav ul,
+  .report-nav ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .report-nav-title {
+    margin: 1.4em 0.6rem 0.4em;
+    font-size: var(--text-xs, 0.75rem);
+    font-weight: 600;
+    letter-spacing: var(--tracking-wider, 0.05em);
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .report-nav-title:first-child {
+    margin-top: 0;
+  }
+  .report-nav a {
+    display: block;
+    padding: 0.3rem 0.6rem;
+    border-radius: var(--radius-md, 0.375rem);
+    color: var(--text-muted);
+    line-height: 1.4;
+    text-decoration: none;
+  }
+  .report-nav li li a {
+    padding-inline-start: 1.4rem;
+  }
+  .report-nav a:hover {
+    background: var(--report-wash);
+    color: var(--text);
+  }
+  .report-nav a[aria-current] {
+    background: color-mix(in oklab, var(--life) 16%, transparent);
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  @media (max-width: 52rem) {
+    .report-layout {
+      display: block;
+      padding: 1.25rem 1rem 3rem;
+    }
+    .report-nav {
+      position: static;
+      max-height: none;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--report-hair);
+    }
+  }
+
+  @media print {
+    .report-nav {
+      display: none;
+    }
+    .report-layout {
+      display: block;
+      max-width: none;
+      padding: 0;
+    }
+    .report-prose > *,
+    .report-prose > .report-table,
+    .report-prose > .report-figure {
+      max-width: none;
+    }
+    .report-table {
+      overflow: visible;
+    }
+    .report :where(h1),
+    .report :where(h2),
+    .report :where(h3),
+    .report :where(h4) {
+      break-after: avoid;
+    }
+    .report :where(figure),
+    .report :where(pre),
+    .report :where(blockquote),
+    .report :where(tr),
+    .report-callout {
+      break-inside: avoid;
+    }
+  }
+}
+</style>
+<style>
+:root{--chart-a:oklch(0.68 0.12 232);--chart-b:oklch(0.69 0.15 52)}
+html[data-theme="light"]{--chart-a:var(--data-sky);--chart-b:var(--data-orange)}
+@media (prefers-color-scheme: light){:root:not([data-theme]){--chart-a:var(--data-sky);--chart-b:var(--data-orange)}}
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem;margin-bottom:1.5rem}
+pre{overflow-x:auto;max-width:100%}
+.hero .kicker{color:var(--text-muted);font-size:var(--text-sm);letter-spacing:.04em;text-transform:uppercase;margin:0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.75rem;margin:1.5rem 0;padding:0;list-style:none;max-width:72rem}
+.stats li,.ladder li{margin:0}
+.stat{background:var(--surface);border:1px solid var(--border-subtle);border-radius:.75rem;padding:.9rem 1rem}
+.stat b{display:block;font-size:var(--text-2xl);line-height:1.2;color:var(--text)}
+.stat span{color:var(--text-muted);font-size:var(--text-sm)}
+section{scroll-margin-top:1.5rem;max-width:72rem}
+.wide{max-width:72rem}
+.report-figure svg{width:100%;height:auto;display:block}
+.track{fill:none;stroke:var(--life);stroke-width:12}
+.chev{fill:none;stroke:var(--bg);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.stop{fill:var(--bg);stroke:var(--text);stroke-width:4}
+.stop-you{fill:var(--bg);stroke:var(--chart-b);stroke-width:6}
+.stop-you-core{fill:var(--chart-b)}
+.spur{fill:none;stroke:var(--border-strong);stroke-width:4;stroke-dasharray:2 8;stroke-linecap:round}
+.spur-end{fill:var(--bg);stroke:var(--border-strong);stroke-width:3}
+.svg-label{fill:var(--text);font:600 15px var(--font-sans-stack,system-ui,sans-serif)}
+.svg-muted{fill:var(--text-muted);font:400 13px var(--font-sans-stack,system-ui,sans-serif)}
+.grid{stroke:var(--border-subtle);stroke-width:1}
+.axis{stroke:var(--border-strong);stroke-width:1}
+.tick{fill:var(--text-muted);font:400 12px var(--font-sans-stack,system-ui,sans-serif);font-variant-numeric:tabular-nums}
+.label{fill:var(--text);font:400 13px var(--font-sans-stack,system-ui,sans-serif)}
+.value{fill:var(--text);font:600 13px var(--font-sans-stack,system-ui,sans-serif);font-variant-numeric:tabular-nums}
+.value,.label{paint-order:stroke;stroke:var(--surface);stroke-width:5px;stroke-linejoin:round}
+.report-figure svg{box-sizing:border-box;padding:1rem 1.25rem}
+.zone{fill:var(--text);opacity:.07}
+.rule{stroke:var(--text-muted);stroke-width:1.5;stroke-dasharray:4 4}
+.rule-label{fill:var(--text-muted);font:600 12px var(--font-sans-stack,system-ui,sans-serif)}
+.zero{stroke:var(--chart-a);stroke-width:2}
+.fill-a{fill:var(--chart-a)}
+.fill-b{fill:var(--chart-b)}
+.fill-n{fill:var(--border-strong)}
+.hit{fill:transparent}
+.mark{outline:none}
+.mark:hover .fill-a,.mark:focus-visible .fill-a,.mark:hover .fill-b,.mark:focus-visible .fill-b,.mark:hover .fill-n,.mark:focus-visible .fill-n{filter:brightness(1.15)}
+.mark:focus-visible .hit{stroke:var(--life);stroke-width:2}
+.legend{display:flex;flex-wrap:wrap;gap:1rem;margin:.5rem 0 0;padding:0;list-style:none;color:var(--text-muted);font-size:var(--text-sm)}
+.legend li{display:flex;align-items:center;gap:.4rem}
+.key{display:inline-block;width:.9rem;height:.9rem;border-radius:.2rem}
+.key.a{background:var(--chart-a)}.key.b{background:var(--chart-b)}.key.n{background:var(--border-strong)}
+.key.line{height:.35rem;background:var(--life);border-radius:.2rem}
+.key.you{border-radius:50%;border:3px solid var(--chart-b);background:var(--bg)}
+.key.dash{height:0;border-top:3px dotted var(--border-strong);border-radius:0;width:1.2rem}
+.tip{position:fixed;z-index:10;pointer-events:none;background:var(--surface-raised);color:var(--text);border:1px solid var(--border-strong);border-radius:.5rem;padding:.35rem .6rem;font-size:var(--text-sm);max-width:22rem;box-shadow:0 6px 24px rgb(0 0 0 / .25)}
+.tip[hidden]{display:none}
+details.data{margin-top:.5rem}
+details.data summary{cursor:pointer;color:var(--text-muted);font-size:var(--text-sm)}
+.ladder{list-style:none;padding:0;margin:1rem 0;display:grid;gap:.5rem;max-width:72rem;counter-reset:rung}
+.ladder li{display:grid;grid-template-columns:2.25rem 1fr;gap:.9rem;align-items:start;background:var(--surface);border:1px solid var(--border-subtle);border-radius:.75rem;padding:.8rem 1rem}
+.ladder li::before{counter-increment:rung;content:counter(rung);display:grid;place-items:center;width:2.25rem;height:2.25rem;border-radius:50%;background:var(--life);color:var(--sh-primary-foreground,var(--bg));font-weight:700}
+.ladder h3{margin:0 0 .15rem;font-size:var(--text-base)}
+.ladder p{margin:0;color:var(--text-muted);font-size:var(--text-sm)}
+.ladder p b{color:var(--text);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:.75rem;max-width:72rem;margin:1rem 0}
+.card{background:var(--surface);border:1px solid var(--border-subtle);border-radius:.75rem;padding:1rem}
+.card h3{margin:0 0 .4rem;font-size:var(--text-base)}
+.card p,.card li{color:var(--text-muted);font-size:var(--text-sm)}
+.card ul,.card ol{margin:.25rem 0 0;padding-left:1.1rem}
+.card .tag{float:right}
+.themebtn{margin-top:1rem;font:inherit;font-size:var(--text-sm);color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:.5rem;padding:.35rem .7rem;cursor:pointer}
+.foot{color:var(--text-muted);font-size:var(--text-sm);margin-top:3rem}
+</style>
+</head>
+<body class="report">
+<div class="report-layout">
+<nav class="report-nav" aria-label="On this page">
+<p class="report-nav-title">Worker learning loop</p>
+<ul>
+<li><a href="#idea">The idea</a></li>
+<li><a href="#loop">The loop</a></li>
+<li><a href="#evidence">The evidence</a></li>
+<li><a href="#lesson">What a lesson is</a></li>
+<li><a href="#homes">Where a lesson goes</a></li>
+<li><a href="#notes">Run notes</a></li>
+<li><a href="#judge">The Monday judge</a></li>
+<li><a href="#approval">Your step</a></li>
+<li><a href="#measure">The measure</a></li>
+<li><a href="#risks">What can go wrong</a></li>
+<li><a href="#redteam">The red team</a></li>
+<li><a href="#slices">Slices</a></li>
+<li><a href="#decisions">Decisions</a></li>
+</ul>
+<button class="themebtn" type="button" id="themebtn">Theme: system</button>
+</nav>
+<main>
+
+<section id="idea" class="hero">
+<p class="kicker">Spec · revision 2 · approved 2026-11-29 · epic STARK-20706</p>
+<h1>Worker learning loop</h1>
+<p class="report-lede">Each run leaves a short note of what went wrong and why. Each Monday an agent on the devbox finds the causes that came back in two or more runs, and files one lesson ticket for each. You read the rules and launch them. A worker puts each one in a file that the next run already reads.</p>
+<ul class="stats" aria-label="Key numbers">
+<li class="stat"><b>15 of 83</b><span>bifrost skill commits since 09-20 fix a worker run. You found 6 of them.</span></li>
+<li class="stat"><b>217 of 381</b><span>run-lesson memory notes are in no instructions file.</span></li>
+<li class="stat"><b>4 causes</b><span>came back in 2 or more runs, in 3 days.</span></li>
+<li class="stat"><b>0 failed</b><span>GitHub runs, in samples of 674 and 1,096. CI is not a source.</span></li>
+</ul>
+</section>
+
+<section id="loop">
+<h2>The loop</h2>
+<figure class="report-figure">
+<svg viewBox="-40 0 1260 540" role="img" aria-labelledby="m1t m1d"><title id="m1t">The learning loop as a metro line</title><desc id="m1d">1 · A run ends: Minion · Agnes · Gru · Super-Gru. 2 · Run notes: one comment on the STARK ticket. 3 · run_notes reads the week: code on the devbox, each Monday 09:30. 4 · run-lessons judges: one cause in 2+ runs becomes one rule sentence. 5 · Lesson tickets + digest: 5 a week at most, the rules on Slack. 6 · You read and launch: /gru start &lt;the week's epic&gt;. 7 · A worker ships it: the spine · triage: no RED. 8 · The home file: fix · REVIEW.md · CLAUDE.md tool skill · the spine. Then a later run reads the home file at the right moment.</desc><rect class="track" x="230" y="120" width="680" height="300" rx="70"/><path class="chev" transform="translate(450,120) rotate(0)" d="M-5,-7 L4,0 L-5,7"/><path class="chev" transform="translate(690,120) rotate(0)" d="M-5,-7 L4,0 L-5,7"/><path class="chev" transform="translate(910,280) rotate(90)" d="M-5,-7 L4,0 L-5,7"/><path class="chev" transform="translate(585,420) rotate(180)" d="M-5,-7 L4,0 L-5,7"/><path class="chev" transform="translate(330,420) rotate(180)" d="M-5,-7 L4,0 L-5,7"/><path class="chev" transform="translate(230,175) rotate(-90)" d="M-5,-7 L4,0 L-5,7"/><path class="spur" d="M810,134 V232 H735"/><circle class="spur-end" cx="727" cy="232" r="7"/><path class="spur" d="M720,406 V352"/><circle class="spur-end" cx="720" cy="344" r="7"/><text class="svg-muted" x="706" y="349" text-anchor="end">Cancel: the cause stays out for 90 days</text><text class="svg-label" x="560" y="232" text-anchor="middle">State: runs by cause</text><text class="svg-muted" x="560" y="256" text-anchor="middle">the measure: does the repeat share fall?</text><text class="svg-muted" x="560" y="278" text-anchor="middle">under 20 runs: too few to judge</text><text class="svg-muted" x="205" y="160" text-anchor="end">A later run reads it</text><text class="svg-muted" x="205" y="180" text-anchor="end">at the right moment</text><circle class="stop" cx="330" cy="120" r="13"/><text class="svg-label" x="330" y="46" text-anchor="middle">1 · A run ends</text><text class="svg-muted" x="330" y="66" text-anchor="middle">Minion · Agnes ·</text><text class="svg-muted" x="330" y="86" text-anchor="middle">Gru · Super-Gru</text><circle class="stop" cx="570" cy="120" r="13"/><text class="svg-label" x="570" y="46" text-anchor="middle">2 · Run notes</text><text class="svg-muted" x="570" y="66" text-anchor="middle">one comment on</text><text class="svg-muted" x="570" y="86" text-anchor="middle">the STARK ticket</text><circle class="stop" cx="810" cy="120" r="13"/><text class="svg-label" x="810" y="46" text-anchor="middle">3 · run_notes reads the week</text><text class="svg-muted" x="810" y="66" text-anchor="middle">code on the devbox,</text><text class="svg-muted" x="810" y="86" text-anchor="middle">each Monday 09:30</text><circle class="stop" cx="910" cy="225" r="13"/><text class="svg-label" x="940" y="210" text-anchor="start">4 · run-lessons judges</text><text class="svg-muted" x="940" y="230" text-anchor="start">one cause in 2+ runs</text><text class="svg-muted" x="940" y="250" text-anchor="start">becomes one rule sentence</text><circle class="stop" cx="910" cy="335" r="13"/><text class="svg-label" x="940" y="320" text-anchor="start">5 · Lesson tickets + digest</text><text class="svg-muted" x="940" y="340" text-anchor="start">5 a week at most,</text><text class="svg-muted" x="940" y="360" text-anchor="start">the rules on Slack</text><circle class="stop-you" cx="720" cy="420" r="17"/><circle class="stop-you-core" cx="720" cy="420" r="6"/><text class="svg-label" x="720" y="466" text-anchor="middle">6 · You read and launch</text><text class="svg-muted" x="720" y="486" text-anchor="middle">/gru start &lt;the week's epic&gt;</text><circle class="stop" cx="450" cy="420" r="13"/><text class="svg-label" x="450" y="466" text-anchor="middle">7 · A worker ships it</text><text class="svg-muted" x="450" y="486" text-anchor="middle">the spine · triage: no RED</text><circle class="stop" cx="230" cy="270" r="13"/><text class="svg-label" x="200" y="255" text-anchor="end">8 · The home file</text><text class="svg-muted" x="200" y="275" text-anchor="end">fix · REVIEW.md · CLAUDE.md</text><text class="svg-muted" x="200" y="295" text-anchor="end">tool skill · the spine</text></svg>
+<figcaption>One trip around the line takes one week. Station 6 is the only step that is yours: you read each rule sentence, then launch or cancel.</figcaption>
+</figure>
+<ul class="legend" aria-label="Legend">
+<li><span class="key line"></span>The loop</li>
+<li><span class="key you"></span>Your step</li>
+<li><span class="key dash"></span>A side path</li>
+</ul>
+</section>
+
+<section id="evidence">
+<h2>The evidence</h2>
+<p>Counted on 2026-11-29 from 77 run logs, 280 tickets, 150 PRs, 83 bifrost commits and 458 memory notes. The ticket and PR samples cover only 2026-11-26 to 11-29: a first look, not a baseline. A run is one Gru run, one Super-Gru epic or one solo ticket.</p>
+<figure class="report-figure">
+<svg viewBox="0 0 780 308" role="img" aria-labelledby="c1t c1d"><title id="c1t">Runs in which each cause came back</title><desc id="c1d">Chrome paints no hidden tab: 4 runs, 4 tickets. Live proof cannot reach prod DB rows: 3 runs, 4 tickets. A part lives in draupnir: 3 runs, 8 tickets. No OpenAI or Gemini key on the devbox: 2 runs, 3 tickets. Flaky screen-parts.spec.ts:514: 2 runs, 2 tickets. The 20,480-byte MCP cut: 1 runs, 5 tickets</desc><line class="grid" x1="372" x2="372" y1="28" y2="278"/><text class="tick" x="372" y="296" text-anchor="middle">1</text><line class="grid" x1="444" x2="444" y1="28" y2="278"/><text class="tick" x="444" y="296" text-anchor="middle">2</text><line class="grid" x1="516" x2="516" y1="28" y2="278"/><text class="tick" x="516" y="296" text-anchor="middle">3</text><line class="grid" x1="588" x2="588" y1="28" y2="278"/><text class="tick" x="588" y="296" text-anchor="middle">4</text><line class="grid" x1="660" x2="660" y1="28" y2="278"/><text class="tick" x="660" y="296" text-anchor="middle">5</text><text class="tick" x="300" y="296" text-anchor="middle">0</text><text class="tick" x="682" y="296">runs</text><line class="axis" x1="300" x2="300" y1="28" y2="278"/><rect class="zone" x="300" y="24" width="144" height="254"/><text class="rule-label" x="306" y="18">Under 2 runs: not a lesson</text><g class="mark" tabindex="0" data-tip="Chrome paints no hidden tab: 4 runs, 4 tickets, 3 days"><rect class="hit" x="0" y="26" width="780" height="40"/><text class="label" x="288" y="49" text-anchor="end">Chrome paints no hidden tab</text><path class="fill-a" d="M300,34H584Q588,34 588,38V50Q588,54 584,54H300Z"/><text class="value" x="596" y="49">4 runs · 4 tickets</text></g><g class="mark" tabindex="0" data-tip="Live proof cannot reach prod DB rows: 3 runs, 4 tickets"><rect class="hit" x="0" y="66" width="780" height="40"/><text class="label" x="288" y="89" text-anchor="end">Live proof cannot reach prod DB rows</text><path class="fill-a" d="M300,74H512Q516,74 516,78V90Q516,94 512,94H300Z"/><text class="value" x="524" y="89">3 runs · 4 tickets</text></g><g class="mark" tabindex="0" data-tip="A part lives in draupnir: 3 runs, 8 blocks, 5 of them in one run"><rect class="hit" x="0" y="106" width="780" height="40"/><text class="label" x="288" y="129" text-anchor="end">A part lives in draupnir</text><path class="fill-a" d="M300,114H512Q516,114 516,118V130Q516,134 512,134H300Z"/><text class="value" x="524" y="129">3 runs · 8 tickets</text></g><g class="mark" tabindex="0" data-tip="No OpenAI or Gemini key on the devbox: 2 runs, 3 tickets"><rect class="hit" x="0" y="146" width="780" height="40"/><text class="label" x="288" y="169" text-anchor="end">No OpenAI or Gemini key on the devbox</text><path class="fill-a" d="M300,154H440Q444,154 444,158V170Q444,174 440,174H300Z"/><text class="value" x="452" y="169">2 runs · 3 tickets</text></g><g class="mark" tabindex="0" data-tip="Flaky screen-parts.spec.ts:514: 2 runs, 2 tickets"><rect class="hit" x="0" y="186" width="780" height="40"/><text class="label" x="288" y="209" text-anchor="end">Flaky screen-parts.spec.ts:514</text><path class="fill-a" d="M300,194H440Q444,194 444,198V210Q444,214 440,214H300Z"/><text class="value" x="452" y="209">2 runs · 2 tickets</text></g><g class="mark" tabindex="0" data-tip="The 20,480-byte MCP cut: 1 run, 5 tickets, all in one run"><rect class="hit" x="0" y="226" width="780" height="40"/><text class="label" x="288" y="249" text-anchor="end">The 20,480-byte MCP cut</text><path class="fill-a" d="M300,234H368Q372,234 372,238V250Q372,254 368,254H300Z"/><text class="value" x="380" y="249">1 run · 5 tickets</text></g></svg>
+<figcaption>Runs in which each cause came back. The hidden tab, the prod DB, the vendor key and the flaky test are real repeats across runs. The draupnir block is weak: 5 of its 8 blocks were in one run. The 20,480-byte cut stayed inside one run, so a weekly loop cannot help it.</figcaption>
+</figure>
+<details class="data"><summary>Show the data as a table</summary>
+<div class="report-table"><table><thead><tr><th>Cause</th><th data-align="end">Runs</th><th data-align="end">Tickets</th><th>Note</th></tr></thead><tbody><tr><td>Chrome paints no hidden tab</td><td data-align="end">4</td><td data-align="end">4</td><td>4 tickets, 3 days</td></tr><tr><td>Live proof cannot reach prod DB rows</td><td data-align="end">3</td><td data-align="end">4</td><td>4 tickets</td></tr><tr><td>A part lives in draupnir</td><td data-align="end">3</td><td data-align="end">8</td><td>8 blocks, 5 of them in one run</td></tr><tr><td>No OpenAI or Gemini key on the devbox</td><td data-align="end">2</td><td data-align="end">3</td><td>3 tickets</td></tr><tr><td>Flaky screen-parts.spec.ts:514</td><td data-align="end">2</td><td data-align="end">2</td><td>2 tickets</td></tr><tr><td>The 20,480-byte MCP cut</td><td data-align="end">1</td><td data-align="end">5</td><td>5 tickets, all in one run</td></tr></tbody></table></div>
+</details>
+
+<figure class="report-figure">
+<svg viewBox="0 0 780 100" role="img" aria-labelledby="c2t c2d"><title id="c2t">Where the 381 run-lesson memory notes landed</title><desc id="c2d">40 are in an instructions file, 124 are in part, 217 are in no file.</desc><g class="mark" tabindex="0" data-tip="40 notes in a file (10%)"><rect class="hit" x="0" y="0" width="81.46981627296587" height="100"/><path class="fill-a" d="M0,10H81.46981627296587V40H0Z"/><text class="value" x="0" y="66" text-anchor="start">40 in a file</text></g><g class="mark" tabindex="0" data-tip="124 notes in part (33%)"><rect class="hit" x="83.46981627296587" y="0" width="252.5564304461942" height="100"/><path class="fill-n" d="M83.46981627296587,10H336.0262467191601V40H83.46981627296587Z"/><text class="value" x="83.46981627296587" y="88" text-anchor="start">124 in part</text></g><g class="mark" tabindex="0" data-tip="217 notes in no file (57%)"><rect class="hit" x="338.0262467191601" y="0" width="441.97375328083984" height="100"/><path class="fill-b" d="M338.0262467191601,10H776Q780,10 780,14V36Q780,40 776,40H338.0262467191601Z"/><text class="value" x="780" y="66" text-anchor="end">217 in no file</text></g></svg>
+<figcaption>The 381 memory notes that hold a lesson from a worker run. Most never reached a file that a later run reads. A note is per machine, per project and Claude only.</figcaption>
+</figure>
+<ul class="legend" aria-label="Legend">
+<li><span class="key a"></span>In an instructions file</li>
+<li><span class="key n"></span>In part</li>
+<li><span class="key b"></span>In no file</li>
+</ul>
+<details class="data"><summary>Show the data as a table</summary>
+<div class="report-table"><table><thead><tr><th>Where the lesson is</th><th data-align="end">Notes</th><th data-align="end">Share</th></tr></thead><tbody><tr><td>in a file</td><td data-align="end">40</td><td data-align="end">10%</td></tr><tr><td>in part</td><td data-align="end">124</td><td data-align="end">33%</td></tr><tr><td>in no file</td><td data-align="end">217</td><td data-align="end">57%</td></tr></tbody></table></div>
+</details>
+
+<div class="report-callout" data-tone="warning"><p class="report-callout-title">Two notes now disagree with a skill</p>
+<p><code>standards/stand-down.md:120-121</code> says both checks are empty after a merge, and <code>skill/super-gru/SKILL.md:123-125</code> says "do not arm it again". Later memory notes say otherwise.</p></div>
+</section>
+
+<section id="lesson">
+<h2>What a lesson is</h2>
+<div class="report-callout" data-tone="info"><p class="report-callout-title">One cause, two or more runs</p>
+<p>A lesson is one cause that came back in two or more runs, plus one change that would have stopped it. A kind, such as "a block", is not a cause. An event in one run stays a fact on its ticket.</p></div>
+<div class="report-table"><table><thead><tr><th>Candidate</th><th>Count (3 days)</th><th>Verdict</th></tr></thead><tbody><tr><td>Live proof could not reach the real surface</td><td>10 of 41 events, in 6 runs</td><td><span class="report-pill" data-tone="success">Lesson</span></td></tr><tr><td>A part lives in another repo (draupnir)</td><td>8 blocks in 3 runs, 5 in one</td><td><span class="report-pill" data-tone="warning">Weak</span></td></tr><tr><td>Flaky test outside the diff</td><td>4 tickets, 4 runs, 3 tests</td><td><span class="report-pill" data-tone="success">Lesson for one test</span></td></tr><tr><td>Same review mistake in one repo</td><td>gofmt in 4 meridian PRs</td><td><span class="report-pill" data-tone="success">Lesson</span></td></tr><tr><td>Review findings in general</td><td>609 in 109 PRs, 84% fixed</td><td><span class="report-pill" data-tone="neutral">Many causes</span></td></tr><tr><td>Stale ticket; a fix PR after the merge</td><td>7 and 10 tickets</td><td><span class="report-pill" data-tone="neutral">Many causes</span></td></tr><tr><td>Scope moves between sibling tickets</td><td>27 events, 17 runs</td><td><span class="report-pill" data-tone="neutral">A rule at work</span></td></tr><tr><td>Access blocks</td><td>4 blocks</td><td><span class="report-pill" data-tone="neutral">4 causes</span></td></tr><tr><td>CI failure on GitHub</td><td>0 failed</td><td><span class="report-pill" data-tone="neutral">Not a source</span></td></tr></tbody></table></div>
+</section>
+
+<section id="homes">
+<h2>Where a lesson goes</h2>
+<p>The judge takes the first home in this order that stops the repeat. A fix beats a rule.</p>
+<ol class="ladder">
+<li><div><h3>A fix ticket in the owner's repo</h3><p>For a defect in a tool, a test, a config or a machine. A later run never needs to read it: the cause is gone. <b>Example:</b> the devbox vendor key, the flaky test, a gofmt check.</p></div></li>
+<li><div><h3>One check line in the repo's REVIEW.md</h3><p>For one repo's recurring code mistake, read at each review. The ticket adds a pointer line in CLAUDE.md and AGENTS.md when none exists.</p></div></li>
+<li><div><h3>One TRAP line in the repo's CLAUDE.md and AGENTS.md</h3><p>For a fact about one repo, read at session start. <b>Example:</b> floorplan's board code lives in draupnir.</p></div></li>
+<li><div><h3>The skill or file that drives a tool</h3><p>For a fact about a tool the fleet uses, read when that skill runs. <b>Example:</b> Chrome paints no hidden tab.</p></div></li>
+<li><div><h3>The worker spine or one worker skill</h3><p>For a process rule for every repo, read when the skill runs. The last choice, because it grows every run's load.</p></div></li>
+</ol>
+<p><b>Not homes:</b> auto-memory (per machine, Claude only), <code>docs/retros/</code> (no run reads it), the run logs (deleted, no cause), and the librarian as the store (a worker reads it only when it asks).</p>
+</section>
+
+<section id="notes">
+<h2>Run notes</h2>
+<p>At each exit (close, block or stop), the worker posts one comment on its STARK ticket.</p>
+<pre><code>Run notes (GRU-20279)
+- block: the board walk lives in draupnir `@21starkcom/board`; floorplan waits for its release.
+- trap: Chrome paints no hidden tab, so the live check ran in a front window.</code></pre>
+<div class="cards">
+<div class="card"><h3>The shape</h3><ul><li>The header names the run: a Gru launch id, an epic, or <code>solo</code>.</li><li>0 to 3 lines, or <code>- none</code>.</li><li>Kinds: block, wait, retry, live-proof, trap, finding, correction.</li></ul></div>
+<div class="card"><h3>The limits</h3><ul><li>A note says what happened and why, never what to do next time.</li><li>A note names a secret by its name, never its value.</li><li>STARK tickets only: Jira comments keep tool names out.</li></ul></div>
+<div class="card"><h3>Who writes it</h3><ul><li>A Minion: its one spine comment on a ClickUp ticket.</li><li>Agnes: at the end of her report.</li><li>Gru and Super-Gru: at the end of their report, on the epic.</li></ul></div>
+</div>
+</section>
+
+<section id="judge">
+<h2>The Monday judge</h2>
+<div class="cards">
+<div class="card"><span class="tag"><span class="report-pill" data-tone="info">code</span></span><h3>run_notes</h3><ul><li>Reads about 650 worker tickets a week, 4 at a time, in about 5 minutes.</li><li>Sets each cause key by code: kind / repo / first name in backticks.</li><li>Drops credential URLs and long random strings.</li><li>Hands the notes over as quoted data.</li></ul></div>
+<div class="card"><span class="tag"><span class="report-pill" data-tone="info">model</span></span><h3>run-lessons</h3><ol><li>Merge the keys that name one cause.</li><li>Keep each key seen in 2 or more runs.</li><li>Drop a key with a lesson ticket from the last 90 days.</li><li>Pick the home; write one rule sentence in its own words.</li><li>File 5 lesson tickets at most, under one epic.</li><li>Post the digest on Slack.</li><li>Commit the state last.</li></ol></div>
+<div class="card"><span class="tag"><span class="report-pill" data-tone="neutral">limits</span></span><h3>What it cannot do</h3><ul><li>Read or edit a file: no Read, Bash, Edit or Write.</li><li>Copy an order from a note.</li><li>Quote a note in a ticket.</li><li>Fail in silence: a failed run posts on Slack.</li></ul></div>
+</div>
+</section>
+
+<section id="approval">
+<h2>Your step</h2>
+<div class="report-callout" data-tone="info"><p class="report-callout-title">Read, then launch or cancel</p>
+<p>The digest shows each rule sentence, its home file and its run count. <code>/gru start &lt;the week's epic&gt;</code> approves them, and is the GO for the work. A cancel keeps that cause out for 90 days.</p></div>
+<ul>
+<li>The loop never edits an instruction file. It files tickets.</li>
+<li>The worker writes the line against current <code>main</code>, and names any cut it makes.</li>
+<li>The triage fails a rule that names a bypass, such as <code>--force</code>, and now also checks <code>standards/*.md</code>.</li>
+<li>The odin chief and Super-Gru take a lesson ticket only when your goal names it.</li>
+</ul>
+</section>
+
+<section id="measure">
+<h2>The measure</h2>
+<div class="cards">
+<div class="card"><h3>Repeat share</h3><p>The share of the week's notes whose cause had a note in an earlier week. When the loop works, it falls over the months.</p></div>
+<div class="card"><h3>Per lesson</h3><p>The runs of its cause in the 4 weeks before it was found, and the 4 weeks after its merge. A fall by half from 20 runs or more is a pass.</p></div>
+<div class="card"><h3>Health</h3><p>The share of worker tickets with run notes (target 90%), the share of <code>- none</code>, and the lesson tickets filed, launched and cancelled.</p></div>
+</div>
+<figure class="report-figure">
+<svg viewBox="0 0 780 280" role="img" aria-labelledby="c3t c3d"><title id="c3t">Chance that a lesson with no effect looks like a pass</title><desc id="c3d">4 runs before: 22%. 6 runs before: 16%. 8 runs before: 11%. 10 runs before: 8%. 16 runs before: 4%. 20 runs before: 2%. 30 runs before: 1%. 40 runs before: 0%</desc><line class="grid" x1="56" x2="760" y1="182" y2="182"/><text class="tick" x="46" y="186" text-anchor="end">5%</text><line class="grid" x1="56" x2="760" y1="144" y2="144"/><text class="tick" x="46" y="148" text-anchor="end">10%</text><line class="grid" x1="56" x2="760" y1="106" y2="106"/><text class="tick" x="46" y="110" text-anchor="end">15%</text><line class="grid" x1="56" x2="760" y1="68" y2="68"/><text class="tick" x="46" y="72" text-anchor="end">20%</text><line class="grid" x1="56" x2="760" y1="30" y2="30"/><text class="tick" x="46" y="34" text-anchor="end">25%</text><line class="axis" x1="56" x2="760" y1="220" y2="220"/><text class="tick" x="46" y="224" text-anchor="end">0%</text><g class="mark" tabindex="0" data-tip="4 runs before: 22% chance of a false pass"><rect class="hit" x="56" y="10" width="88" height="250"/><path class="fill-a" d="M77,220V56.80000000000001Q77,52.80000000000001 81,52.80000000000001H119Q123,52.80000000000001 123,56.80000000000001V220Z"/><text class="tick" x="100" y="242" text-anchor="middle">4</text><text class="value" x="100" y="44.80000000000001" text-anchor="middle">22%</text></g><g class="mark" tabindex="0" data-tip="6 runs before: 16% chance of a false pass"><rect class="hit" x="144" y="10" width="88" height="250"/><path class="fill-a" d="M165,220V102.39999999999999Q165,98.39999999999999 169,98.39999999999999H207Q211,98.39999999999999 211,102.39999999999999V220Z"/><text class="tick" x="188" y="242" text-anchor="middle">6</text></g><g class="mark" tabindex="0" data-tip="8 runs before: 11% chance of a false pass"><rect class="hit" x="232" y="10" width="88" height="250"/><path class="fill-a" d="M253,220V140.4Q253,136.4 257,136.4H295Q299,136.4 299,140.4V220Z"/><text class="tick" x="276" y="242" text-anchor="middle">8</text></g><g class="mark" tabindex="0" data-tip="10 runs before: 8% chance of a false pass"><rect class="hit" x="320" y="10" width="88" height="250"/><path class="fill-a" d="M341,220V163.2Q341,159.2 345,159.2H383Q387,159.2 387,163.2V220Z"/><text class="tick" x="364" y="242" text-anchor="middle">10</text></g><g class="mark" tabindex="0" data-tip="16 runs before: 4% chance of a false pass"><rect class="hit" x="408" y="10" width="88" height="250"/><path class="fill-a" d="M429,220V193.6Q429,189.6 433,189.6H471Q475,189.6 475,193.6V220Z"/><text class="tick" x="452" y="242" text-anchor="middle">16</text></g><g class="mark" tabindex="0" data-tip="20 runs before: 2% chance of a false pass"><rect class="hit" x="496" y="10" width="88" height="250"/><path class="fill-a" d="M517,220V208.8Q517,204.8 521,204.8H559Q563,204.8 563,208.8V220Z"/><text class="tick" x="540" y="242" text-anchor="middle">20</text><text class="value" x="540" y="196.8" text-anchor="middle">2%</text></g><g class="mark" tabindex="0" data-tip="30 runs before: 1% chance of a false pass"><rect class="hit" x="584" y="10" width="88" height="250"/><path class="fill-a" d="M605,220V216.4Q605,212.4 609,212.4H647Q651,212.4 651,216.4V220Z"/><text class="tick" x="628" y="242" text-anchor="middle">30</text></g><g class="mark" tabindex="0" data-tip="40 runs before: 0% chance of a false pass"><rect class="hit" x="672" y="10" width="88" height="250"/><path class="fill-a" d=""/><line class="zero" x1="693" x2="739" y1="219" y2="219"/><text class="tick" x="716" y="242" text-anchor="middle">40</text></g><line class="rule" x1="496" x2="496" y1="16" y2="220"/><text class="rule-label" x="502" y="12">The floor: 20 runs</text><text class="tick" x="408" y="274" text-anchor="middle">runs of the cause in the 4 weeks before the lesson</text></svg>
+<figcaption>Why the floor is 20 runs. A lesson is filed when its cause peaks, so its count tends to fall anyway. With 4 runs before, a lesson with no effect looks like a pass 22% of the time; with 20, 2%.</figcaption>
+</figure>
+<details class="data"><summary>Show the data as a table</summary>
+<div class="report-table"><table><thead><tr><th data-align="end">Runs before</th><th data-align="end">Chance of a false pass</th></tr></thead><tbody><tr><td data-align="end">4</td><td data-align="end">22%</td></tr><tr><td data-align="end">6</td><td data-align="end">16%</td></tr><tr><td data-align="end">8</td><td data-align="end">11%</td></tr><tr><td data-align="end">10</td><td data-align="end">8%</td></tr><tr><td data-align="end">16</td><td data-align="end">4%</td></tr><tr><td data-align="end">20</td><td data-align="end">2%</td></tr><tr><td data-align="end">30</td><td data-align="end">1%</td></tr><tr><td data-align="end">40</td><td data-align="end">0%</td></tr></tbody></table></div>
+</details>
+</section>
+
+<section id="risks">
+<h2>What can go wrong</h2>
+<div class="report-table"><table><thead><tr><th>Risk</th><th>Guard</th><th>Left over</th></tr></thead><tbody><tr><td>An order disguised as a cause</td><td>The judge writes each rule in its own words; the triage fails a bypass clause; you read each rule; the chief and Super-Gru skip lesson tickets</td><td>A launch with no read</td></tr><tr><td>A wrong lesson hardens into a rule</td><td>One cause in 2 or more runs; the rule in the digest; the triage; the per-lesson count</td><td>—</td></tr><tr><td>Rule bloat</td><td>One lesson per home file a week, 5 a week; a full file needs a cut that the triage already flags; the spine gets a budget</td><td>—</td></tr><tr><td>Key drift</td><td>Code sets the keys; the judge only merges them, and the state keeps each merge</td><td>—</td></tr><tr><td>A pass by chance</td><td>The week it was found stays out of "before"; under 20 runs: too few to judge</td><td>Most causes stay under 20</td></tr><tr><td>Secrets</td><td>A note names a secret, never its value; run_notes drops credential URLs; redactSecrets; the ticket quotes no note</td><td>—</td></tr><tr><td>- none games the target</td><td>The digest shows the share of - none</td><td>A worker that hides its own mistake</td></tr><tr><td>The loop feeds on itself</td><td>Notes of lesson tickets start no new group</td><td>—</td></tr><tr><td>The playbook's GROWTH row</td><td>Slice 1 names the loop as its one exception</td><td>—</td></tr></tbody></table></div>
+</section>
+
+<section id="redteam">
+<h2>The red team</h2>
+<p>Three readers with no shared context attacked revision 1. Revision 2 fixes each finding that held.</p>
+<ul class="stats" aria-label="Red team numbers">
+<li class="stat"><b>36 of 52</b><span>claims held when the evidence reader recounted them. The other 16 are fixed.</span></li>
+<li class="stat"><b>11 attacks</b><span>from the attack reader, each with a real path through the design.</span></li>
+<li class="stat"><b>8 defects</b><span>from the feasibility reader: 1 blocker, 4 major, 3 minor.</span></li>
+</ul>
+<div class="report-table"><table><thead><tr><th>Found</th><th>Revision 2</th></tr></thead><tbody><tr><td>Runs were over-counted: one session's tickets counted as many runs</td><td>Recounted: 4 causes in 2 or more runs</td></tr><tr><td>odin's create_ticket sets no tag or parent</td><td>A Lesson &lt;key&gt;: title, and link_tickets to the epic</td></tr><tr><td>A Minion posts no comment on a ClickUp ticket</td><td>The run notes comment is its one spine comment</td></tr><tr><td>The triage skipped standards/*.md</td><td>The triage covers it, with a budget and a bypass check</td></tr><tr><td>The measure passed lessons by chance</td><td>A floor of 20 runs, and no removal by itself</td></tr><tr><td>The judge wrote text from old checkouts</td><td>It writes one rule sentence; the worker writes the line</td></tr><tr><td>The size limits forced cuts nobody approved</td><td>One lesson per file a week; only a flagged cut</td></tr><tr><td>A failed Monday run was silent</td><td>A failed run posts on Slack</td></tr></tbody></table></div>
+</section>
+
+<section id="slices">
+<h2>Slices</h2>
+<div class="cards">
+<div class="card"><span class="tag"><span class="report-pill" data-tone="neutral">bifrost</span></span><h3>1 · The record</h3><p>Run notes in the spine; Gru under a leader and Super-Gru comment their report; the triage covers <code>standards/*.md</code> and fails a bypass; the GROWTH exception.</p></div>
+<div class="card"><span class="tag"><span class="report-pill" data-tone="neutral">odin</span></span><h3>2 · The reader</h3><p><code>run_notes</code> and <code>run_notes_commit</code>, tested over a fake alfred. Proof: a read of the live week, with its time.</p></div>
+<div class="card"><span class="tag"><span class="report-pill" data-tone="neutral">odin</span></span><h3>3 · The judge</h3><p>The <code>run-lessons</code> playbook, the devbox timer and its failure post. Proof: on a fixture week it finds the 4 causes and leaves out the one-run cut.</p></div>
+</div>
+</section>
+
+<section id="decisions">
+<h2>Decisions</h2>
+<ul>
+<li><b>The record is one typed comment on the STARK ticket.</b> Tickets reach both machines and both runtimes.</li>
+<li><b>The judge is a weekly devbox job.</b> One run cannot tell a repeat.</li>
+<li><b>The judge writes one rule sentence, not the edit.</b> The worker writes the line against <code>main</code>.</li>
+<li><b>You approve with a read and a launch.</b> The loop adds no gate.</li>
+<li><b>A fix beats a rule.</b></li>
+<li><b>The loop reads no memory note.</b> Your decision of 2026-10-29 stands.</li>
+<li><b>The measure says "too few to judge" before it guesses.</b></li>
+</ul>
+<h3>Not built: add when it hurts</h3>
+<ul>
+<li>Memory notes as a second input.</li>
+<li>Gru relays a tool trap to its live Minions in the same run.</li>
+<li>Your corrections from the Mac's history: Mac only, and the Mac gets no new service.</li>
+<li>Run notes on Jira tickets; a ClickUp field for the notes; the Stats tab's counts.</li>
+<li>A full REVIEW.md rewrite on a schedule; a second model check of each group.</li>
+</ul>
+<p class="foot">Source: <code>docs/specs/2026-11-29-worker-learning-loop-spec.md</code> in bifrost, revision 2. Drafted by Claude for Aryeh Stark. The look is draupnir's report sheet with the indigo theme.</p>
+</section>
+
+</main>
+</div>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<script>
+(function(){
+  var tip=document.getElementById('tip');
+  function show(el,x,y){tip.textContent=el.getAttribute('data-tip');tip.hidden=false;var r=tip.getBoundingClientRect();var nx=Math.min(x+14,window.innerWidth-r.width-8);var ny=y-r.height-12;if(ny<8)ny=y+18;tip.style.left=nx+'px';tip.style.top=ny+'px';}
+  function hide(){tip.hidden=true;}
+  document.querySelectorAll('[data-tip]').forEach(function(el){
+    el.addEventListener('pointermove',function(e){show(el,e.clientX,e.clientY);});
+    el.addEventListener('pointerleave',hide);
+    el.addEventListener('focus',function(){var b=el.getBoundingClientRect();show(el,b.left+b.width/2,b.top);});
+    el.addEventListener('blur',hide);
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')hide();});
+  var btn=document.getElementById('themebtn');var order=['system','light','dark'];
+  function apply(m){if(m==='system')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',m);btn.textContent='Theme: '+m;}
+  var cur='system';btn.addEventListener('click',function(){cur=order[(order.indexOf(cur)+1)%3];apply(cur);});
+  var links=[].slice.call(document.querySelectorAll('.report-nav a'));
+  var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){links.forEach(function(a){a.removeAttribute('aria-current');});var a=document.querySelector('.report-nav a[href="#'+en.target.id+'"]');if(a)a.setAttribute('aria-current','true');}});},{rootMargin:'-20% 0px -70% 0px'});
+  document.querySelectorAll('main section[id]').forEach(function(s){io.observe(s);});
+})();
+</script>
+</body>
+</html>
