@@ -467,6 +467,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - Gru leadership transfer can replace operating limits that named the previous leader or held an already-finished phase (`resume --limits-file`), revalidated like `init`. Only an incoming leader may replace them — a sitting leader cannot rewrite the limits binding itself — and the event records both the removed and the installed array. The flag is refused on every other verb rather than ignored.
 
 ### Changed
+<!-- idun:pr-merge pr=542 runId=542 sha=7666f1fe -->
+- The Gru pane's SVG Overview has a new look: a ring of steps, a fading burn-up, metro-style ticket lines, soft pills and cards, drawn as wide as the pane. `stark-progress` 0.29.0.
 <!-- idun:pr-merge pr=525 runId=525 sha=369b222d -->
 - Skills, hooks and the C4 model call `muxctl` and name mux-control, with `hermod` as fallback; `/lucius` is retired (stark-ops 0.65.0, stark-progress 0.24.0).
 <!-- idun:pr-merge pr=497 runId=497 sha=067de700 -->
