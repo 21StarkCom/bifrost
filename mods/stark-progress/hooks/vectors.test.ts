@@ -253,3 +253,17 @@ test('a key row lays out its own spans after its words', () => {
   expect(key.source).toContain('<tspan dx="14" class="f-done">●</tspan>')
   expect(key.source).toContain('<tspan dx="14" class="f-amber">┄</tspan>')
 })
+
+test('the two counts at the end of the burn-up never draw on each other', () => {
+  // 20 tickets, 4 done and 5 started: the two lines end 6 pixels apart.
+  const rows = [
+    ...Array.from({ length: 4 }, (_, i) => row(60, 40 - i * 5)),
+    row(30, null),
+    ...Array.from({ length: 15 }, () => row(null, null)),
+  ]
+  const burn = burnSvg({ rows, started: T0 - 60 * MIN, readAt: T0 }, WIDE)
+  const yOf = (ink: string) => Number(new RegExp(`y="([\\d.]+)" font-size="12" font-weight="700" class="t-${ink}"`).exec(burn?.source ?? '')?.[1])
+  expect(burn?.source).toContain('class="t-done">4</text>')
+  expect(burn?.source).toContain('class="t-starting">5</text>')
+  expect(yOf('done') - yOf('starting')).toBeGreaterThanOrEqual(14)
+})

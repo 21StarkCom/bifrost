@@ -211,7 +211,7 @@ export function runSvg(
   const middle =
     `<text x="${cx}" y="${cy + 7}" font-size="32" font-weight="700" text-anchor="middle" class="f-strong">${counts.done}</text>` +
     `<text x="${cx}" y="${cy + 24}" font-size="11" text-anchor="middle" class="f-label">of ${total} done</text>`
-  const x0 = 150
+  const x0 = 146
   const stats =
     `<text x="${x0}" y="38">` +
     `<tspan font-size="26" font-weight="700" class="f-starting">${counts.inProgress}</tspan>` +
@@ -220,10 +220,10 @@ export function runSvg(
     `<tspan dx="6" font-size="13" class="f-label">not started</tspan></text>`
   const rule = `<line x1="${x0}" x2="${wide}" y1="54.5" y2="54.5" class="s-track" stroke-width="1"/>`
   // The key, in the ring's order, down two columns of three.
-  const column = (wide - x0 - 28) / 2
+  const column = (wide - x0 - 20) / 2
   const key = parts
     .map((p, i) => {
-      const x = x0 + Math.floor(i / 3) * (column + 28)
+      const x = x0 + Math.floor(i / 3) * (column + 20)
       const y = 78 + (i % 3) * 23
 
       return (
@@ -290,7 +290,7 @@ export function burnSvg(
     `<text x="${left}" y="${H - 6}" font-size="11" class="f-label">${clockOf(start)}</text>` +
     `<text x="${n(right)}" y="${H - 6}" font-size="11" text-anchor="end" class="f-label">now</text>`
   const dots = closes.map((t, i) => `<circle cx="${n(x(t))}" cy="${n(y(i + 1))}" r="3.5" class="f-done"/>`).join('')
-  // Each line's count at now, beside its end; one count when the two lines end together.
+  // Each line's count at now, beside its end; one count when the two lines end together, and the started count a line above the done one when they end close.
   const ends =
     `<circle cx="${n(x(end))}" cy="${n(y(closes.length))}" r="8" class="f-done" fill-opacity="0.2"/>` +
     `<circle cx="${n(x(end))}" cy="${n(y(closes.length))}" r="4" class="f-done"/>` +
@@ -298,7 +298,7 @@ export function burnSvg(
     (begun.length === closes.length
       ? ''
       : `<circle cx="${n(x(end))}" cy="${n(y(begun.length))}" r="3" class="f-starting"/>` +
-        `<text x="${n(right + 12)}" y="${n(y(begun.length) + 4)}" font-size="12" font-weight="700" class="t-starting">${begun.length}</text>`)
+        `<text x="${n(right + 12)}" y="${n(Math.min(y(begun.length), y(closes.length) - 14) + 4)}" font-size="12" font-weight="700" class="t-starting">${begun.length}</text>`)
 
   return {
     source: svg(
