@@ -1033,6 +1033,8 @@ test('words break at spaces into rows no wider than the room, and a word too lon
   expect(wrapWords('abcdefgh to', 4)).toEqual(['abcd', 'efgh', 'to'])
   expect(wrapWords('  spaced   words ', 20)).toEqual(['spaced words'])
   expect(wrapWords('', 10)).toEqual([])
+  // An emoji is two code units: a break never splits one.
+  expect(wrapWords('abc🚀de', 4)).toEqual(['abc', '🚀de'])
   const rows = wrapWords(LONG, 17)
   expect(rows.join(' ')).toBe(LONG)
   for (const row of rows) expect(row.length).toBeLessThanOrEqual(17)
@@ -3592,6 +3594,30 @@ test("with Pictures on, a long epic title's rows each count in the map, so each 
   expect(await pane.find({ type: 'Image', key: `fan-${rows - 1}` })).toBeDefined()
   expect(await pane.find({ type: 'Image', key: `fan-${rows}` })).toBeUndefined()
   expect(await pane.find({ type: 'Text', text: /…/ })).toBeUndefined()
+})
+
+test('with Pictures on, a pane too narrow for 8 cells of title beside the trunk draws the text Overview, which cuts no title', async ($, on) => {
+  // A pane is never narrower than 40 columns, so only a long id leaves a title too little room beside the trunk.
+  const id = 'LONGPROJECTKEYX-1234567890'
+  const disk = {
+    'super-SUPER-1.json': JSON.stringify({ session: 'sg', epics: [id], grus: { [id]: { launch: null, session: null, state: 'queued' } } }),
+  }
+  const seen = stage(on, disk, { session: 'sg', root: '/r' })
+  seen.isPlaced = true
+  seen.alfred = { exitCode: 0, stdout: JSON.stringify({ item: { name: LONG } }) }
+  on('store.get', () => ({ value: undefined }))
+  on('ui.blit', () => ({ value: {} }))
+  const clock = mock.clock(on, { now: T0 })
+  await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
+  await clock.advance(1000)
+  await clock.advance(1000)
+
+  // 40 columns: the trunk and `[<id>] ` leave the title fewer than 8 cells, so the map would cut its rows.
+  const pane = await $.ui.mount({ ...SUPER_PANE, props: { ...SUPER_PANE.props, bodyColumns: 40 } })
+  expect(await pane.find({ type: 'Image', key: 'fan-0' })).toBeUndefined()
+  const label = await pane.find({ type: 'Text', text: new RegExp(`^\\[${id}\\] Reads`) })
+  expect(label?.props.wrap).toBeUndefined()
+  expect(String(label?.text).split('\n').join(' ').replace(/\s+/g, ' ')).toBe(`[${id}] ${LONG}`)
 })
 
 test("an ended Super-Gru run keeps its pictures, with its clock at the run's end, and no poll moves it", async ($, on) => {

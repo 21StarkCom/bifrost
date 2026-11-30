@@ -215,11 +215,13 @@ export type PaneView = {
 export const cut = (words: string, room: number) => (words.length > room ? `${words.slice(0, Math.max(room - 1, 1))}…` : words)
 
 /** The fewest cells a title's rows get, however narrow the pane: past them, a row is wider than its room and the surface wraps it. */
-const TITLE_MIN = 8
+export const TITLE_MIN = 8
 
 /**
  * Words as rows of at most `room` cells, broken at spaces; a word longer than
- * a row is broken inside. Every word is kept: nothing is cut.
+ * a row is broken inside. Every word is kept: nothing is cut. A letter counts
+ * as one cell, as `cut` counts it: a wide letter (CJK) takes two, so its row
+ * can be wider than `room`, and the surface wraps that row again.
  */
 export function wrapWords(words: string, room: number): string[] {
   const width = Math.max(room, 1)
@@ -231,8 +233,10 @@ export function wrapWords(words: string, room: number): string[] {
     while (rest.length > width) {
       if (row !== '') rows.push(row)
       row = ''
-      rows.push(rest.slice(0, width))
-      rest = rest.slice(width)
+      // Never split a surrogate pair: an emoji at the break goes whole to the next row.
+      const at = width > 1 && /[\uD800-\uDBFF]/.test(rest.charAt(width - 1)) ? width - 1 : width
+      rows.push(rest.slice(0, at))
+      rest = rest.slice(at)
     }
     if (row === '') row = rest
     else if (row.length + 1 + rest.length <= width) row = `${row} ${rest}`

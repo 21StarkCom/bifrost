@@ -28,6 +28,7 @@ import {
   statsTop,
   tabBar,
   ticketLabel,
+  TITLE_MIN,
   toggle,
   under,
   wideFor,
@@ -245,7 +246,9 @@ const MAP_ROWS_MAX = 120
  * name. Every word stays text, at the right of the trunk. Each row beside
  * the trunk is one cell high and never wraps: a long title is broken into
  * rows here, and each one counts. The trunk is a picture for each row, so
- * each line meets its row. Null when the list is too long.
+ * each line meets its row. Null when the list is too long, or when the pane
+ * leaves a title fewer than TITLE_MIN cells beside the trunk: a row would be
+ * cut there, and the text Overview cuts none.
  */
 function mapOverview(ui: UI, w: number, b: SuperBoard) {
   const { Box, Text, P } = ui
@@ -256,6 +259,7 @@ function mapOverview(ui: UI, w: number, b: SuperBoard) {
   const shown = BAR_STATES.filter(state => count(state) > 0)
   // `[` and `]` around the widest id.
   const idWidth = Math.max(...b.rows.map(r => r.epic.length + 2), 6)
+  if (room - idWidth - 1 < TITLE_MIN) return null
   // A line takes what the longest words after a line leave, LINE_MIN to LINE_MAX cells: all are one width, so two lines compare.
   const longest = Math.max(
     0,
