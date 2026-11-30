@@ -8,7 +8,7 @@ when the pane is the window's only one.
 of a finished run; none restates it.
 The full muxctl behaviour below was live-verified against mux-control's TS
 engine (`close-session.ts`, `poison-pill.ts` and the CLI entry, then named
-hermod) plus an observed real run under STARK-6166 — it is spec, not hints.
+hermod) — it is spec, not hints.
 
 `muxctl` is the command of mux-control, which was named hermod before 0.53.0.
 A host whose install predates 0.53.0 has only `hermod`: run each `muxctl` line
@@ -88,9 +88,9 @@ Claude, the quit lands inside a running `sleep 120`, and the teardown is done
 about a second after the arm. In tmux, closing it kills your pane, and
 with it the window when your pane is that window's only one. The quit verb is
 muxctl's problem, not yours (`/exit` on Claude, `/quit` on Codex), so both
-runtimes run this identical line. The tmux pane needs a mux-control after v0.37.0
-(STARK-11364, merge commit `e1f2c5a`): v0.37.0 and earlier refuse a tmux pane
-in the foreground, exit 2, which is the report-and-stop in
+runtimes run this identical line. The tmux pane needs a mux-control after
+v0.37.0: v0.37.0 and earlier refuse a tmux pane in the foreground, exit 2,
+which is the report-and-stop in
 [It can still fall short](#it-can-still-fall-short-and-no-answer-to-that-is---force).
 
 ## Four rules about when
@@ -162,8 +162,8 @@ in the foreground, exit 2, which is the report-and-stop in
   it answers `not_found`.
 
   This is a workaround with an end date. From `mux-control v0.20.0`, `panes` resolves
-  from the live tree itself (STARK-7262; measured there: a bogus stamp on the
-  literal prefix is ignored and the count comes back right). The two steps stay
+  from the live tree itself: a bogus stamp on the literal prefix is ignored and
+  the count comes back right. The two steps stay
   correct there — the pasted id is simply what muxctl would have found — so keep
   them until this contract pins a minimum mux-control version. On that version the
   stamp is ignored once your surface resolves, so a wrongly pasted id produces
@@ -263,8 +263,8 @@ raw recorded cwd, which drifts into a subdirectory the moment anything in your
 session runs there (measured: a session that had been in `<worktree>/tools`
 reported `"worktree":"<worktree>/tools"` and
 `"detail":"…remove worktree <worktree>/tools…"`, while the removal would still
-have correctly targeted `<worktree>`). That was STARK-6168, a mux-control bug, fixed
-in `mux-control v0.20.0` (`845787e`: the ack reports the resolved toplevel). On
+have correctly targeted `<worktree>`). `mux-control v0.20.0` fixed the reported
+path: its ack reports the resolved toplevel. On
 v0.19.0 **never read the reported path as the worktree root**; until this
 contract pins a minimum mux-control version, do not rest anything on it on any
 version. It is still guaranteed to be *inside* your worktree, which is all the
