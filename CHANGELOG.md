@@ -479,6 +479,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - Gru leadership transfer can replace operating limits that named the previous leader or held an already-finished phase (`resume --limits-file`), revalidated like `init`. Only an incoming leader may replace them — a sitting leader cannot rewrite the limits binding itself — and the event records both the removed and the installed array. The flag is refused on every other verb rather than ignored.
 
 ### Changed
+<!-- idun:pr-merge pr=550 runId=550 sha=4bb3ffba -->
+- README now lists a `/plugin install` line for each of the seven skill plugins in the marketplace.
 <!-- idun:pr-merge pr=547 runId=547 sha=0ea1c086 -->
 - stark-progress 0.34.0: each terminal Overview (Gru, ticket, Super-Gru) opens on the desktop's two-question card, and "What is happening now?" replaces the old status question.
 <!-- idun:pr-merge pr=542 runId=542 sha=7666f1fe -->
