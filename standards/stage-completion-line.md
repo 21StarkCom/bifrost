@@ -5,11 +5,8 @@ produced. It invokes each stage through its plain slash command — **never with
 `--json`** — so the completion channel must live on the stage's *normal* output
 path.
 
-> **No caller consumes this today, and no stage emits it.** `/stark-forge`
-> chained the stages and was retired on 2026-07-26; nothing since parses the
-> line. `/stark-copilot` was its last emitter and was retired on 2026-09-01
-> (STARK-2100). The format below is preserved as the contract any future
-> emitter/chainer should follow.
+> **No caller consumes this line today, and no stage emits it.** The format
+> below is the contract that any future emitter or chainer follows.
 
 This file is the single owner of that channel's format. A stage that forge
 orchestrates emits it; a stage run standalone emits it too (it is additive
