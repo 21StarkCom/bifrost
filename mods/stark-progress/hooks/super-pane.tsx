@@ -12,6 +12,7 @@ import {
   divider,
   githubFoot,
   githubHead,
+  hangingTitle,
   keyOf,
   logTab,
   markText,
@@ -117,17 +118,18 @@ const isQuietRow = (r: SuperRow) => r.state === 'waiting' || r.state === 'done'
 
 /**
  * One epic: `[STARK-n] <title>`, its id padded so every title starts in one
- * column, the title cut only at the pane's edge. An epic in work or blocked
- * adds its bar below; a waiting or done one is one line, in the dim text.
+ * column, the whole title in as many rows as it needs, each under its first
+ * letter. An epic in work or blocked adds its bar below; a waiting or done
+ * one has no bar, and its title is in the dim text.
  */
 function epicRow(ui: UI, w: number, r: SuperRow, idWidth: number, barWidth: number) {
   const { Box, Text, P } = ui
   const isQuiet = isQuietRow(r)
-  const title = r.title === null ? '' : cut(r.title, Math.max(w - idWidth - 1, 2))
+  const title = r.title === null ? '' : hangingTitle(ui, r.title, idWidth, w)
 
   return (
     <Box key={`e-${r.epic}`} flexDirection="column">
-      <Text wrap="truncate-end">
+      <Text>
         <Text color={P.id}>{`[${r.epic}]`.padEnd(idWidth)}</Text>
         {title !== '' && <Text color={isQuiet ? P.text : undefined}>{` ${title}`}</Text>}
       </Text>
@@ -241,8 +243,9 @@ const MAP_ROWS_MAX = 120
  * epic's row: an epic in work or blocked has its own line under its name, with
  * a stop for each of its tickets; one that waits or is done ends beside its
  * name. Every word stays text, at the right of the trunk. Each row beside
- * the trunk is one cell high and never wraps, and the trunk is a picture for
- * each of them, so each line meets its row. Null when the list is too long.
+ * the trunk is one cell high and never wraps: a long title is broken into
+ * rows here, and each one counts. The trunk is a picture for each row, so
+ * each line meets its row. Null when the list is too long.
  */
 function mapOverview(ui: UI, w: number, b: SuperBoard) {
   const { Box, Text, P } = ui
@@ -275,7 +278,9 @@ function mapOverview(ui: UI, w: number, b: SuperBoard) {
       divider(ui, room, name, rows.length, true),
       ...rows.map(r => {
         const isQuiet = isQuietRow(r)
-        const title = r.title === null ? '' : cut(r.title, Math.max(room - idWidth - 1, 2))
+        // The whole title, its rows each under its first letter: every row is no wider than the room, so none wraps.
+        const title = r.title === null ? '' : hangingTitle(ui, r.title, idWidth, room)
+        const titleRows = title === '' ? 1 : title.split('\n').length
         const label = (
           <Text wrap="truncate-end">
             <Text color={P.id}>{`[${r.epic}]`.padEnd(idWidth)}</Text>
@@ -283,13 +288,14 @@ function mapOverview(ui: UI, w: number, b: SuperBoard) {
           </Text>
         )
         if (isQuiet) {
+          // The line ends beside the title's first row; the trunk runs on past its other rows.
           lines.push({ row: at, state: r.state, isOpen: false })
-          at += 1
+          at += titleRows
 
           return <Box key={`e-${r.epic}`}>{label}</Box>
         }
-        lines.push({ row: at + 1, state: r.state, isOpen: true })
-        at += 2
+        lines.push({ row: at + titleRows, state: r.state, isOpen: true })
+        at += titleRows + 1
         const words = progressWords(r)
 
         return (

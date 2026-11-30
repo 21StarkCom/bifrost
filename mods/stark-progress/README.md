@@ -338,7 +338,10 @@ then the title in the text's color, dimmed on a done or not started row (and
 on the Log tab). In the terminal the id is lavender (`#c9b3f5`, 8.1:1 on the
 pane), a color no state uses; elsewhere it takes the app's accent. The title is
 the ticket file's, else the run file's `titles` entry; a ticket that neither
-names shows its id alone.
+names shows its id alone. The title is always whole, never cut with `…`: a
+title wider than the pane goes on in more rows, broken at spaces, and each
+row after the first starts under the title's first letter. Off the terminal
+a letter is not one cell wide, so there the app wraps the title itself.
 
 **An open worker tab.** A row whose worker tab is open draws its id as
 ` STARK-n `, bold, on the id's lavender (the pane's `#262626` on `#c9b3f5`,
@@ -705,7 +708,9 @@ two questions, as the text Overview opens.
   leaves the trunk to the right on its epic's row, in its state's color:
   green for done, blue for in work, red for blocked, and a thin gray line for
   an epic that waits. A line that waits ends in a ring beside its epic's
-  name, and one that is done in a dot. At most 6 pixels stand between two
+  name, and one that is done in a dot. A long title takes more rows, each
+  under its first letter; the line leaves on its first row, and the trunk
+  counts each row. At most 6 pixels stand between two
   lines; more lines than 10 cells hold at that stand closer. A list of more
   than 120 rows draws as text.
 - An epic in work or blocked has its own line under its name, in place of its
@@ -937,11 +942,12 @@ with no count cut:
   In work, Waiting and Done, each group in the run's order and left out when
   empty. Each epic is `[STARK-n] <title>`, the id padded so every title
   starts in one column, and the title alfred gives, less its `EPIC:`,
-  `[tag]` and `repo: ` leads, cut only at the pane's edge. An epic in work
-  or blocked adds a line: a bar of its tickets done (8 to 24 cells, one width
-  for all), then `<done> of <total> done`, `· <n> blocked` in red, and
-  `· Gru <state>`; with no ticket list, `no ticket list yet · Gru <state>`.
-  A waiting or done epic is one line, in the dim text. Below the groups,
+  `[tag]` and `repo: ` leads, always whole: a title wider than the pane goes
+  on in more rows, each under its first letter, never cut with `…`. An epic
+  in work or blocked adds a line: a bar of its tickets done (8 to 24 cells,
+  one width for all), then `<done> of <total> done`, `· <n> blocked` in red,
+  and `· Gru <state>`; with no ticket list, `no ticket list yet · Gru <state>`.
+  A waiting or done epic has no bar, and its title is in the dim text. Below the groups,
   each blocked ticket of each epic is worth a look, with the last line of its
   log as what it waits on.
 - **Log** (`l`): the newest 50 steps of Super-Gru's own log
@@ -1036,13 +1042,15 @@ o: Overview   l: Log   t: Mega stats   g: GitHub   s: Settings
 
 [STARK-18447] Lumiere video and audio
   ████████████████████────  10 of 12 done · Gru live
-[STARK-18443] Lumiere local model runtime: upscale, ONNX and ma…
+[STARK-18443] Lumiere local model runtime: upscale, ONNX and
+              matting on the GPU
   ██████████████████▋─────  7 of 9 done · Gru live
 
 ── Waiting · 8 ─────────────────────────────────────────────────
 
 [STARK-18450] Lumiere repo checks that fail closed
-[STARK-4785]  Lumiere web playground: browser AI image editor (…
+[STARK-4785]  Lumiere web playground: browser AI image editor
+              (layers and masks)
 
 ── Done · 7 ────────────────────────────────────────────────────
 
