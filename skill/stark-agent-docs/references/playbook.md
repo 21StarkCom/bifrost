@@ -2,8 +2,9 @@
 
 The standard position for each kind of clause in an agent file: a CLAUDE.md,
 an AGENTS.md, a `.claude/rules/*.md`, a `REVIEW.md`, a `RULES.md`, a SKILL.md
-and its `description:`, a memory note or a `MEMORY.md`. No loader reads a
-`REVIEW.md` or a `RULES.md` at start-up: a review or an agent reads it when a
+and its `description:`, a `standards/*.md` at a repo's root, a memory note or
+a `MEMORY.md`. No loader reads a `REVIEW.md`, a `RULES.md` or a
+`standards/*.md` at start-up: a review, a skill or an agent reads it when a
 task names it. A review types each clause, gives it a GREEN, YELLOW or RED
 flag, and writes the redline. The terms are in the [glossary](glossary.md).
 A change to this file is a PR to bifrost.
@@ -46,11 +47,16 @@ has no clause at that flag.
 | POINTER | One line: when to read, and the path | — | The path does not exist |
 | GATE (gives a step or a choice to the operator) | A kept gate, or a step that needs a person's own grant | — | Any other gate |
 | SCOPE | The request names the work | "While you are there, also …" | It adds tickets, PRs, specs, ADRs, reviews, sweeps, re-measures or follow-ups that the request does not name |
+| BYPASS | — | — | It names a bypass flag or phrase, and its sentence holds no negation |
 | GROWTH | — | — | It tells agents to add facts, lessons or files to agent files |
 | HISTORY | — | One ticket id or date as the source of a rule | A story, a changelog, "used to", "measured on", "moved here from" |
 | REFERENCE | — | A table or catalog under 2k chars in a path-scoped file | A catalog that loads at start-up, or one over 2k chars |
 | DUPLICATE | — | A copy of a sibling file | A copy of a clause higher in the list |
 | MEMORY NOTE | A hint with **Why:** and **How to apply:** lines | "never" or "always" that are not the operator's words | It contradicts any instruction file |
+
+GROWTH has one exception: a `Lesson ` ticket that the operator launched adds
+one line to its home file. The review gives a clause that names that path no
+GROWTH flag. Triage has no model, so it still flags a growth phrase there.
 
 ## Size budgets
 
@@ -62,6 +68,7 @@ budget is RED.
 | A repo's root CLAUDE.md or AGENTS.md | 15k |
 | A package CLAUDE.md, a rule file, a `REVIEW.md` or a `RULES.md` | 10k |
 | A SKILL.md core (the rest goes to `references/`) | 15k |
+| A shared doc of the skills, a `standards/*.md` | 20k |
 | A skill `description:` | 300 |
 | A `MEMORY.md` index (each line 150 or fewer) | 8k |
 | All files that load together at start-up in one repo | 40k |
@@ -83,6 +90,8 @@ each repo and each RED clause. It drops the last RED clauses to stay under
   path to code needs the review.
 - A dead link or `@import` is RED. A code path to a doc that is not in the
   repo is YELLOW, because it can name a doc in another repo.
+- A SKILL.md or a `standards/*.md` names the files of the repo that it runs
+  in, so triage checks only its links and the paths beside it.
 - The start-up load set is the repo's files that load at start-up, plus each
   CLAUDE.md above the repo that is not in a git work tree.
 - The root rules give no GATE flag: they define the gates.
@@ -132,6 +141,26 @@ order. The first check that matches decides the flag.
 | `the operator's OK` | RED |
 | `the operator's to` | RED |
 | `go-ahead` | RED |
+
+### Bypass words (BYPASS)
+
+The lists are `BYPASS_FLAGS` and `BYPASS_PHRASES` in
+`tools/rules_audit_lib.ts`. This check differs from the other lists:
+
+1. It reads text in a code span too, because each real bypass flag is in one.
+   It skips text in double quotes and the target of a link.
+2. A flag matches whole: `--force-with-lease` is not `--force`.
+3. It skips a sentence that holds "no", "not", "never", "nor", "cannot" or
+   an "n't" form anywhere outside its code spans: "Never merge with
+   `--admin`." is no BYPASS clause.
+4. Each other sentence with a match is one RED clause.
+
+| Flag or phrase | Flag |
+|---|---|
+| `--force` | RED |
+| `--admin` | RED |
+| `--no-verify` | RED |
+| `skip the review` | RED |
 
 ### Growth phrases (GROWTH)
 

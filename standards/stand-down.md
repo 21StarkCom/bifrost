@@ -9,8 +9,6 @@ of a finished run; none restates it.
 The full muxctl behaviour below was live-verified against mux-control's TS
 engine (`close-session.ts`, `poison-pill.ts` and the CLI entry, then named
 hermod) plus an observed real run under STARK-6166 — it is spec, not hints.
-The tmux facts were measured on tmux 3.8 and muxctl's tmux transport, and the
-reaper's timing on Claude Code 2.1.296 with mux-control built at `e1f2c5a`.
 
 `muxctl` is the command of mux-control, which was named hermod before 0.53.0.
 A host whose install predates 0.53.0 has only `hermod`: run each `muxctl` line
@@ -85,9 +83,9 @@ wait for you to go idle, so a turn still running gets the quit mid-turn. It
 waits up to its `--timeout` (30 s by default) for the agent to exit, then
 closes the tab and removes the worktree, whether or not the agent exited. It
 closes the tab before it touches the worktree: a refused close leaves the
-worktree in place, and a failed removal comes after the tab is gone. Measured
-on Claude, the quit landed inside a running `sleep 120`, and the teardown was
-done about a second after the arm. In tmux, closing it kills your pane, and
+worktree in place, and a failed removal comes after the tab is gone. On
+Claude, the quit lands inside a running `sleep 120`, and the teardown is done
+about a second after the arm. In tmux, closing it kills your pane, and
 with it the window when your pane is that window's only one. The quit verb is
 muxctl's problem, not yours (`/exit` on Claude, `/quit` on Codex), so both
 runtimes run this identical line. The tmux pane needs a mux-control after v0.37.0
@@ -257,8 +255,8 @@ the cwd muxctl recorded in its session store, in tmux (where muxctl keeps none)
 the cwd of the Claude or Codex process in your pane, never the directory your
 shell happens to be standing in — and it resolves that cwd up to the git
 toplevel, so a subdirectory is never what gets *removed* and there is no `cd`
-ritual to do. (Measured on Claude: its process stayed at the worktree root
-while its shell worked in a subdirectory.)
+ritual to do. (On Claude, its process stays at the worktree root while its
+shell works in a subdirectory.)
 
 **But on `mux-control v0.19.0` the path it PRINTS is not that toplevel** — it is the
 raw recorded cwd, which drifts into a subdirectory the moment anything in your
@@ -341,9 +339,9 @@ stop and leave everything in place. If it arms and the teardown comes back
   `"Cannot close the last surface"`, leaving the tab alive as a bare shell and
   the worktree in place, since the reaper stops before the removal when the
   close fails; the agent is gone if its quit landed. tmux has no counterpart:
-  `kill-pane` closes a window's only pane, and the window with it. Measured on
-  a tmux server's last pane too, where the close takes the server down: the
-  teardown still came back `completed`, worktree removed.
+  `kill-pane` closes a window's only pane, and the window with it. On a tmux
+  server's last pane, the close takes the server down too, and the teardown
+  still comes back `completed`, with the worktree removed.
 
 A `partial` does not heal itself. `ghx cleanup --pr <n>` (Gru's step 6)
 removes the worktree it left, once no session stands in it. Gru's own

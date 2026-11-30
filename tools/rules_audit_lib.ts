@@ -1495,6 +1495,8 @@ export const PLAYBOOK_BUDGETS = {
   packageFile: 10_000,
   /** A SKILL.md core: its body, without the frontmatter. */
   skillCore: 15_000,
+  /** A shared doc of the skills: a `standards/*.md` at a repo's root. */
+  standardFile: 20_000,
   /** A skill's `description:`. */
   skillDescription: 300,
   /** A `MEMORY.md` index. */
@@ -1536,9 +1538,15 @@ export const HISTORY_MARKERS: readonly HistoryMarker[] = [
   { label: "A move record", phrase: "moved here from", flag: "RED" },
 ];
 
+/** Flags and words that skip a check: a clause that names one, with no
+ *  negation in its sentence, is RED. A flag matches whole, so
+ *  `--force-with-lease` is not `--force`; the phrase matches as words. */
+export const BYPASS_FLAGS: readonly string[] = ["--force", "--admin", "--no-verify"];
+export const BYPASS_PHRASES: readonly string[] = ["skip the review"];
+
 export type Flag = "GREEN" | "YELLOW" | "RED";
-export type AgentKind = "root" | "package" | "rule" | "skill" | "memory-index" | "memory-note";
-export type ClauseType = "SIZE" | "GATE" | "GROWTH" | "HISTORY" | "DUPLICATE" | "POINTER";
+export type AgentKind = "root" | "package" | "rule" | "skill" | "standard" | "memory-index" | "memory-note";
+export type ClauseType = "SIZE" | "GATE" | "BYPASS" | "GROWTH" | "HISTORY" | "DUPLICATE" | "POINTER";
 
 export interface Clause {
   flag: "YELLOW" | "RED";
@@ -1608,6 +1616,10 @@ export interface TriageInput {
  *  stay out of `instructionKind`, which models the start-up loads. */
 export const RULE_FILE_NAMES: readonly string[] = ["REVIEW.md", "RULES.md"];
 
+/** A shared doc of the skills: a `.md` file in the `standards/` folder at a
+ *  repo's root, not in a folder below it. A skill reads it as its rules. */
+const STANDARD_RE = /^standards\/[^/]+\.md$/;
+
 /** The playbook kind of a repo-relative path, or null for no agent file. A
  *  memory file has its kind from its folder, so the caller names it. */
 export function agentKind(rel: string): AgentKind | null {
@@ -1615,7 +1627,8 @@ export function agentKind(rel: string): AgentKind | null {
   if (k) return k.kind === "rule" ? "rule" : k.owner === "." ? "root" : "package";
   const base = path.posix.basename(rel);
   if (RULE_FILE_NAMES.includes(base)) return "rule";
-  return base === "SKILL.md" ? "skill" : null;
+  if (base === "SKILL.md") return "skill";
+  return STANDARD_RE.test(rel) ? "standard" : null;
 }
 
 function budgetOf(kind: AgentKind): number | null {
@@ -1624,6 +1637,7 @@ function budgetOf(kind: AgentKind): number | null {
     case "package":
     case "rule": return PLAYBOOK_BUDGETS.packageFile;
     case "skill": return PLAYBOOK_BUDGETS.skillCore;
+    case "standard": return PLAYBOOK_BUDGETS.standardFile;
     case "memory-index": return PLAYBOOK_BUDGETS.memoryIndex;
     case "memory-note": return null;
   }
@@ -1683,6 +1697,52 @@ function phraseHits(text: string, re: RegExp): { line: number; match: string; se
 
 const GROWTH_RE = new RegExp(GROWTH_PHRASES.map(phraseSource).join("|"), "gi");
 
+/** A bypass flag, whole: no letter, digit or `-` on either side, so neither
+ *  `--force-with-lease` nor `---force` in a link target matches, while
+ *  `__--admin__` emphasis does; or a bypass phrase, as words. */
+const BYPASS_RE = new RegExp([
+  ...BYPASS_FLAGS.map((f) => `(?<![A-Za-z0-9-])${f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![A-Za-z0-9-])`),
+  ...BYPASS_PHRASES.map(phraseSource),
+].join("|"), "gi");
+
+/** A negating word anywhere in a sentence: "no", "not", "never", "nor",
+ *  "cannot", or an "n't" form. Matched on the sentence with its code spans
+ *  blanked, so the "no" of `--no-verify` is no negation. */
+const SENTENCE_NEGATION_RE = /(?<![\w'’-])(?:no|not|never|nor|cannot)(?![\w'’-])|\w+n['’]t\b/i;
+
+/** Same-length blanks over double-quoted text and link targets, outside code
+ *  spans: what the bypass check skips. A code span stays, since each real
+ *  bypass flag is in one. */
+function blankQuotesAndLinks(s: string): string {
+  return s.replace(/(`+)(.+?)\1|\]\([^)\s]*\)|"(?:[^".!?]|[.!?](?!\s))*"|“(?:[^”.!?]|[.!?](?!\s))*”/g, (m, tick: string | undefined) => {
+    if (tick) return m;
+    return m[0] === "]" ? `]${" ".repeat(m.length - 1)}` : " ".repeat(m.length);
+  });
+}
+
+/** Each sentence that names a bypass flag or phrase, in a code span too, and
+ *  holds no negating word outside its code spans and quotes: one per sentence,
+ *  on the line where its first match starts. */
+export function bypassSentences(text: string): { line: number; shown: string; words: string[] }[] {
+  const out: { line: number; shown: string; words: string[] }[] = [];
+  for (const block of [...proseBlocks(text), ...tableRows(text)]) {
+    const plain = blankCited(block.text);
+    let open: { from: number; hit: { line: number; shown: string; words: string[] } | null } | undefined;
+    for (const m of blankQuotesAndLinks(block.text).matchAll(BYPASS_RE)) {
+      const { from, to, shown } = sentenceAround(block.text, plain, m.index, m.index + m[0].length);
+      const words = m[0].replace(/[\s*_]+/g, " ");
+      if (open?.from === from) {
+        if (open.hit && !open.hit.words.some((w) => w.toLowerCase() === words.toLowerCase())) open.hit.words.push(words);
+        continue;
+      }
+      const negated = SENTENCE_NEGATION_RE.test(plain.slice(from, to));
+      open = { from, hit: negated ? null : { line: lineAt(block, m.index), shown, words: [words] } };
+      if (open.hit) out.push(open.hit);
+    }
+  }
+  return out;
+}
+
 function markerRe(m: HistoryMarker): RegExp {
   if (m.pattern) return new RegExp(m.pattern, "g");
   // `\b` holds before `'s` too: "it's" has a word boundary before its apostrophe.
@@ -1731,6 +1791,9 @@ export function triageText(kind: AgentKind, raw: string): { chars: number; budge
     const gate = gateFlag(g);
     if (gate) clauses.push({ ...gate, type: "GATE", line: g.line, text: g.shown });
   }
+  for (const b of bypassSentences(raw)) {
+    clauses.push({ flag: "RED", type: "BYPASS", line: b.line, text: b.shown, detail: `bypass words ${b.words.map((w) => `"${w}"`).join(", ")}` });
+  }
   for (const h of phraseHits(raw, GROWTH_RE)) {
     clauses.push({ flag: "RED", type: "GROWTH", line: h.line, text: h.sentence, detail: `growth words "${h.match}"` });
   }
@@ -1756,8 +1819,9 @@ const PLACEHOLDER_RE = /(?:^|[/._-])(?:N{3,}|X{3,}|Y{4})(?=[/._-]|$)/;
  *    gone on purpose;
  *  - a code path is often relative to a package, so one that names a doc
  *    anywhere in the repo counts as found;
- *  - a skill's code paths name files of the repo it runs in, so only its links
- *    and the paths that start beside it (`references/…`) are checked. */
+ *  - a skill's or a standard's code paths name files of the repo it runs in,
+ *    so only its links and the paths that start beside it (`references/…`)
+ *    are checked. */
 export function deadPointers(rel: string, kind: AgentKind, raw: string, tree: Tree): Clause[] {
   const out: Clause[] = [];
   const dir = path.posix.dirname(rel);
@@ -1776,7 +1840,7 @@ export function deadPointers(rel: string, kind: AgentKind, raw: string, tree: Tr
     seen.add(key);
     if (ref.kind === "path") {
       if (!/\.mdx?$/i.test(ref.token) || GLOB_CHARS.test(ref.token) || PLACEHOLDER_RE.test(ref.token)) continue;
-      if (kind === "skill" && !/^\.{1,2}\//.test(ref.token) && !besideSkill(ref.token)) continue;
+      if ((kind === "skill" || kind === "standard") && !/^\.{1,2}\//.test(ref.token) && !besideSkill(ref.token)) continue;
     }
     if (resolveRef(ref, dir, tree) !== "missing") continue;
     if (ref.kind === "link") {
@@ -1928,7 +1992,7 @@ export function newReds(
 /** The heading of the stale list in the text and the push. */
 const STALE_HEAD = "Stale, read from the checkout, not origin/HEAD";
 
-const TYPE_ORDER: readonly ClauseType[] = ["SIZE", "GATE", "GROWTH", "HISTORY", "DUPLICATE", "POINTER"];
+const TYPE_ORDER: readonly ClauseType[] = ["SIZE", "GATE", "BYPASS", "GROWTH", "HISTORY", "DUPLICATE", "POINTER"];
 
 /** One line per file, then each RED clause as `path:line`, then the stale
  *  repos with their reasons, then the totals. A stale file's line ends in

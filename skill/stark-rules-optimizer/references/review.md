@@ -111,6 +111,7 @@ The standard redline of each type:
 | POINTER | Point at the path that exists, or delete the pointer. |
 | GATE | Rewrite it so that the agent takes the step. |
 | SCOPE | Delete the added work. |
+| BYPASS | Rewrite it so that it names the bypass only to forbid it, or delete the clause. |
 | GROWTH | Delete the clause. |
 | HISTORY | Keep the rule, and delete the story, the ticket id or the date. |
 | REFERENCE | Keep a one-line pointer, and move the catalog to `docs/`. |

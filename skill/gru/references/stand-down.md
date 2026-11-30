@@ -21,16 +21,16 @@ the contract's "after `ghx pr-merge` and the ticket close":
   and a rerun `start` resumes the run in this tab, so either one keeps the
   tab. A ticket that your leader's `stand down` left unstarted does not.
   With a muninn leader or with none, these terms are the same.
-- **Your report.** With a [muninn leader](leader-muninn.md), it is step 6's
-  `report:` send, completed when `send.sh` exits 0. On a Jira epic, also
-  comment it on the epic first, by
-  [the spine's Jira progress comments](../../../standards/worker-spine.md#jira-progress-comments).
-  With none, the report in
-  your tab closes with the tab. So first comment it on the epic, or on the
-  first ticket of `--tickets`
-  (`alfred task comment --body-file <file> STARK-n`). Write the file under
-  `mktemp -d`, outside your worktree: a file inside it fails the contract's
-  clean-tree check. Then send one
+- **Your report.** First comment it on the epic, or on the first ticket of
+  `--tickets` (`alfred task comment --body-file <file> STARK-n`), with a
+  [muninn leader](leader-muninn.md) or with none. On a STARK ticket, it ends
+  with the run's Run notes block. On a Jira epic, it takes the shape of
+  [the spine's Jira progress comments](../../../standards/worker-spine.md#jira-progress-comments),
+  with no Run notes block. Write the file under `mktemp -d`, outside your
+  worktree: a file inside it fails the contract's clean-tree check. With a
+  muninn leader, your report is then step 6's `report:` send, completed when
+  `send.sh` exits 0. With none, the report in your tab closes with the tab,
+  so then send one
   `muxctl notify send "<launch id> done: <n> tickets closed; report on STARK-n"`.
   Anything you see go wrong in a check or the poison-pill foreground goes
   into one more line of your report before you arm or stop.

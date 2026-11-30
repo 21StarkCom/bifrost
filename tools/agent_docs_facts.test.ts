@@ -16,7 +16,9 @@ import {
   INDEX_MAX_LINES,
 } from "./memory_tidy_lib.ts";
 import { CODEX_DEFAULT_MAX_BYTES } from "./rules_load_lib.ts";
-import { GATE_PHRASES, GATE_STEP_PHRASES, GROWTH_PHRASES, HISTORY_MARKERS, PLAYBOOK_BUDGETS } from "./rules_audit_lib.ts";
+import {
+  BYPASS_FLAGS, BYPASS_PHRASES, GATE_PHRASES, GATE_STEP_PHRASES, GROWTH_PHRASES, HISTORY_MARKERS, PLAYBOOK_BUDGETS,
+} from "./rules_audit_lib.ts";
 
 const DOC_REL = "skill/stark-agent-docs/references/load-facts.md";
 const DOC = path.resolve(import.meta.dirname, "..", DOC_REL);
@@ -81,6 +83,7 @@ test("playbook: the size budgets match PLAYBOOK_BUDGETS", () => {
     ["A repo's root CLAUDE.md or AGENTS.md", PLAYBOOK_BUDGETS.rootFile],
     ["A package CLAUDE.md, a rule file, a `REVIEW.md` or a `RULES.md`", PLAYBOOK_BUDGETS.packageFile],
     ["A SKILL.md core (the rest goes to `references/`)", PLAYBOOK_BUDGETS.skillCore],
+    ["A shared doc of the skills, a `standards/*.md`", PLAYBOOK_BUDGETS.standardFile],
     ["A skill `description:`", PLAYBOOK_BUDGETS.skillDescription],
     [`A \`MEMORY.md\` index (each line ${PLAYBOOK_BUDGETS.memoryIndexLine} or fewer)`, PLAYBOOK_BUDGETS.memoryIndex],
     ["All files that load together at start-up in one repo", PLAYBOOK_BUDGETS.loadSet],
@@ -108,6 +111,14 @@ test("playbook: the gate checks name the code's lists", () => {
     assert.ok(section.includes(`\`${name}\``), `${PLAYBOOK_REL} no longer names \`${name}\`.`);
   }
   assert.ok(GATE_STEP_PHRASES.every((p) => GATE_PHRASES.includes(p)), "each GATE_STEP_PHRASES entry is a gate phrase");
+});
+
+test("playbook: the bypass words match BYPASS_FLAGS then BYPASS_PHRASES, all RED", () => {
+  const rows = tableUnder("### Bypass words (BYPASS)");
+  assert.deepEqual(rows.map(([word]) => code(word)), [...BYPASS_FLAGS, ...BYPASS_PHRASES]);
+  assert.ok(rows.every(([, flag]) => flag === "RED"));
+  const section = playbook.join("\n");
+  for (const name of ["BYPASS_FLAGS", "BYPASS_PHRASES"]) assert.ok(section.includes(`\`${name}\``), `${PLAYBOOK_REL} no longer names \`${name}\`.`);
 });
 
 test("playbook: the growth phrases match GROWTH_PHRASES, all RED", () => {

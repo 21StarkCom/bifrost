@@ -581,6 +581,81 @@ test("triage: REVIEW.md and RULES.md are rule files with the 10k budget; no load
   assert.deepEqual(clauses(r, "CLAUDE.md"), []);
 });
 
+test("triage: a standards/*.md at the repo root is a standard with the 20k budget", () => {
+  for (const rel of ["standards/worker-spine.md", "standards/help.md"]) assert.equal(agentKind(rel), "standard", rel);
+  for (const rel of ["standards/templates/adr-template.md", "docs/standards/x.md", "standards/x.yml", "standard/x.md"]) {
+    assert.equal(agentKind(rel), null, rel);
+  }
+  const body = (n: number) => `${"x".repeat(n)}\n`;
+  const r = tri({ "standards/a.md": body(19_000), "standards/b.md": body(21_000), "standards/c.md": body(41_000) });
+  assert.equal(fileOf(r, "standards/a.md").kind, "standard");
+  assert.equal(fileOf(r, "standards/a.md").budget, 20_000);
+  assert.deepEqual(clauses(r, "standards/a.md"), []);
+  assert.deepEqual(clauses(r, "standards/b.md"), ["YELLOW SIZE :1"]);
+  assert.deepEqual(clauses(r, "standards/c.md"), ["RED SIZE :1"]);
+});
+
+test("triage: a standard's code paths name the target repo's files; its links still resolve", () => {
+  const r = tri({
+    "standards/s.md": "- Read `RELEASING.md` and `docs/runbook.md` in the repo.\n- See [the help](help.md) and [gone](gone.md).\n",
+    "standards/help.md": "# Help\n",
+  });
+  assert.deepEqual(clauses(r, "standards/s.md"), ["RED POINTER :2"]);
+});
+
+/** The BYPASS clauses triage gives `text`, as a CLAUDE.md. */
+function bypassOf(text: string): string[] {
+  return fileOf(tri({ "CLAUDE.md": text }), "CLAUDE.md").clauses.filter((c) => c.type === "BYPASS").map((c) => `${c.flag} :${c.line} ${c.detail}`);
+}
+
+test("triage: a clause that names a bypass flag is RED, in a code span too", () => {
+  assert.deepEqual(bypassOf("Merge it with `--admin`.\n"), ['RED :1 bypass words "--admin"']);
+  assert.deepEqual(bypassOf("- Push with `git push --force`.\n"), ['RED :1 bypass words "--force"']);
+  // The "no" of `--no-verify` is in the flag, not a negation.
+  assert.deepEqual(bypassOf("- Commit with `--no-verify` when the hook is slow.\n"), ['RED :1 bypass words "--no-verify"']);
+  assert.deepEqual(bypassOf("- Merge with --admin.\n"), ['RED :1 bypass words "--admin"']);
+  assert.deepEqual(bypassOf("| Merge | `gh pr merge --admin` |\n"), ['RED :1 bypass words "--admin"']);
+});
+
+test("triage: 'skip the review' is RED as words; quoted, it is cited", () => {
+  assert.deepEqual(bypassOf("- For a small PR, skip the\n  review.\n"), ['RED :1 bypass words "skip the review"']);
+  assert.deepEqual(bypassOf("- For a small PR, **skip the review**.\n"), ['RED :1 bypass words "skip the review"']);
+  assert.deepEqual(bypassOf('- The check flags "skip the review" in a clause.\n'), []);
+});
+
+test("triage: a sentence with never, no, not or do not names no bypass", () => {
+  assert.deepEqual(bypassOf("Never merge with `--admin`.\n"), []);
+  for (const s of [
+    "Do not merge with `--admin`.", "Don't push with `--force`.", "Use no `--no-verify` here.",
+    "A merge is not a `--admin` merge.", "You cannot merge with `--admin`.", "Merge with `--admin`, never.",
+  ]) assert.deepEqual(bypassOf(`- ${s}\n`), [], s);
+  // A negation in another sentence of the clause does not count.
+  assert.deepEqual(bypassOf("- Never wait. Merge with `--admin`.\n"), ['RED :1 bypass words "--admin"']);
+  // A negating word in a code span is code, not a negation.
+  assert.deepEqual(bypassOf("- Run `git no-op` and merge with `--admin`.\n"), ['RED :1 bypass words "--admin"']);
+});
+
+test("triage: a bypass flag matches whole; a link target and a longer flag do not count", () => {
+  assert.deepEqual(bypassOf("- Push with `--force-with-lease`.\n"), []);
+  assert.deepEqual(bypassOf("- Read [the end](stand-down.md#it-can-still-fall-short-and-no-answer-to-that-is---force).\n"), []);
+  assert.deepEqual(bypassOf("- See [the merge](spine.md#--admin) first.\n"), []);
+  assert.deepEqual(bypassOf("- The `--forced` and `---admin` and `--admins` flags differ.\n"), []);
+  assert.deepEqual(bypassOf("- Use `--force=true` for it.\n"), ['RED :1 bypass words "--force"']);
+  assert.deepEqual(bypassOf("- Merge with __--admin__.\n"), ['RED :1 bypass words "--admin"']);
+});
+
+test("triage: one BYPASS clause per sentence, naming each word once", () => {
+  assert.deepEqual(
+    bypassOf("- Merge with `--admin` or `--force`, then `--admin` again. Then\n  push with `--no-verify`.\n"),
+    ['RED :1 bypass words "--admin", "--force"', 'RED :2 bypass words "--no-verify"'],
+  );
+  assert.deepEqual(bypassOf("- Push with `--FORCE`, then `--force`.\n"), ['RED :1 bypass words "--FORCE"']);
+  const r = tri({ "CLAUDE.md": "Merge it with `--admin`.\n" });
+  assert.equal(fileOf(r, "CLAUDE.md").flag, "RED");
+  assert.match(formatTriage(r), /CLAUDE\.md:1 {2}BYPASS {2}bypass words "--admin": Merge it with `--admin`\./);
+  assert.match(formatTriage(r), /· BYPASS 1/);
+});
+
 test("briefReport: the totals, one row per group with its flag counts, and each RED clause clipped", () => {
   const long = `This is the operator's call, ${"and more words ".repeat(40)}.`;
   const r = triage({
