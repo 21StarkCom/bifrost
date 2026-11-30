@@ -186,9 +186,10 @@ is the one exception to the peer rules in
    - each open question you could not answer;
    - last, on a STARK epic or `--tickets`, the run's own
      [Run notes](../../standards/worker-spine.md#run-notes) block, headed
-     `Run notes (<launch id>)`: the relaunches, the Minion deaths, the waits
-     for a free worker slot, and the minutes of each merge turn, in 3 lines
-     at most.
+     `Run notes (<launch id>)`, in the spine's line format of a kind, a
+     colon and the cause. A relaunch or a Minion death is a `retry` line.
+     A wait for a free worker slot, or a merge turn held behind another, is
+     a `wait` line with its minutes. A run with none of these is `- none`.
 
    Comment the report on a STARK ticket as
    [references/stand-down.md](references/stand-down.md) says, with a muninn
