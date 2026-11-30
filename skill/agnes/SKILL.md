@@ -112,9 +112,10 @@ and comment each point on the ticket the moment it lands, by
 Your hold, stop and [report](#report) comments are those comments at their
 points.
 
-On a STARK ticket, end each hold, stop and [report](#report) comment with your
+On a STARK ticket, end each stop and [report](#report) comment with your
 [Run notes](../../standards/worker-spine.md#run-notes) block, headed
-`Run notes (solo)`. A comment on a Jira ticket has none.
+`Run notes (solo)`. A hold is no exit, so its comment has none. A comment on
+a Jira ticket has none.
 
 The pane's Settings tab is the operator's: it writes your ticket's settings
 file, which you read at the spine's

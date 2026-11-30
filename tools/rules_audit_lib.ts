@@ -1697,11 +1697,11 @@ function phraseHits(text: string, re: RegExp): { line: number; match: string; se
 
 const GROWTH_RE = new RegExp(GROWTH_PHRASES.map(phraseSource).join("|"), "gi");
 
-/** A bypass flag, whole: no word char or `-` on either side, so neither
- *  `--force-with-lease` nor `---force` in a link target matches; or a bypass
- *  phrase, as words. */
+/** A bypass flag, whole: no letter, digit or `-` on either side, so neither
+ *  `--force-with-lease` nor `---force` in a link target matches, while
+ *  `__--admin__` emphasis does; or a bypass phrase, as words. */
 const BYPASS_RE = new RegExp([
-  ...BYPASS_FLAGS.map((f) => `(?<![\\w-])${f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`),
+  ...BYPASS_FLAGS.map((f) => `(?<![A-Za-z0-9-])${f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![A-Za-z0-9-])`),
   ...BYPASS_PHRASES.map(phraseSource),
 ].join("|"), "gi");
 
@@ -1732,7 +1732,7 @@ export function bypassSentences(text: string): { line: number; shown: string; wo
       const { from, to, shown } = sentenceAround(block.text, plain, m.index, m.index + m[0].length);
       const words = m[0].replace(/[\s*_]+/g, " ");
       if (open?.from === from) {
-        if (open.hit && !open.hit.words.includes(words)) open.hit.words.push(words);
+        if (open.hit && !open.hit.words.some((w) => w.toLowerCase() === words.toLowerCase())) open.hit.words.push(words);
         continue;
       }
       const negated = SENTENCE_NEGATION_RE.test(plain.slice(from, to));

@@ -55,7 +55,8 @@ has no clause at that flag.
 | MEMORY NOTE | A hint with **Why:** and **How to apply:** lines | "never" or "always" that are not the operator's words | It contradicts any instruction file |
 
 GROWTH has one exception: a `Lesson ` ticket that the operator launched adds
-one line to its home file. A clause that names that path is no GROWTH clause.
+one line to its home file. The review gives a clause that names that path no
+GROWTH flag. Triage has no model, so it still flags a growth phrase there.
 
 ## Size budgets
 

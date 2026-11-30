@@ -641,6 +641,7 @@ test("triage: a bypass flag matches whole; a link target and a longer flag do no
   assert.deepEqual(bypassOf("- See [the merge](spine.md#--admin) first.\n"), []);
   assert.deepEqual(bypassOf("- The `--forced` and `---admin` and `--admins` flags differ.\n"), []);
   assert.deepEqual(bypassOf("- Use `--force=true` for it.\n"), ['RED :1 bypass words "--force"']);
+  assert.deepEqual(bypassOf("- Merge with __--admin__.\n"), ['RED :1 bypass words "--admin"']);
 });
 
 test("triage: one BYPASS clause per sentence, naming each word once", () => {
@@ -648,6 +649,7 @@ test("triage: one BYPASS clause per sentence, naming each word once", () => {
     bypassOf("- Merge with `--admin` or `--force`, then `--admin` again. Then\n  push with `--no-verify`.\n"),
     ['RED :1 bypass words "--admin", "--force"', 'RED :2 bypass words "--no-verify"'],
   );
+  assert.deepEqual(bypassOf("- Push with `--FORCE`, then `--force`.\n"), ['RED :1 bypass words "--FORCE"']);
   const r = tri({ "CLAUDE.md": "Merge it with `--admin`.\n" });
   assert.equal(fileOf(r, "CLAUDE.md").flag, "RED");
   assert.match(formatTriage(r), /CLAUDE\.md:1 {2}BYPASS {2}bypass words "--admin": Merge it with `--admin`\./);
