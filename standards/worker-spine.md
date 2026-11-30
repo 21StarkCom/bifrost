@@ -94,7 +94,8 @@ or a Jira epic at each point below.
   step.
 - Never keep comments for later, and never put two points in one comment.
 - A ClickUp ticket gets none of these comments: its progress file and its
-  pane show the same steps.
+  pane show the same steps. At each exit, a Minion posts its
+  [Run notes](#run-notes) block there as a comment.
 
 | Who | Comment on | When, and what | Kind |
 |---|---|---|---|
@@ -184,6 +185,37 @@ ticket's history.
 - **PR:** [gong-replica #3](https://github.com/GetEvinced/gong-replica/pull/3) adds the Terraform of the project.
 - **Next:** the code review, then the live check with `terraform plan`.
 ````
+
+### Run notes
+
+At each exit (the close, a `blocked` stop, or a follow-up that stops the
+ticket), post one Run notes block on your STARK ticket: what went wrong in the
+run, and why. A weekly job counts each cause across runs.
+
+```
+Run notes (GRU-20279)
+- block: the board walk lives in draupnir `@21starkcom/board`; floorplan waits for its release.
+- trap: Chrome paints no hidden tab, so the live check ran in a front window.
+```
+
+- **The header** is `Run notes (<run>)`. Under a Gru, the run is its launch
+  id: the last folder of your leader's `cwd` in `muxctl msg peers --json`,
+  the epic or `GRU-<n>`. With no Gru, the run is `solo`.
+- **The body** is 0 to 3 lines, or `- none`. A line is a kind, a colon, and
+  the cause in 25 words or fewer.
+- **The kinds:** `block` (a stop), `wait` (time lost to a wait), `retry` (a
+  step run again), `live-proof` (the live check missed the real surface),
+  `trap` (a fact of a tool or a repo that cost time), `finding` (a review
+  finding) and `correction` (your leader or the operator corrected you).
+- Put the path, tool or repo of the cause in backticks. The first name in
+  backticks names what the cause is about: the weekly job groups by it.
+- A note says what happened and why. It never says what to do next time.
+- A note names a secret by its name, never by its value.
+- Run notes go on STARK tickets only. A report or a comment on a Jira ticket
+  or a Jira epic has no Run notes block.
+- Post it with `alfred task comment --body-file <file> STARK-n`, the file
+  under `mktemp -d`, outside your worktree. A comment that fails costs one
+  line in your report, and never holds the ticket.
 
 ### Title your tab
 
@@ -372,9 +404,9 @@ The review goes by what the PR changes:
 - **Scripts and config** (shell, YAML, JSON, TOML) and no code: reread your
   own diff once before merging, looking for typos, wrong paths and leftover
   debug.
-- **Code** (source, tests, CI workflows, IaC): your runtime's own review. On
-  Claude, `/code-review xhigh --fix`; on Codex,
-  `codex review --base <base>`, never a Claude spun up to review. When your
+- **Code** (source, tests, CI workflows, IaC): on Claude,
+  `/code-review xhigh --fix`; on Codex, `codex review --base <base>`, never a
+  Claude spun up to review. When your
   step 3 run exercised the behavior the PR changed, drop to `high`
   (`-c model_reasoning_effort=high` on Codex), unless your
   [settings](#ticket-settings) set `reviewDepth` to `deep`.

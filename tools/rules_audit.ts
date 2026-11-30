@@ -82,9 +82,10 @@ judgement. Read-only.
   -h, --help              print this and exit
 
 --playbook triages agent files (CLAUDE.md, AGENTS.md, .claude/rules/*.md,
-REVIEW.md, RULES.md, SKILL.md, MEMORY.md and memory notes) by the agent-doc
-playbook, with no model: size against budget, gate, growth and history
-phrases, copies of a sibling file or of ~/Code/CLAUDE.md, and dead pointers.
+REVIEW.md, RULES.md, SKILL.md, a root standards/*.md, MEMORY.md and memory
+notes) by the agent-doc playbook, with no model: size against budget, gate,
+bypass, growth and history phrases, copies of a sibling file or of
+~/Code/CLAUDE.md, and dead pointers.
 It prints one GREEN, YELLOW or RED line per file, then each RED clause as
 path:line. Exit 0 for GREEN or YELLOW, 3 for RED. The inputs combine; with
 none, the current repo.

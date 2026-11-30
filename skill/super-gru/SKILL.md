@@ -167,7 +167,14 @@ holds the run.
    2. Move each epic whose children are all done to done
       (`alfred task move <epic> done`).
    3. Send one report, with a table: each epic, its Gru, its tickets done,
-      its open items and its state.
+      its open items and its state. End it with the run's own
+      [Run notes](../../standards/worker-spine.md#run-notes) block, headed
+      `Run notes (SUPER-<n>)`: the waits for a free slot, the Gru deaths and
+      relaunches, and the shared blocks, in 3 lines at most. Comment the
+      report on the run's first STARK epic
+      (`alfred task comment --body-file <file> STARK-n`, the file under
+      `mktemp -d`). A run with no STARK epic posts no such comment, and its
+      Jira comments of step 8 carry no Run notes block.
    4. Append the last log line. Then, in a later command, delete the run
       file, its settings file
       `~/.cache/stark-progress/super-<launch id>.settings.json` and its log

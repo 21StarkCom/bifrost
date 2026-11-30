@@ -53,7 +53,7 @@ for what the PR changes → fix or answer every finding → `ghx pr-merge` →
 close the ticket, post the live check on the PR and re-run it after a `--fix`
 round as [its §5](../../standards/worker-spine.md#5-re-verify-after---fix-and-post-the-runs-on-the-pr)
 scopes the re-run, and handle gaps as it says. Your tab title, which its step 1
-sets, is `MINION (<n>)`. Four things are yours on top of it:
+sets, is `MINION (<n>)`. Five things are yours on top of it:
 
 - **Your ticket is the one named in your brief**, which also names your
   leader: a peer, or `leader operator`.
@@ -74,6 +74,8 @@ sets, is `MINION (<n>)`. Four things are yours on top of it:
   Leave the log in place at the close: Gru's pane shows it. Once the close lands, also
   delete your ticket's settings file:
   `rm -f ~/.cache/stark-progress/STARK-n.settings.json ~/.cache/stark-progress/STARK-n.settings.json.tmp`.
+- **Post your Run notes** on a STARK ticket at each exit, before your report,
+  by [the spine's rule](../../standards/worker-spine.md#run-notes).
 
 Then report to your leader and stand down — both below.
 
