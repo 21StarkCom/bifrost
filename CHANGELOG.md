@@ -483,6 +483,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - Gru leadership transfer can replace operating limits that named the previous leader or held an already-finished phase (`resume --limits-file`), revalidated like `init`. Only an incoming leader may replace them — a sitting leader cannot rewrite the limits binding itself — and the event records both the removed and the installed array. The flag is refused on every other verb rather than ignored.
 
 ### Changed
+<!-- idun:pr-merge pr=554 runId=554 sha=0ee7fec8 -->
+- stark-progress: the Gru and Super-Gru panes show each whole ticket and epic title on more rows, with a hanging indent, instead of cutting it with `…`.
 <!-- idun:pr-merge pr=551 runId=551 sha=2e54cbd1 -->
 - Dropped the dates and ticket id from the stage completion line note in `standards/stage-completion-line.md`; the note keeps its facts and the contract sentence.
 <!-- idun:pr-merge pr=550 runId=550 sha=4bb3ffba -->

@@ -87,6 +87,8 @@ export type UI = Pick<Elements['terminal'], 'Box' | 'Text' | 'Button'> & {
   held?: 'tmux' | 'none'
   /** The vector element of the desktop app, VS Code and mobile: with it, the Overview draws its graphs as SVG (vectors.ts). */
   Svg?: Elements['desktop']['Svg']
+  /** True in a terminal, where each letter takes one cell: only there can the pane break a title into rows that line up. */
+  cells: boolean
 }
 
 /** A picture in its box of cells; nothing on a pane that draws text. */
@@ -212,43 +214,82 @@ export type PaneView = {
 
 export const cut = (words: string, room: number) => (words.length > room ? `${words.slice(0, Math.max(room - 1, 1))}…` : words)
 
+/** The fewest cells a title's rows get, however narrow the pane: past them, a row is wider than its room and the surface wraps it. */
+export const TITLE_MIN = 8
+
 /**
- * A ticket as `[STARK-n] Title`: the id in its own color, then the name in the
- * text's, cut to fit `room` cells. A ticket no file names yet shows its id alone.
+ * Words as rows of at most `room` cells, broken at spaces; a word longer than
+ * a row is broken inside. Every word is kept: nothing is cut. A letter counts
+ * as one cell, as `cut` counts it: a wide letter (CJK) takes two, so its row
+ * can be wider than `room`, and the surface wraps that row again.
+ */
+export function wrapWords(words: string, room: number): string[] {
+  const width = Math.max(room, 1)
+  const rows: string[] = []
+  let row = ''
+  for (const word of words.split(/\s+/).filter(w => w !== '')) {
+    let rest = word
+    // A word too long for a row starts a row of its own, and fills rows until what is left fits.
+    while (rest.length > width) {
+      if (row !== '') rows.push(row)
+      row = ''
+      // Never split a surrogate pair: an emoji at the break goes whole to the next row.
+      const at = width > 1 && /[\uD800-\uDBFF]/.test(rest.charAt(width - 1)) ? width - 1 : width
+      rows.push(rest.slice(0, at))
+      rest = rest.slice(at)
+    }
+    if (row === '') row = rest
+    else if (row.length + 1 + rest.length <= width) row = `${row} ${rest}`
+    else {
+      rows.push(row)
+      row = rest
+    }
+  }
+  if (row !== '') rows.push(row)
+
+  return rows
+}
+
+/**
+ * A whole title beside a lead of `lead` cells (`[STARK-n]`, then a space). In
+ * a terminal, its rows fit what the lead leaves of `room`, and each row after
+ * the first starts `hang` cells in: under the first letter, unless the title
+ * stands in a box of its own. Elsewhere a letter is not one cell, so the
+ * surface wraps the title itself.
+ */
+export function hangingTitle(ui: UI, name: string, lead: number, room: number, hang = lead + 1): string {
+  if (!ui.cells) return name
+
+  return wrapWords(name, Math.max(room - lead - 1, TITLE_MIN)).join(`\n${' '.repeat(hang)}`)
+}
+
+/**
+ * A ticket as `[STARK-n] Title`: the id in its own color, then the whole name
+ * in the text's. A name wider than `room` cells goes on in more rows, each
+ * under its first letter. A ticket no file names yet shows its id alone.
  */
 export function ticketLabel(ui: UI, id: string, name: string, room: number, how: { bold?: boolean; dim?: boolean } = {}) {
   const { Text, P } = ui
   const tag = `[${id}]`
-  const title = titleOf(id, name, room)
 
   return (
     <Text bold={how.bold}>
       <Text color={P.id}>{tag}</Text>
-      {title !== '' && ' '}
-      {title !== '' && <Text color={how.dim ? P.text : undefined}>{title}</Text>}
+      {name !== '' && ' '}
+      {name !== '' && <Text color={how.dim ? P.text : undefined}>{hangingTitle(ui, name, tag.length, room)}</Text>}
     </Text>
   )
 }
 
 /**
- * A ticket's title, cut to what its `[id]` and a space leave of `room`; empty
- * with too little room for even `X…`, so the id stands alone.
- */
-const titleOf = (id: string, name: string, room: number) => {
-  const left = room - `[${id}]`.length - 1
-
-  return name === '' || left < 2 ? '' : cut(name, left)
-}
-
-/**
  * A row's name whose worker tab is open: the id is a button on the lavender,
- * as wide as `[id]`, which brings that tab to the front; the title beside it
- * opens the row, as a name does.
+ * as wide as `[id]`, which brings that tab to the front; the whole title
+ * beside it opens the row, as a name does.
  */
 function liveLabel(ui: UI, r: BoardRow, room: number, how: { bold: boolean; dim: boolean }, view: PaneView) {
   const { Box, Button, Text, P } = ui
-  // A named ticket keeps at least `X…` of its name, however narrow; only one no file names says `details`.
-  const title = r.name === '' ? '' : cut(r.name, Math.max(room - `[${r.id}]`.length - 1, 2))
+  // A named ticket shows its whole name, its rows in the button beside the id's, so each starts under the first; only one no file names says `details`.
+  const title = r.name === '' ? '' : hangingTitle(ui, r.name, `[${r.id}]`.length, room, 0)
 
   return (
     <Box columnGap={1}>

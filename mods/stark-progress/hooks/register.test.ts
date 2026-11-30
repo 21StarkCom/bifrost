@@ -4,7 +4,7 @@ import type { Engine } from 'claude-code/testing'
 
 import { buildBoard } from './board'
 import { ANSWER } from './github-fixture'
-import { paletteFor } from './pane'
+import { paletteFor, wrapWords } from './pane'
 
 const T0 = Date.parse('2026-10-29T12:00:00Z')
 const MIN = 60_000
@@ -954,6 +954,90 @@ test('a pane too narrow for a 20-cell bar and the note gives the bar the whole l
   expect(await pane.find({ type: 'Text', text: /· 1 worth a look/ })).toBeUndefined()
   expect(await pane.find({ type: 'Text', text: /^🙋 Worth a look$/ })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: '1 ticket is worth a look.' })).toBeDefined()
+})
+
+/** A long title, as a ticket file names it: no repo lead and no slice, so the pane shows it as it is. */
+const LONG = 'Reads change to a slow generic plan after five runs and keeps the old plan as a fallback for one day'
+
+/**
+ * The rows of a label that shows a whole title: together they say `lead` and
+ * the title, each row no wider than `room`, and each row after the first
+ * starts `indent` spaces in, under the title's first letter.
+ */
+function wrapsWhole(text: unknown, lead: string, room: number, indent: number) {
+  const rows = String(text).split('\n')
+  expect(rows.length).toBeGreaterThan(1)
+  expect(rows.join(' ').replace(/\s+/g, ' ')).toBe(`${lead}${LONG}`)
+  for (const row of rows) expect(row.length).toBeLessThanOrEqual(room)
+  for (const row of rows.slice(1)) {
+    expect(row.slice(0, indent)).toBe(' '.repeat(indent))
+    expect(row.charAt(indent)).not.toBe(' ')
+  }
+  expect(String(text)).not.toContain('…')
+}
+
+test('a long ticket title shows whole in a narrow Gru pane: its rows go on under its first letter, with no …', async ($, on) => {
+  const iso = (minutesAgo: number) => new Date(T0 - minutesAgo * MIN).toISOString()
+  const disk: Record<string, string> = {
+    'run-STARK-10.json': JSON.stringify({ epic: 'STARK-10', session: 'gru', tickets: ['STARK-1', 'STARK-2'] }),
+    'STARK-1.json': ticket('STARK-1', 'pr', { title: LONG }),
+    'STARK-1.beat.json': JSON.stringify({ updated: iso(1), lastActivity: iso(1), running: null, minutes: [], recent: [], surface: SURFACE }),
+    // Two hours with no stage change: worth a look, so its name is also in the box.
+    'STARK-2.json': ticket('STARK-2', 'pr', { title: LONG, updated: iso(120) }),
+  }
+  textOnly(on)
+  stage(on, disk, { session: 'gru', root: '/r/.claude/worktrees/STARK-10' })
+  const clock = mock.clock(on, { now: T0 })
+  await $.session.start({ cwd: '/r/.claude/worktrees/STARK-10', surface: 'terminal', isInteractive: true })
+  await clock.advance(1000)
+
+  const pane = await $.ui.mount({ ...PANE, props: { ...PANE.props, bodyColumns: 64 } })
+  // A row and the box of tickets worth a look: `[STARK-2] ` leads, and the title goes on 10 cells in.
+  const labels = await pane.findAll({ type: 'Text', text: /^\[STARK-2\] Reads/ })
+  expect(labels).toHaveLength(2)
+  for (const label of labels) wrapsWhole(label.text, '[STARK-2] ', 64, 10)
+  // An open tab's title is beside its id's button, so its rows start in one column with no spaces before them.
+  const titles = (await pane.findAll({ type: 'Text', text: /^Reads change/ })).map(t => String(t.text))
+  // STARK-2's two titles hang under its `[STARK-2] `; STARK-1's is the one with no spaces before its rows.
+  const live = titles.filter(t => !t.includes('\n '))
+  expect(live).toHaveLength(1)
+  const rows = String(live[0]).split('\n')
+  expect(rows.length).toBeGreaterThan(1)
+  expect(rows.join(' ')).toBe(LONG)
+  for (const row of rows) expect(row.length + ' STARK-1 '.length + 1).toBeLessThanOrEqual(64)
+  expect(await pane.find({ type: 'Text', text: /…/ })).toBeUndefined()
+})
+
+test('off the terminal, a long ticket title is one run of words, which the surface wraps itself', async ($, on) => {
+  const disk: Record<string, string> = {
+    'run-STARK-10.json': JSON.stringify({ epic: 'STARK-10', session: 'gru', tickets: ['STARK-2'] }),
+    'STARK-2.json': ticket('STARK-2', 'pr', { title: LONG }),
+  }
+  // Pictures Off: the desktop app draws the text Overview, with its rows of `[id] name`.
+  textOnly(on)
+  stage(on, disk, { session: 'gru', root: '/r/.claude/worktrees/STARK-10' })
+  const clock = mock.clock(on, { now: T0 })
+  await $.session.start({ cwd: '/r/.claude/worktrees/STARK-10', surface: 'desktop', isInteractive: true })
+  await clock.advance(1000)
+
+  const pane = await $.ui.mount({ ...PANE, surface: 'desktop', props: { ...PANE.props, bodyColumns: 64 } })
+  // A letter there is not one cell, so spaces could not line rows up: the name has no row break and no `…`.
+  expect(await pane.find({ type: 'Text', text: `[STARK-2] ${LONG}` })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: /\n|…/ })).toBeUndefined()
+})
+
+test('words break at spaces into rows no wider than the room, and a word too long for a row breaks inside', () => {
+  expect(wrapWords('a bb ccc dddd', 6)).toEqual(['a bb', 'ccc', 'dddd'])
+  // A long word after a short one starts a row of its own, with no empty row before it.
+  expect(wrapWords('go abcdefghij', 4)).toEqual(['go', 'abcd', 'efgh', 'ij'])
+  expect(wrapWords('abcdefgh to', 4)).toEqual(['abcd', 'efgh', 'to'])
+  expect(wrapWords('  spaced   words ', 20)).toEqual(['spaced words'])
+  expect(wrapWords('', 10)).toEqual([])
+  // An emoji is two code units: a break never splits one.
+  expect(wrapWords('abc🚀de', 4)).toEqual(['abc', '🚀de'])
+  const rows = wrapWords(LONG, 17)
+  expect(rows.join(' ')).toBe(LONG)
+  for (const row of rows) expect(row.length).toBeLessThanOrEqual(17)
 })
 
 test('a settings press writes the run settings file whole, and the pane reads it back', async ($, on) => {
@@ -3450,6 +3534,90 @@ test('with Pictures on, the Super-Gru pane draws its map, the run so far, its cl
   await pane.press({ key: 'tab-stats' })
   await clock.advance(1000)
   expect(blits.length).toBe(before)
+})
+
+/** A Super-Gru run of three epics, one in work, one done and one waiting, each named LONG by alfred. */
+const longEpicsDisk = (): Record<string, string> => ({
+  'super-SUPER-1.json': JSON.stringify({
+    session: 'sg',
+    epics: ['STARK-1', 'STARK-2', 'STARK-3'],
+    grus: {
+      'STARK-1': { launch: 'STARK-1', session: 'aaaaaaaa-1', state: 'reported' },
+      'STARK-2': { launch: 'STARK-2', session: 'bbbbbbbb-2', state: 'live' },
+      'STARK-3': { launch: null, session: null, state: 'queued' },
+    },
+  }),
+  'run-STARK-1.json': JSON.stringify({ epic: 'STARK-1', session: 'aaaaaaaa-1', tickets: ['STARK-11'] }),
+  'run-STARK-2.json': JSON.stringify({ epic: 'STARK-2', session: 'bbbbbbbb-2', tickets: ['STARK-21', 'STARK-22'] }),
+  'STARK-11.json': ticket('STARK-11', 'closed'),
+  'STARK-21.json': ticket('STARK-21', 'closed'),
+  'STARK-22.json': ticket('STARK-22', 'review'),
+})
+
+test('a long epic title shows whole in a narrow Super-Gru pane: its rows go on under its first letter, with no …', async ($, on) => {
+  textOnly(on)
+  const seen = stage(on, longEpicsDisk(), { session: 'sg', root: '/r' })
+  seen.alfred = { exitCode: 0, stdout: JSON.stringify({ item: { name: LONG } }) }
+  const clock = mock.clock(on, { now: T0 })
+  await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
+  await clock.advance(1000)
+  await clock.advance(1000)
+
+  const pane = await $.ui.mount({ ...SUPER_PANE, props: { ...SUPER_PANE.props, bodyColumns: 64 } })
+  // Each epic's id is padded to `[STARK-1]`, so each title, and each row after its first, starts 10 cells in.
+  for (const id of ['STARK-1', 'STARK-2', 'STARK-3']) {
+    const label = await pane.find({ type: 'Text', text: new RegExp(`^\\[${id}\\] Reads`) })
+    wrapsWhole(label?.text, `[${id}] `, 64, 10)
+  }
+  expect(await pane.find({ type: 'Text', text: /…/ })).toBeUndefined()
+})
+
+test("with Pictures on, a long epic title's rows each count in the map, so each line still meets its own row", async ($, on) => {
+  const seen = stage(on, longEpicsDisk(), { session: 'sg', root: '/r' })
+  seen.isPlaced = true
+  seen.alfred = { exitCode: 0, stdout: JSON.stringify({ item: { name: LONG } }) }
+  on('store.get', () => ({ value: undefined }))
+  on('ui.blit', () => ({ value: {} }))
+  const clock = mock.clock(on, { now: T0 })
+  await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
+  await clock.advance(1000)
+  await clock.advance(1000)
+
+  const pane = await $.ui.mount({ ...SUPER_PANE, props: { ...SUPER_PANE.props, bodyColumns: 64 } })
+  // Three lines take 4 cells of trunk, so the words have 60: each title row is no wider, and never wraps.
+  const label = await pane.find({ type: 'Text', text: /^\[STARK-2\] Reads/ })
+  expect(label?.props.wrap).toBe('truncate-end')
+  wrapsWhole(label?.text, '[STARK-2] ', 60, 10)
+  const titleRows = String(label?.text).split('\n').length
+  // The rows beside the trunk: the run's name, counts and bar; each group's line (3 rows); each epic's title rows; and the line of the epic in work.
+  const rows = 3 + 3 * 3 + 3 * titleRows + 1
+  expect(await pane.find({ type: 'Image', key: `fan-${rows - 1}` })).toBeDefined()
+  expect(await pane.find({ type: 'Image', key: `fan-${rows}` })).toBeUndefined()
+  expect(await pane.find({ type: 'Text', text: /…/ })).toBeUndefined()
+})
+
+test('with Pictures on, a pane too narrow for 8 cells of title beside the trunk draws the text Overview, which cuts no title', async ($, on) => {
+  // A pane is never narrower than 40 columns, so only a long id leaves a title too little room beside the trunk.
+  const id = 'LONGPROJECTKEYX-1234567890'
+  const disk = {
+    'super-SUPER-1.json': JSON.stringify({ session: 'sg', epics: [id], grus: { [id]: { launch: null, session: null, state: 'queued' } } }),
+  }
+  const seen = stage(on, disk, { session: 'sg', root: '/r' })
+  seen.isPlaced = true
+  seen.alfred = { exitCode: 0, stdout: JSON.stringify({ item: { name: LONG } }) }
+  on('store.get', () => ({ value: undefined }))
+  on('ui.blit', () => ({ value: {} }))
+  const clock = mock.clock(on, { now: T0 })
+  await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
+  await clock.advance(1000)
+  await clock.advance(1000)
+
+  // 40 columns: the trunk and `[<id>] ` leave the title fewer than 8 cells, so the map would cut its rows.
+  const pane = await $.ui.mount({ ...SUPER_PANE, props: { ...SUPER_PANE.props, bodyColumns: 40 } })
+  expect(await pane.find({ type: 'Image', key: 'fan-0' })).toBeUndefined()
+  const label = await pane.find({ type: 'Text', text: new RegExp(`^\\[${id}\\] Reads`) })
+  expect(label?.props.wrap).toBeUndefined()
+  expect(String(label?.text).split('\n').join(' ').replace(/\s+/g, ' ')).toBe(`[${id}] ${LONG}`)
 })
 
 test("an ended Super-Gru run keeps its pictures, with its clock at the run's end, and no poll moves it", async ($, on) => {
