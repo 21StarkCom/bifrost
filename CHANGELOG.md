@@ -389,6 +389,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - **`workflow_shape.test.ts` now proves `SCAN_SCOPES` is complete.** That hand-written list claims in its own comment to be *every* top-level dir holding a scannable file, and nothing checked it — so a new top-level directory (or a `gh` call parked in `docs/`) left the `gh api --slurp` gate reporting clean over a file it never opened. A second walk of the whole tree now diffs against the scoped walk and names anything outside it. Mutation-proved: dropping `config` from the list reddens with the eight files it covers.
 
 ### Fixed
+<!-- idun:pr-merge pr=553 runId=553 sha=41f6cc89 -->
+- Gru and Super-Gru now type each Run notes line by kind (`retry`, `wait`, `block`, or `- none`), not by topic label. `stark-ops` 0.72.1.
 <!-- idun:pr-merge pr=540 runId=540 sha=74c9873a -->
 - stark-design 0.5.1: c4-design references now name odin's new playbook paths under `agents/<name>/`, not `playbooks/`.
 <!-- idun:pr-merge pr=539 runId=539 sha=e9d56177 -->

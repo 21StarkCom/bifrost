@@ -169,8 +169,10 @@ holds the run.
    3. Send one report, with a table: each epic, its Gru, its tickets done,
       its open items and its state. End it with the run's own
       [Run notes](../../standards/worker-spine.md#run-notes) block, headed
-      `Run notes (SUPER-<n>)`: the waits for a free slot, the Gru deaths and
-      relaunches, and the shared blocks, in 3 lines at most. Comment the
+      `Run notes (SUPER-<n>)`, in the spine's line format of a kind, a colon
+      and the cause. A wait for a free slot is a `wait` line, a Gru death or
+      relaunch is a `retry` line, and a shared block is a `block` line. A run
+      with none of these is `- none`. Comment the
       report on the run's first STARK epic
       (`alfred task comment --body-file <file> STARK-n`, the file under
       `mktemp -d`). A run with no STARK epic posts no such comment, and its
