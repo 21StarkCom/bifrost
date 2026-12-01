@@ -241,7 +241,7 @@ Repos can override the enabled agents and nothing else: the walk above lives onl
   - `alfred`: /stark-ticket, /stark-author, /stark-build, /stark-bury, /stark-rules-optimizer, /gru, /minion, /agnes
   - `ticketctl` (`ticketctl task use`, `start`, `new`, `comment`, `move`, for STARK and Jira tickets): /orchestrator, /executor, /solo-agent, /stark-factory-ticket, /stark-factory-run-list
   - `muxctl` from mux-control (`hermod`, its old name, before 0.53.0): /gru, /orchestrator, /super-gru, /minion, /executor, /agnes, /solo-agent, and the tab buttons of the stark-progress and stark-factory-progress mods
-  - `valkyrie` 0.1.1 or later (`valkyrie gru`, `valkyrie minion`, `valkyrie agnes` for the worker launches): /gru, /orchestrator, /super-gru, /minion, /executor, /agnes, /solo-agent; 0.21.0 or later for `valkyrie orchestrator`, `valkyrie executor`, `valkyrie solo-agent`
+  - `valkyrie` 0.1.1 or later (`valkyrie gru`, `valkyrie minion`, `valkyrie agnes` for the worker launches): /gru, /orchestrator, /supervisor, /super-gru, /minion, /executor, /agnes, /solo-agent; 0.21.0 or later for `valkyrie orchestrator`, `valkyrie executor`, `valkyrie solo-agent`; 0.22.0 or later for `valkyrie supervisor`
   - `ghx` (`ghx pr-open`, `pr-merge`): /gru, /orchestrator, /minion, /executor, /agnes, /solo-agent, /stark-bury, /stark-rules-optimizer
   - `frigg`: /gru, /orchestrator, /minion, /executor, /agnes, /solo-agent, to find a ticket's repo and to read a Jira ticket's status and comments; /stark-rich-text, to send Slack and Jira text (0.80.0 or later, for the Jira Markdown flags)
   - `plume` 0.10.0 or later (`plume-xlsx read --cells`, `set`, `diff`, `check`): /stark-office
