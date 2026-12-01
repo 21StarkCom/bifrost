@@ -260,6 +260,7 @@ Repos can override the enabled agents and nothing else: the walk above lives onl
 bifrost is the skills layer of the 21StarkCom fleet. The rest of the fleet, by name and role:
 
 - **alfred**: the ticket board every worker binds to.
+- **ticketctl**: the Jira ticket CLI that the stark-factory workers bind to and write with.
 - **mux-control** (`muxctl`): places the agents' tabs, carries their messages and tears them down.
 - **valkyrie** (in idun): launches the Gru, Minion and Agnes workers.
 - **ghx**: opens and merges PRs.
