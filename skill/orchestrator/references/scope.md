@@ -41,7 +41,7 @@ repo by its own Executor. File the sub-ticket only when the run's
 ticket `blocked`, do not launch it, and name the split in step 6's report.
 Write the sub-ticket with `/stark-factory-ticket` (`$stark-factory-ticket` on Codex). File it with
 `ticketctl task new` from the main checkout of a repo that `[jira.repos]` maps
-to the project, by
+to the sub-ticket's project, by
 [the spine's Jira section](../../../standards/factory/worker-spine.md#a-jira-ticket).
 Then comment on the ticket with
 `ticketctl task comment --body-file <file> STARK-n`, the file opening
