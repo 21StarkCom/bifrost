@@ -361,7 +361,7 @@ Only the list's rows draw it; the box and the Log and Stats tabs keep
 from the run's log, merged with each ticket's, from its worker's log. Each
 step shows its local time `HH:MM`, then whose it is (`Orchestrator`, or the ticket's
 `[STARK-n] <title>`) over its words. The writer words each step for a five-year-old, in 20
-words or fewer ([the worker spine's log file](../../standards/worker-spine.md#log-file));
+words or fewer ([the worker spine's log file](../../standards/factory/worker-spine.md#log-file));
 the pane keeps each to one line and cuts it at the 20th word, with `…`. On a
 tie, the later line of the later file comes first. Unless every step shown
 is today's, a day line (`Today`, `Yesterday`, `Thu 29 Oct`) heads each day, so
@@ -578,7 +578,7 @@ are.
 **Settings.** Three rows, each a value in a frame you select to change. A press writes
 all three to the ticket's settings file at once, one press at a time, each
 over the one before it. The worker reads the file at three points of
-[the worker spine](../../standards/worker-spine.md#ticket-settings):
+[the worker spine](../../standards/factory/worker-spine.md#ticket-settings):
 
 | Row | Field | What the worker does |
 |---|---|---|
@@ -1129,7 +1129,7 @@ Codex Orchestrator or worker writes and reads them too, and only a Claude Code s
 draws them. Every file but a log is whole JSON, written atomically: a writer writes
 `<name>.json.tmp` beside it and renames it over `<name>.json`, so a poll never
 reads a half-written file
-([the worker spine's command](../../standards/worker-spine.md#progress-file)
+([the worker spine's command](../../standards/factory/worker-spine.md#progress-file)
 does this for a ticket's file). A field of the wrong type reads as absent: a
 `stage` that is not one of the six draws as `ticket`.
 
@@ -1142,7 +1142,7 @@ Orchestrator run, which Orchestrator appends to:
 {"at":"<ISO 8601>","text":"<the step, in plain words, 20 words or fewer>"}
 ```
 
-[The worker spine's log command](../../standards/worker-spine.md#log-file)
+[The worker spine's log command](../../standards/factory/worker-spine.md#log-file)
 writes each line with `jq -nc`, which writes it in one append. The mod skips
 a line that does not parse (a write not yet whole), and one with no words or
 no valid `at`. A worker appends at each big step, and Orchestrator at each of its own;

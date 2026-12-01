@@ -273,7 +273,7 @@ export const DEFAULT_GENERATED_PATHS_CONFIG: GeneratedPathsConfig = {
   // its five globs are dead here now that `vendor/`, `dist/`, `bundles/` and `index.json`
   // are deleted. The fifth, `.claude-plugin/**`, matches
   // `.claude-plugin/marketplace.json` — the single most hand-curated file in the repo, the
-  // seven-plugin `skills:` partition every install resolves through. A /code-review
+  // eight-plugin `skills:` partition every install resolves through. A /code-review
   // finding there would be demoted from a merge-blocking inline thread to a non-gating
   // note in the PR body, and since `main` enforces `required_conversation_resolution`,
   // that demotion IS the whole difference between a finding that must be answered and one

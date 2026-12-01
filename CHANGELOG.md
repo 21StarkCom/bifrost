@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to `bifrost`. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/spec/v2.0.0.html). There is no repo-level version any more: `VERSION` and `sign-manifest.yml` are gone, nothing cuts a tag or a release, and the release chain ended at **v0.32.3** — so everything under `## [Unreleased]` stays unreleased. The versions that still move are the seven per-plugin `version` fields in `.claude-plugin/marketplace.json`, which is what a Claude Code install keys its re-fetch on.
+All notable changes to `bifrost`. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/spec/v2.0.0.html). There is no repo-level version any more: `VERSION` and `sign-manifest.yml` are gone, nothing cuts a tag or a release, and the release chain ended at **v0.32.3** — so everything under `## [Unreleased]` stays unreleased. The versions that still move are the eight per-plugin `version` fields in `.claude-plugin/marketplace.json`, which is what a Claude Code install keys its re-fetch on.
 
 ## [Unreleased]
 

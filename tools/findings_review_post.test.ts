@@ -1155,7 +1155,7 @@ describe("resolveGeneratedPaths against the shipped config", () => {
   // `generated_paths.default`, which is FAIL-OPEN by design and still marketplace-SHAPED
   // (STARK-5637 hand-copied it from the file the fixture above preserves). Four of its
   // five globs are dead here; the fifth, `.claude-plugin/**`, matches
-  // `.claude-plugin/marketplace.json` — the seven-plugin `skills:` partition every
+  // `.claude-plugin/marketplace.json` — the eight-plugin `skills:` partition every
   // install resolves through, and the most hand-curated file in the repo. A finding
   // there would move from a merge-blocking inline thread to a note in the PR body, and
   // since `main` enforces `required_conversation_resolution`, that move is the whole
