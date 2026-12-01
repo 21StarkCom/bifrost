@@ -26,9 +26,12 @@ too — what it is landing is context you need before you touch the same files.
 `STARK-n` in the worker docs stands for the ticket's id. A Jira ticket, such
 as `EI-n`, takes the same commands, with these changes:
 
-- ticketctl reads a Jira id only in a checkout of an org that ticketctl binds to
-  Jira, such as `GetEvinced`. A checkout of a ClickUp org refuses it:
-  `"EI-n" is not a ticket id`. A Jira-bound checkout reads `STARK-n` too.
+- ticketctl reads and writes Jira only. It reads a ticket from any folder, a
+  folder outside git too, and answers a ClickUp id, such as `STARK-20823`,
+  with `ticketctl: STARK-20823 not found`.
+- Its `task start`, `task new` and `task find` refuse outside a checkout of a
+  repo that `[jira.repos]` of `~/.config/ticketctl/config.toml` maps to the
+  project.
 - Put `TYR_JIRA_ISSUE_WRITES_ENABLE=1` on each ticketctl write on it: `task use`,
   `task comment`, `task move` and `task new`. Without it, ticketctl refuses:
   `jira writes are disabled`.
@@ -38,16 +41,17 @@ as `EI-n`, takes the same commands, with these changes:
   [the EI reference](../../skill/stark-factory-ticket/references/ei.md#read-it-back)
   says, then run that move.
 - File a follow-up of an EI ticket in EI, written and filed by that
-  reference. `ticketctl task new` files in Jira only from a checkout of a repo
-  that `[jira.repos]` of `~/.config/ticketctl/config.toml` maps to the project.
-  When your repo has no entry there, run that one command from the main
-  checkout of a mapped repo, such as `~/Code/Evinced/devops-infra` for EI.
-  Your work stays in your worktree.
+  reference. `ticketctl task new` files in the project that `[jira.repos]`
+  maps the repo of its checkout to. When your repo has no row there, run that
+  one command from the main checkout of a mapped repo, such as
+  `~/Code/Evinced/devops-infra` for EI. Your work stays in your worktree.
 
 Orchestrator and Supervisor take a Jira epic or Jira ids too, with these changes:
 
-- Run from a checkout of a Jira-bound org, such as the EI epic's own
-  `GetEvinced` repo (`--new-tab --repo <name>`), by the first rule above.
+- ticketctl reads the epic from any folder. Run from a checkout of a repo
+  that `[jira.repos]` maps to the epic's project, such as the EI epic's own
+  repo (`--new-tab --repo <name>`), when the run files a ticket: `task start`
+  and `task new` refuse elsewhere, by the second rule above.
 - alfred's `list_children` tool reads ClickUp only, and `ticketctl task show`
   prints no children. List a Jira epic's children with
   `frigg atlassian search jql -json -fields summary,status 'parent = EI-n'`.

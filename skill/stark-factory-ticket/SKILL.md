@@ -146,8 +146,9 @@ below that differs in EI says so.
    dispatch again to confirm the fixes. The pass is spent.
 
 9. **File** with `--desc-file <draft>`: `ticketctl task start` (your own work),
-   `ticketctl task new` (a follow-up, unbound; `--on-repo <repo>` for another
-   repo's, ClickUp only), `ticketctl task edit <id>` (a rewrite). In EI, set
+   `ticketctl task new` (a follow-up, unbound; run it from the main checkout
+   of a repo that `[jira.repos]` maps to the project), `ticketctl task edit
+   <id>` (a rewrite). In EI, set
    every field and the write switch that [EI tickets](references/ei.md)
    names, on the create.
 

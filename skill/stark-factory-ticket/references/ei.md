@@ -5,9 +5,11 @@ with the checklist in `SKILL.md` when a ticket goes to EI.
 
 ## Where to file
 
-- Run ticketctl from a checkout whose repo maps to EI in `[jira.repos]` of
-  `~/.config/ticketctl/config.toml` (`devops-infra`). `--on-repo` reaches
-  ClickUp only.
+- Run `ticketctl task start`, `task new` and `task find` from a checkout of
+  a repo that `[jira.repos]` of `~/.config/ticketctl/config.toml` maps to EI,
+  such as `devops-infra`. They refuse in a repo that it does not name.
+- When your repo has no row there, run `ticketctl task new` from the main
+  checkout of a repo that `[jira.repos]` maps to EI.
 - Set `TYR_JIRA_ISSUE_WRITES_ENABLE=1` on each ticketctl write. Without it,
   ticketctl refuses: `jira writes are disabled`.
 - Run the twin check from that checkout. To search EI by words, use
@@ -77,8 +79,8 @@ that a Prioritizer can move the ticket without questions.
 Run `frigg atlassian issue get EI-<n> --json` after the create. A field ticketctl
 could not set fails quietly: the ticket exists, and the field is `null`. Check
 `status`, `parent`, `assignee`, `duedate`, `priority` and each `customfield_`
-id in the table above. `ticketctl task edit` writes a custom field in ClickUp
-only, so repair a missing EI field with frigg:
+id in the table above. `ticketctl task edit` sets no custom field (it refuses
+`--field`), so repair a missing EI field with frigg:
 `frigg atlassian issue update EI-<n> --field '<id>=<json>' --confirm`. frigg
 needs the same gate as ticketctl, so put `TYR_JIRA_ISSUE_WRITES_ENABLE=1` on that
 command too. Preview it first with `--dry-run`. Then read the ticket back

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import {
   type RowRecord,
   STATUS_CHOICES, cellFor, chunks, diffCells, epicCells, epicLabel, freshSent, friggResult, orchestratorTickets, orchestratorTitles,
-  isRetryable, isTicketId, listSchema, parseChildren, planRows, prName, runFileName, runView, taskCells, titleRichText,
+  isRetryable, isTicketId, listSchema, parseChildren, planRows, prName, runFileName, runView, taskCells, ticketctlState, titleRichText,
 } from "./factory_run_list_lib.ts";
 
 test("runFileName maps a run id to its run file and refuses anything else", () => {
@@ -21,6 +21,29 @@ test("isTicketId takes a Jira ticket id, and never a launch id", () => {
   assert.equal(isTicketId("EI-1"), true);
   assert.equal(isTicketId("ORCHESTRATOR-1"), false);
   assert.equal(isTicketId("SUPERVISOR-1"), false);
+});
+
+test("ticketctlState reads a Jira status by its name and category", () => {
+  assert.equal(ticketctlState("Won't Do", "done"), "cancelled");
+  assert.equal(ticketctlState("Won’t Do", "done"), "cancelled");
+  assert.equal(ticketctlState("Cancelled", "done"), "cancelled");
+  assert.equal(ticketctlState("Rejected", "done"), "cancelled");
+  assert.equal(ticketctlState("Declined", "done"), "cancelled");
+  assert.equal(ticketctlState("Duplicate", "done"), "cancelled");
+  assert.equal(ticketctlState("Done", "done"), "done");
+  assert.equal(ticketctlState("Closed", "done"), "done");
+  assert.equal(ticketctlState("In Review", "done"), "review");
+  assert.equal(ticketctlState("In Review", "indeterminate"), "review");
+  assert.equal(ticketctlState("In Progress", "indeterminate"), "in progress");
+  assert.equal(ticketctlState("On Hold", "indeterminate"), "on hold");
+  // A status with no category keeps its name, in lower case.
+  assert.equal(ticketctlState("Done", ""), "done");
+  // A Won't Do or Done ticket with no progress file reads cancelled or done in the List.
+  assert.equal(taskCells(undefined, ticketctlState("Won't Do", "done")).status, "cancelled");
+  assert.equal(taskCells(undefined, ticketctlState("Done", "done")).status, "done");
+  assert.equal(taskCells(undefined, ticketctlState("In Review", "indeterminate")).status, "in_review");
+  assert.equal(taskCells(undefined, ticketctlState("In Progress", "indeterminate")).status, "in_progress");
+  assert.equal(epicCells("queued", [], ticketctlState("Won't Do", "done")).status, "cancelled");
 });
 
 test("runView reads a Supervisor run file, and every Orchestrator ends once the file is gone", () => {

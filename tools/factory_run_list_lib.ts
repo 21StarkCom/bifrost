@@ -184,11 +184,26 @@ export interface TicketFile {
 export type Cells = Record<CellKey, string>;
 
 /**
+ * The state word that taskCells and epicCells read, from what `ticketctl task
+ * show --json` prints: `state` is the Jira status name (`Done`, `Won't Do`,
+ * `In Review`) and `state_category` its category (`done`, `indeterminate`).
+ * `In Review` is `review` in any category. A name in the done category is
+ * `cancelled` when it says so, else `done`. Any other name is itself, in
+ * lower case.
+ */
+export function ticketctlState(name: string, category: string): string {
+  const n = name.trim().toLowerCase();
+  if (n === "in review") return "review";
+  if (category.trim().toLowerCase() === "done") return /won.?t do|cancel|reject|declin|duplicate/.test(n) ? "cancelled" : "done";
+  return n;
+}
+
+/**
  * The cells a ticket row wants. The ticket file gives the stage, the PR and
  * a hold. ticketctl's state wins for done and cancelled, and fills in a ticket
  * that has no file yet.
  */
-export function taskCells(file: TicketFile | undefined, ticketctlState: string | undefined): Cells {
+export function taskCells(file: TicketFile | undefined, state: string | undefined): Cells {
   let status: Status = "queued";
   let pr = "";
   let notes = "";
@@ -197,7 +212,7 @@ export function taskCells(file: TicketFile | undefined, ticketctlState: string |
     if (typeof file.pr === "string") pr = file.pr.trim();
     if ((file.hold === "merge" || file.hold === "release") && status !== "done" && status !== "blocked") notes = `held: ${file.hold}`;
   }
-  const a = (ticketctlState ?? "").trim().toLowerCase();
+  const a = (state ?? "").trim().toLowerCase();
   if (a === "done" || a === "closed") status = "done";
   else if (a === "cancelled") status = "cancelled";
   else if (status === "queued") {
@@ -210,7 +225,7 @@ export function taskCells(file: TicketFile | undefined, ticketctlState: string |
 }
 
 /** The cells an epic row wants, from its Orchestrator's state and the statuses of its tickets. */
-export function epicCells(orchestrator: OrchestratorState, kids: Status[], ticketctlState: string | undefined): Cells {
+export function epicCells(orchestrator: OrchestratorState, kids: Status[], state: string | undefined): Cells {
   const total = kids.length;
   const done = kids.filter((s) => s === "done" || s === "cancelled").length;
   const allDone = total > 0 && done === total;
@@ -218,7 +233,7 @@ export function epicCells(orchestrator: OrchestratorState, kids: Status[], ticke
   if (orchestrator === "live" || orchestrator === "reported") status = "in_progress";
   if (orchestrator === "ended") status = allDone ? "done" : "blocked";
   if (allDone) status = "done";
-  const a = (ticketctlState ?? "").trim().toLowerCase();
+  const a = (state ?? "").trim().toLowerCase();
   if (a === "done" || a === "closed") status = "done";
   else if (a === "cancelled") status = "cancelled";
   let notes = `${done} of ${total} done`;
