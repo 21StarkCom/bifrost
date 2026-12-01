@@ -15,6 +15,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - **houston dashboard reporting is removed from `/gru` and `/minion`.** It was ported in from stark-skills hours earlier and is withdrawn by operator decision: houston is not built yet, so both skills were instructing an agent to register a roster and report gates to a CLI that is not there. Hermod reporting and the poison-pill are untouched — those predate houston and are the actual reporting surface. Note the review that ran on the port found the upstream protocol text was itself wrong in six ways (a rerun over finished work would have read `0 closed of N` forever; a Minion stopped *waiting on a human* rendered as `needs: agent`); none of that matters now, but it is why this is a removal rather than a revert.
 
 ### Added
+<!-- idun:pr-merge pr=556 runId=556 sha=db58726d -->
+- List the stark-factory skills and the stark-factory-progress mod in the README, and fix the skill and plugin counts (39 skills, eight plugins).
 - Added the stark-factory plugin 0.1.0: Orchestrator, Executor and Solo agent, the copies of Gru, Minion and Agnes for Jira tickets and `ticketctl`, with `stark-factory-ticket`, `stark-factory-run-list` and the worker docs under `standards/factory/`.
 - Added the stark-factory-progress mod 0.1.0: the copy of stark-progress for the stark-factory skills, which reads `~/.cache/stark-factory/` and takes Jira ticket ids.
 <!-- idun:pr-merge pr=552 runId=552 sha=f596a3a8 -->
