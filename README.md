@@ -1,6 +1,6 @@
 # Bifröst
 
-Thirty-four skills and the TypeScript tools they call, served straight from this tree as a seven-plugin Claude Code marketplace. There is no build step: `skill/<name>/SKILL.md` is the artifact, and it ships when its PR merges.
+Thirty-nine skills and the TypeScript tools they call, served straight from this tree as an eight-plugin Claude Code marketplace. There is no build step: `skill/<name>/SKILL.md` is the artifact, and it ships when its PR merges.
 
 **Status:** a public repo and a one-user personal playground. It is not production, and nothing here promises support to anyone but its author.
 
@@ -14,7 +14,7 @@ It absorbed the stark-skills repo, which is archived.
 
 **The name.** Bifröst (Bilröst in Grímnismál) is the burning, three-coloured rainbow bridge that joins Midgard, the world of humans, to Asgard. Heimdall guards it from Himinbjörg, the gods ride over it daily to hold court at the Well of Urðr, and it is fated to shatter at Ragnarök when the sons of Muspell ride across (Gylfaginning). Its skills /gru, /minion and /agnes come from Despicable Me (2010): Gru the supervillain, his yellow Minions, and Agnes, the youngest of the girls he adopts.
 
-The rainbow bridge is how the gods reach the world, and bifrost is how the operator's craft reaches every agent. One public source tree holds thirty-four skills and the tools they call, served straight from the tree as a seven-plugin Claude Code marketplace, with no build step. Cross the bridge and you meet a crew out of Despicable Me. `/gru` takes an epic and drives it with one Minion per ticket. `/minion` owns a single ticket through the whole spine. `/agnes`, named for the youngest girl Gru adopts and never one of his Minions, carries a ticket alone with no Gru at all. Their board is [alfred](https://github.com/21StarkCom/alfred), their horses are [mux-control](https://github.com/21StarkCom/mux-control)'s tabs, valkyrie, from [idun](https://github.com/21StarkCom/idun), launches them, their PRs pass through ghx, and [frigg](https://github.com/21StarkCom/frigg) tells them where each repo lives. Beyond them wait a spec-to-code pipeline, a jury of Claude, Codex and Gemini, and a review poster that never posts the same review twice. When code must die, `/stark-bury` carries it down to [nastrond](https://github.com/21StarkCom/nastrond). The quest stepped onto the bridge. Gru called a Minion, and muxctl saddled up.
+The rainbow bridge is how the gods reach the world, and bifrost is how the operator's craft reaches every agent. One public source tree holds thirty-nine skills and the tools they call, served straight from the tree as an eight-plugin Claude Code marketplace, with no build step. Cross the bridge and you meet a crew out of Despicable Me. `/gru` takes an epic and drives it with one Minion per ticket. `/minion` owns a single ticket through the whole spine. `/agnes`, named for the youngest girl Gru adopts and never one of his Minions, carries a ticket alone with no Gru at all. Their board is [alfred](https://github.com/21StarkCom/alfred), their horses are [mux-control](https://github.com/21StarkCom/mux-control)'s tabs, valkyrie, from [idun](https://github.com/21StarkCom/idun), launches them, their PRs pass through ghx, and [frigg](https://github.com/21StarkCom/frigg) tells them where each repo lives. Beyond them wait a spec-to-code pipeline, a jury of Claude, Codex and Gemini, and a review poster that never posts the same review twice. When code must die, `/stark-bury` carries it down to [nastrond](https://github.com/21StarkCom/nastrond). The quest stepped onto the bridge. Gru called a Minion, and muxctl saddled up.
 
 **Supporting cast.** Every crossing passes a sentry: [.github](https://github.com/21StarkCom/.github), the org's public front door and home of this saga, hosts the one reusable gitleaks workflow that more than forty fleet repos pin by SHA, scanning only the commits a change brings.
 
@@ -83,7 +83,7 @@ Codex reads the same skills from a clone: idavoll links them in at session start
 
 ## Skills
 
-34 skills in seven plugins. Each skill's `SKILL.md` is its own documentation.
+39 skills in eight plugins. Each skill's `SKILL.md` is its own documentation.
 
 ### stark-plan: spec and ticket authoring
 
@@ -168,6 +168,17 @@ The weekly agent-doc sweep runs on the devbox, not as a Mac job. It triages the 
 | [`/c4-design`](skill/c4-design/SKILL.md) | Runs the floorplan design loop on a product's C4 model: propose a change, check and render it, show it in the studio, ask on the canvas with Huginn, accept it. Also opens the board of a playbook or a spec, and writes its flow file. |
 | [`/stark-design-bible`](skill/stark-design-bible/SKILL.md) | Loads the design bible for one page type from the vault-docs clone: its index, its playbook and the rule cards that the playbook links. The builder runs each card's Check on the page before it reports done. Loads on its own when an agent builds a web page. |
 
+### stark-factory: Jira ticket workers
+
+| Skill | What it does |
+|---|---|
+| [`/orchestrator`](skill/orchestrator/SKILL.md) | Drives an epic or a list of tickets to done, with one Executor for each ticket, through merge and close. |
+| [`/executor`](skill/executor/SKILL.md) | Owns one ticket for Orchestrator or the operator through ticket → PR → review → merge → close, and reports the result to its leader. |
+| [`/solo-agent`](skill/solo-agent/SKILL.md) | Carries one ticket alone and unattended, with no Orchestrator: confirms its own merge and close, comments the evidence on the ticket, then closes its tab. |
+| [`/stark-factory-ticket`](skill/stark-factory-ticket/SKILL.md) | A checklist for a ticket, in Jira (EI) or ClickUp (STARK), that someone else can pick up. Loads on its own before `ticketctl task start`/`task new`. |
+| [`/stark-factory-run-list`](skill/stark-factory-run-list/SKILL.md) | Makes a Slack List that mirrors an Orchestrator or Supervisor run, one row for each epic and each ticket, and keeps it current until the run ends. |
+| [stark-factory-progress mod](mods/stark-factory-progress/README.md) | Shows a live pane of each Orchestrator, Executor and Solo agent run beside the chat: where each ticket is, and whether its worker makes progress. |
+
 ## Architecture
 
 A skill is either protocol-only or a front end to a tool. Most are protocol-only: the SKILL.md carries the whole procedure, and the worker family (/gru, /super-gru, /minion, /agnes) drives fleet CLIs such as alfred, muxctl and valkyrie from it. Some call a single-purpose tool in `tools/` (`memory_tidy.ts`, `rules_audit.ts`, `stark_session.ts`, …). The multi-agent skills call a TypeScript dispatcher, which resolves the enabled agents from config, spawns each as a headless subprocess with a credential-scrubbed env, parses the structured output, and merges the results:
@@ -199,11 +210,11 @@ bifrost/
 │                                   source-entrypoint-help-audit.md (the entrypoint inventory
 │                                   tools/source_help.test.ts checks)
 ├── docs/specs/                   ← this repo's own specs (each with its plan) and their .human.md briefs
-├── .claude-plugin/               ← marketplace.json: seven entries, source ./ + disjoint skills: lists
+├── .claude-plugin/               ← marketplace.json: eight skill entries, source ./ + disjoint skills: lists
 └── .github/workflows/            ← ci.yml (test, typecheck, secret scan (tree), actionlint) + secret-scan.yml
 ```
 
-The seven `skills:` lists partition `skill/` by path, and a `skills:` list **restricts** discovery rather than adding to it. That holds only because there is no `skills/` directory for Claude Code to auto-discover, so `skill/` keeps its name.
+The eight `skills:` lists partition `skill/` by path, and a `skills:` list **restricts** discovery rather than adding to it. That holds only because there is no `skills/` directory for Claude Code to auto-discover, so `skill/` keeps its name.
 
 ## Config Hierarchy
 
