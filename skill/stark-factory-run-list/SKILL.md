@@ -45,9 +45,12 @@ its line, and stop. Else:
    `*.settings.json` or `*.stats.json`) whose `session` is this session's id
    (`$CLAUDE_CODE_SESSION_ID`, or `$CODEX_THREAD_ID` on Codex). With no match,
    stop and ask for the run id.
-2. **List the children.** For a `SUPERVISOR-n` run, call alfred's `list_children`
-   tool once for each epic in the run file's `epics`. Write a JSON map of each
-   epic to the `custom_id` of each child to a file under `mktemp -d`:
+2. **List the children.** For a `SUPERVISOR-n` run, list the children of each
+   epic in the run file's `epics`: a Jira epic with
+   `frigg atlassian search jql -json -fields summary,status 'parent = <epic>'`,
+   a ClickUp epic with one call of alfred's `list_children` tool. Write a JSON
+   map of each epic to the id of each child (the Jira `key`, or the ClickUp
+   `custom_id`) to a file under `mktemp -d`:
    `{"STARK-100": ["STARK-101", "STARK-102"]}`. An Orchestrator run needs no file: its
    run file names its tickets.
 3. **Pick the name.** Use `--name` when the operator gave one. Else name the

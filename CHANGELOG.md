@@ -15,6 +15,7 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - **houston dashboard reporting is removed from `/gru` and `/minion`.** It was ported in from stark-skills hours earlier and is withdrawn by operator decision: houston is not built yet, so both skills were instructing an agent to register a roster and report gates to a CLI that is not there. Hermod reporting and the poison-pill are untouched — those predate houston and are the actual reporting surface. Note the review that ran on the port found the upstream protocol text was itself wrong in six ways (a rerun over finished work would have read `0 closed of N` forever; a Minion stopped *waiting on a human* rendered as `needs: agent`); none of that matters now, but it is why this is a removal rather than a revert.
 
 ### Added
+- Added the Supervisor to stark-factory 0.2.0: it runs a list of epics with one Orchestrator for each, as each Orchestrator's leader over `SendMessage` or `muxctl msg`, and the Orchestrator gains a Leader section that sends its questions, its report and an `ended:` message to that leader (stark-factory-progress 0.1.1).
 <!-- idun:pr-merge pr=557 runId=557 sha=5221bd48 -->
 - README Prerequisites now list the tools the stark-factory skills need, with `brew install GetEvinced/tap/<formula>` lines for each.
 <!-- idun:pr-merge pr=556 runId=556 sha=db58726d -->
