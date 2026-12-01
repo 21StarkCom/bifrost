@@ -173,6 +173,7 @@ The weekly agent-doc sweep runs on the devbox, not as a Mac job. It triages the 
 | Skill | What it does |
 |---|---|
 | [`/orchestrator`](skill/orchestrator/SKILL.md) | Drives an epic or a list of tickets to done, with one Executor for each ticket, through merge and close. |
+| [`/supervisor`](skill/supervisor/SKILL.md) | Drives a list of epics to done, with one Orchestrator for each epic, as the leader of each Orchestrator. |
 | [`/executor`](skill/executor/SKILL.md) | Owns one ticket for Orchestrator or the operator through ticket → PR → review → merge → close, and reports the result to its leader. |
 | [`/solo-agent`](skill/solo-agent/SKILL.md) | Carries one ticket alone and unattended, with no Orchestrator: confirms its own merge and close, comments the evidence on the ticket, then closes its tab. |
 | [`/stark-factory-ticket`](skill/stark-factory-ticket/SKILL.md) | A checklist for a ticket, in Jira (EI) or ClickUp (STARK), that someone else can pick up. Loads on its own before `ticketctl task start`/`task new`. |
