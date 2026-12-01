@@ -99,9 +99,7 @@ rules for a line. A write that fails costs one line and never holds the run.
    names the tab `SUPERVISOR-<n>`, which does not say that a Supervisor runs
    in it. A rerun `start` sets the title again; that is harmless.
 1. **Expand.** Read each epic with `ticketctl task show`. List the children of
-   a Jira epic with
-   `frigg atlassian search jql -json -fields summary,status 'parent = <epic>'`,
-   and of a STARK epic with alfred's `list_children` tool. Note the repo of
+   each epic with `ticketctl task children --json <epic>`. Note the repo of
    each epic. Note each known shared block: an open ticket that children of
    more than one epic wait on. The launch id is `SUPERVISOR-<n>`, `<n>` the
    first epic's number. Write the run file with each epic `queued`. On each
