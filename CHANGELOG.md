@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to `bifrost`. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/spec/v2.0.0.html). There is no repo-level version any more: `VERSION` and `sign-manifest.yml` are gone, nothing cuts a tag or a release, and the release chain ended at **v0.32.3** — so everything under `## [Unreleased]` stays unreleased. The versions that still move are the seven per-plugin `version` fields in `.claude-plugin/marketplace.json`, which is what a Claude Code install keys its re-fetch on.
+All notable changes to `bifrost`. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/spec/v2.0.0.html). There is no repo-level version any more: `VERSION` and `sign-manifest.yml` are gone, nothing cuts a tag or a release, and the release chain ended at **v0.32.3** — so everything under `## [Unreleased]` stays unreleased. The versions that still move are the eight per-plugin `version` fields in `.claude-plugin/marketplace.json`, which is what a Claude Code install keys its re-fetch on.
 
 ## [Unreleased]
 
@@ -15,6 +15,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - **houston dashboard reporting is removed from `/gru` and `/minion`.** It was ported in from stark-skills hours earlier and is withdrawn by operator decision: houston is not built yet, so both skills were instructing an agent to register a roster and report gates to a CLI that is not there. Hermod reporting and the poison-pill are untouched — those predate houston and are the actual reporting surface. Note the review that ran on the port found the upstream protocol text was itself wrong in six ways (a rerun over finished work would have read `0 closed of N` forever; a Minion stopped *waiting on a human* rendered as `needs: agent`); none of that matters now, but it is why this is a removal rather than a revert.
 
 ### Added
+- Added the stark-factory plugin 0.1.0: Orchestrator, Executor and Solo agent, the copies of Gru, Minion and Agnes for Jira tickets and `ticketctl`, with `stark-factory-ticket`, `stark-factory-run-list` and the worker docs under `standards/factory/`.
+- Added the stark-factory-progress mod 0.1.0: the copy of stark-progress for the stark-factory skills, which reads `~/.cache/stark-factory/` and takes Jira ticket ids.
 <!-- idun:pr-merge pr=552 runId=552 sha=f596a3a8 -->
 - Dropped four ticket-id stories from `standards/stand-down.md`; each fact a worker needs stays.
 <!-- idun:pr-merge pr=549 runId=549 sha=5ef4bed7 -->
