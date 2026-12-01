@@ -90,4 +90,7 @@ Repair a missing field with
 with `TYR_JIRA_ISSUE_WRITES_ENABLE=1` on it. A value is the id or the text of an
 option, or JSON sent as written. The edit reads the edit screen of the ticket
 first. A field that is not on that screen, or a bad value, refuses exit 2, and
-nothing changes. Then read the ticket back again.
+nothing changes. The edit refuses `duedate`: repair a missing due date with
+`ticketctl task set-dates --due <when> EI-<n>`. Repair a missing assignee with
+`ticketctl task edit --add-assignee <account id> EI-<n>`. Then read the ticket
+back again.

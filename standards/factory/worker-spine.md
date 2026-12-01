@@ -96,9 +96,6 @@ or a Jira epic at each point below.
 - Post each comment the moment its point lands, before you start the next
   step.
 - Never keep comments for later, and never put two points in one comment.
-- A ClickUp ticket gets none of these comments: its progress file and its
-  pane show the same steps. At each exit, an Executor posts its
-  [Run notes](#run-notes) block there as a comment.
 
 | Who | Comment on | When, and what | Kind |
 |---|---|---|---|

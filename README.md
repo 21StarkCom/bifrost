@@ -239,7 +239,7 @@ Repos can override the enabled agents and nothing else: the walk above lives onl
 - `python3` for /stark-gha-cost, and for /stark-refactor-plan's JSON check (which falls back to `jq` or `node`)
 - The fleet CLIs, each for the skills that call it:
   - `alfred`: /stark-ticket, /stark-author, /stark-build, /stark-bury, /stark-rules-optimizer, /gru, /minion, /agnes
-  - `ticketctl` 0.101.0 or later (`ticketctl task use`, `start`, `new`, `comment`, `move`, `show`, `find`, `edit`, `children`, `user me`, `user find`, for Jira tickets only): /supervisor, /orchestrator, /executor, /solo-agent, /stark-factory-ticket, /stark-factory-run-list
+  - `ticketctl` 0.101.0 or later (`ticketctl task use`, `start`, `new`, `comment`, `move`, `show`, `find`, `edit`, `set-dates`, `link`, `children`, `user me`, `user find`, for Jira tickets only): /supervisor, /orchestrator, /executor, /solo-agent, /stark-factory-ticket, /stark-factory-run-list
   - `slackctl` 0.1.0 or later (`slackctl auth test`, `list create`, `list item create`, `list items update`, `list access set`): /stark-factory-run-list
   - `muxctl` from mux-control (`hermod`, its old name, before 0.53.0): /gru, /orchestrator, /super-gru, /minion, /executor, /agnes, /solo-agent, and the tab buttons of the stark-progress and stark-factory-progress mods
   - `valkyrie` 0.1.1 or later (`valkyrie gru`, `valkyrie minion`, `valkyrie agnes` for the worker launches): /gru, /orchestrator, /supervisor, /super-gru, /minion, /executor, /agnes, /solo-agent; 0.21.0 or later for `valkyrie orchestrator`, `valkyrie executor`, `valkyrie solo-agent`; 0.22.0 or later for `valkyrie supervisor`

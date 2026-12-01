@@ -25,7 +25,7 @@ printf '{"cmd":"%s","gate":"%s","json":%s,"args":%s}\\n' "$cmd" "\${TYR_SLACK_LI
 case "$cmd" in
   "list create") printf '{"list_id":"F0TEST","schema":[{"key":"title","id":"Col_title"},{"key":"done","id":"Col_done"},{"key":"status","id":"Col_status"},{"key":"kind","id":"Col_kind"},{"key":"epic","id":"Col_epic"},{"key":"pr","id":"Col_pr"},{"key":"notes","id":"Col_notes"}]}' ;;
   "auth test") printf '{"ok":true,"url":"https://x.slack.com/","team_id":"T1","user_id":"U1"}' ;;
-  "list access set") if [ -n "\${FAKE_OWNER:-}" ]; then printf '{"list_id":"F0TEST","failed_to_update_user_ids":["U1"],"complete":false}'; else printf '{"list_id":"F0TEST","complete":true}'; fi ;;
+  "list access set") if [ -n "\${FAKE_SHARE_FAIL:-}" ]; then echo "slackctl list access set: invalid_arguments" >&2; exit 1; elif [ -n "\${FAKE_OWNER:-}" ]; then printf '{"list_id":"F0TEST","failed_to_update_user_ids":["U1"],"complete":false}'; else printf '{"list_id":"F0TEST","complete":true}'; fi ;;
   "list item create") printf '{"id":"Rec%s","list_id":"F0TEST","created_by":"%s"}' "$(grep -c '"list item create"' "$FAKE_LOG")" "\${FAKE_OWNER:-UBOT}" ;;
   "list items update") printf '{"list_id":"F0TEST","updated":true}' ;;
   *) echo "unknown command $cmd" >&2; exit 2 ;;
@@ -154,6 +154,24 @@ test("a share refused to the List's owner ends at the first sync, and a later st
     const before = f.calls().length;
     assert.equal(f.run("start", "EI-30", "--no-watch").status, 0);
     assert.equal(f.calls().length, before, "a start after the owner check calls slackctl no more");
+  } finally {
+    fs.rmSync(f.dir, { recursive: true, force: true });
+  }
+});
+
+test("a share that fails with an error still prints the List, and the next start tries it again", () => {
+  const f = fixture({ FAKE_SHARE_FAIL: "1" });
+  try {
+    f.put("run-EI-50.json", { epic: "EI-50", tickets: ["EI-51"] });
+    const started = f.run("start", "EI-50", "--no-watch");
+    assert.equal(started.status, 0, started.out);
+    assert.match(started.out, /share failed, the next start tries it again: slackctl list access set exit 1/);
+    assert.match(started.out, /List: https:\/\/x\.slack\.com\/lists\/T1\/F0TEST/);
+    const stateFile = path.join(f.state, "factory-run-lists", "EI-50.json");
+    assert.equal(JSON.parse(fs.readFileSync(stateFile, "utf8")).shared, false);
+    const before = f.calls().length;
+    assert.equal(f.run("start", "EI-50", "--no-watch").status, 0);
+    assert.deepEqual(f.calls().slice(before).map((c) => c.cmd), ["auth test", "list access set"]);
   } finally {
     fs.rmSync(f.dir, { recursive: true, force: true });
   }

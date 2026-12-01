@@ -241,10 +241,10 @@ function shareList(st: ListState): void {
     // Slack can answer ok and still leave an id unchanged: only `complete` proves the share.
     const shared = slackctl("list access set", { list_id: st.listId, access_level: "write", user_ids: [who.user_id] }, true);
     st.shared = shared.complete === true;
-    // Slack refuses a share to the List's owner: when the write token is the reader's own, the first sync proves that.
+    // Slack refuses a share to the List's owner: when the write token is the reader's own, the next sync that adds a row proves that.
     console.log(st.shared
       ? `shared with ${who.user_id} (write)`
-      : `share incomplete: when slackctl writes with the token of ${who.user_id}, that user owns the List, and the first sync says so. Else share the List by hand: ${JSON.stringify(shared).slice(0, 300)}`);
+      : `share incomplete: when slackctl writes with the token of ${who.user_id}, that user owns the List, and the next sync that adds a row says so. Else share the List by hand: ${JSON.stringify(shared).slice(0, 300)}`);
   } else {
     console.log("not shared: the Slack read token is not a user's; share the List by hand");
   }
@@ -324,7 +324,12 @@ function makeOrMerge(
     writeJson(stateFile, st);
   }
   if (st.shared === false) {
-    shareList(st);
+    // A failed share must not stop start: the List still syncs, and the next start tries the share again.
+    try {
+      shareList(st);
+    } catch (err) {
+      console.log(`share failed, the next start tries it again: ${(err as Error).message}`);
+    }
     writeJson(stateFile, st);
   }
   return st;

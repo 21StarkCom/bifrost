@@ -74,9 +74,10 @@ its line, and stop. Else:
   prints `not shared`, the read token is not a user's: the operator cannot
   open the List until it is shared.
 - When both slackctl tokens are the operator's, the operator owns the List,
-  and Slack refuses the share: `start` prints `share incomplete`. The first
-  sync then prints that the user `owns the List and needs no share`. Without
-  that line, share the List by hand.
+  and Slack refuses the share: `start` prints `share incomplete`. The next
+  sync that adds a row then prints that the user `owns the List and needs no
+  share`. A sync that adds no row cannot tell. Without that line, share the
+  List by hand.
 - The tool makes no view. The List shows Slack's default views; a view
   grouped by Epic is one the operator makes in Slack.
 - A rename of a choice or of the List in Slack stays: a sync writes only the

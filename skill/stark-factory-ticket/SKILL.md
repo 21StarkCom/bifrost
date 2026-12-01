@@ -60,8 +60,8 @@ holds the field ids, the parent Epic rule and the workflow steps.
 
 ## The steps
 
-1. **Twin check.** `ticketctl task find` in the target repo; in EI, the search
-   in [EI tickets](references/ei.md#where-to-file). If a live ticket covers
+1. **Twin check.** Run the search in
+   [EI tickets](references/ei.md#where-to-file). If a live ticket covers
    it, comment there instead of filing.
 
 2. **Write** it from `ticketctl task start --template` in a file under
