@@ -264,6 +264,7 @@ bifrost is the skills layer of the 21StarkCom fleet. The rest of the fleet, by n
 - **mux-control** (`muxctl`): places the agents' tabs, carries their messages and tears them down.
 - **valkyrie** (in idun): launches the Gru, Minion and Agnes workers.
 - **ghx**: opens and merges PRs.
+- **slackctl**: the Slack Lists CLI that /stark-factory-run-list writes the List of a run with.
 - **frigg**: the repo registry.
 - **brain** (in atlas): the second-brain engine /stark-adr writes through.
 - **goldfinger**: the desktop-automation CLI. Its skill ships with goldfinger, in `Goldfinger.app`, and installs with `goldfinger skill install`.
