@@ -176,7 +176,7 @@ The weekly agent-doc sweep runs on the devbox, not as a Mac job. It triages the 
 | [`/supervisor`](skill/supervisor/SKILL.md) | Drives a list of epics to done, with one Orchestrator for each epic, as the leader of each Orchestrator. |
 | [`/executor`](skill/executor/SKILL.md) | Owns one ticket for Orchestrator or the operator through ticket → PR → review → merge → close, and reports the result to its leader. |
 | [`/solo-agent`](skill/solo-agent/SKILL.md) | Carries one ticket alone and unattended, with no Orchestrator: confirms its own merge and close, comments the evidence on the ticket, then closes its tab. |
-| [`/stark-factory-ticket`](skill/stark-factory-ticket/SKILL.md) | A checklist for a ticket, in Jira (EI) or ClickUp (STARK), that someone else can pick up. Loads on its own before `ticketctl task start`/`task new`. |
+| [`/stark-factory-ticket`](skill/stark-factory-ticket/SKILL.md) | A checklist for a Jira ticket, such as EI, that someone else can pick up. Loads on its own before `ticketctl task start`/`task new`. |
 | [`/stark-factory-run-list`](skill/stark-factory-run-list/SKILL.md) | Makes a Slack List that mirrors an Orchestrator or Supervisor run, one row for each epic and each ticket, and keeps it current until the run ends. |
 | [stark-factory-progress mod](mods/stark-factory-progress/README.md) | Shows a live pane of each Orchestrator, Executor and Solo agent run beside the chat: where each ticket is, and whether its worker makes progress. |
 
@@ -239,7 +239,7 @@ Repos can override the enabled agents and nothing else: the walk above lives onl
 - `python3` for /stark-gha-cost, and for /stark-refactor-plan's JSON check (which falls back to `jq` or `node`)
 - The fleet CLIs, each for the skills that call it:
   - `alfred`: /stark-ticket, /stark-author, /stark-build, /stark-bury, /stark-rules-optimizer, /gru, /minion, /agnes
-  - `ticketctl` (`ticketctl task use`, `start`, `new`, `comment`, `move`, for STARK and Jira tickets): /orchestrator, /executor, /solo-agent, /stark-factory-ticket, /stark-factory-run-list
+  - `ticketctl` (`ticketctl task use`, `start`, `new`, `comment`, `move`, for Jira tickets only, from any folder): /orchestrator, /executor, /solo-agent, /stark-factory-ticket, /stark-factory-run-list
   - `muxctl` from mux-control (`hermod`, its old name, before 0.53.0): /gru, /orchestrator, /super-gru, /minion, /executor, /agnes, /solo-agent, and the tab buttons of the stark-progress and stark-factory-progress mods
   - `valkyrie` 0.1.1 or later (`valkyrie gru`, `valkyrie minion`, `valkyrie agnes` for the worker launches): /gru, /orchestrator, /supervisor, /super-gru, /minion, /executor, /agnes, /solo-agent; 0.21.0 or later for `valkyrie orchestrator`, `valkyrie executor`, `valkyrie solo-agent`; 0.22.0 or later for `valkyrie supervisor`
   - `ghx` (`ghx pr-open`, `pr-merge`): /gru, /orchestrator, /minion, /executor, /agnes, /solo-agent, /stark-bury, /stark-rules-optimizer

@@ -1817,6 +1817,26 @@ test("A Solo agent's launch prompt, a /goal, opens the ticket pane from the prom
   expect(seen.opens).toEqual(['factory-ticket-board'])
 })
 
+test("a stark-ops Minion's tab, with no factory ticket file, gets no git read, no band row and no pane", async ($, on) => {
+  // A stark-ops worker writes its files in ~/.cache/stark-progress: this folder holds only another ticket's file.
+  const disk: Record<string, string> = { 'STARK-2.json': ticket('STARK-2', 'pr', { worktree: '/r/.claude/worktrees/STARK-2' }) }
+  on('tool.call', () => ({ result: {} }))
+  const { seen, clock } = await workerTab($, on, disk)
+  await $.prompt.submit(typed('/stark-ops:minion STARK-1 — leader peer claude:abc', { name: 'stark-ops:minion', args: 'STARK-1 — leader peer claude:abc' }))
+  await $.tool.call({ tool: 'Bash', command: 'ls' })
+  // Two git periods pass: a tab that reads git reads it at least once here.
+  await clock.advance(31_000)
+  await clock.advance(31_000)
+
+  expect(seen.runs.filter(r => r[0] === 'git')).toEqual([])
+  expect(seen.opens).toEqual([])
+  const band = await $.ui.mount(BAND)
+  expect(await band.find({ type: 'Text', text: 'engine' })).toBeDefined()
+  expect(await band.find({ type: 'Text', text: /STARK-1/ })).toBeUndefined()
+  // No heartbeat and no stats file for the ticket.
+  expect(Object.keys(disk)).toEqual(['STARK-2.json'])
+})
+
 test('a later prompt opens the ticket pane once the poll found the ticket file, and only while the pane is not placed', async ($, on) => {
   const disk: Record<string, string> = {}
   const { seen, clock } = await workerTab($, on, disk)

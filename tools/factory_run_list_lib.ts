@@ -184,6 +184,21 @@ export interface TicketFile {
 export type Cells = Record<CellKey, string>;
 
 /**
+ * The state word that taskCells and epicCells read, from what `ticketctl task
+ * show --json` prints: `state` is the Jira status name (`Done`, `Won't Do`,
+ * `In Review`) and `state_category` its category (`done`, `indeterminate`).
+ * `In Review` is `review` in any category. A name in the done category is
+ * `cancelled` when it says so, else `done`. Any other name is itself, in
+ * lower case.
+ */
+export function ticketctlState(name: string, category: string): string {
+  const n = name.trim().toLowerCase();
+  if (n === "in review") return "review";
+  if (category.trim().toLowerCase() === "done") return /won.?t do|cancel|reject|declin|duplicate/.test(n) ? "cancelled" : "done";
+  return n;
+}
+
+/**
  * The cells a ticket row wants. The ticket file gives the stage, the PR and
  * a hold. ticketctl's state wins for done and cancelled, and fills in a ticket
  * that has no file yet.

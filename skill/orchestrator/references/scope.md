@@ -39,10 +39,9 @@ repo's half; each other repo's half goes to a sub-ticket worked in that
 repo by its own Executor. File the sub-ticket only when the run's
 [settings](../SKILL.md#progress-pane) set `decideForMe` true. Otherwise stamp the
 ticket `blocked`, do not launch it, and name the split in step 6's report.
-Write the sub-ticket with `/stark-factory-ticket` (`$stark-factory-ticket` on Codex), file it with
-`ticketctl task new --on-repo <other repo>`. `--on-repo` reaches ClickUp only:
-for a repo that `[jira.repos]` maps to a Jira project, run `ticketctl task new`
-from that repo's main checkout, by
+Write the sub-ticket with `/stark-factory-ticket` (`$stark-factory-ticket` on Codex). File it with
+`ticketctl task new` from the main checkout of a repo that `[jira.repos]` maps
+to the project, by
 [the spine's Jira section](../../../standards/factory/worker-spine.md#a-jira-ticket).
 Then comment on the ticket with
 `ticketctl task comment --body-file <file> STARK-n`, the file opening

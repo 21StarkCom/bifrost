@@ -548,9 +548,11 @@ export const register: Register = on => {
         }
       }
 
+      // Git only for a ticket whose file is listed here: a tab in a worktree named for a ticket of
+      // another tool (a stark-ops Minion's `STARK-n`) has no file here, and reads no git.
       const git: Record<string, GitSignal | null> = {}
       for (const id of wanted) {
-        const worktree = worktreeOf(id, files[`${id}.json`], root)
+        const worktree = names.has(`${id}.json`) ? worktreeOf(id, files[`${id}.json`], root) : null
         git[id] = worktree === null ? null : gitFor($, worktree, now)
       }
 

@@ -1284,11 +1284,14 @@ zero or absent. A `*.stats.json` file is never a run file.
   file. Once Orchestrator deletes the run file, the tab names that run's end and shows
   no other run until `/orchestrator-board`.
 - Any other session whose project root (where it started, or the worktree it
-  moved to; a shell `cd` does not move it) is a folder named `STARK-n`, a
-  worker's worktree, shows that ticket in the ticket pane once its file
-  exists, its band row while the pane is not placed, and writes its
-  heartbeat and its stats file. `/factory-ticket-board` opens the pane there, and
-  only there.
+  moved to; a shell `cd` does not move it) is a folder named for a ticket
+  (`STARK-n`, `EI-n`), a worker's worktree, shows that ticket in the ticket
+  pane once its file exists, its band row while the pane is not placed, and
+  writes its heartbeat and its stats file. `/factory-ticket-board` opens the
+  pane there, and only there.
+- Such a tab reads git only while its ticket's file is listed in
+  `~/.cache/stark-factory`. A stark-ops worker's tab, whose files are in
+  `~/.cache/stark-progress`, reads no git here and draws no row.
 - A session that a `supervisor-<id>.json` file names as its `session` is
   Supervisor's tab: it shows that run in the Supervisor pane, writes the run's
   stats file `supervisor-<id>.stats.json`, and reads its own log, each epic's run
