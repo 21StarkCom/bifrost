@@ -88,6 +88,7 @@ argument: …" — wording alone cannot tell a working help from a broken one.
 | `context_compactor.ts` | default, session-id, JSON |
 | `copilot_land.ts` | branch-name, prepare-branch, land |
 | `fact_routing_hook.ts` | PostToolUse stdin protocol; argv help exits first |
+| `factory_run_list.ts` | start, sync, watch, stop; help before the run file, the state, frigg or ticketctl |
 | `failure_classifier.ts` | stderr-file, JSON |
 | `findings_review_post.ts` | findings-file/stdin, dry-run, generated-path options |
 | `github_projects.ts` | find-project, add-issue, get-field-ids, get-items, get-item-fields, set-field, set-fields, find-item, get-issue-node-id, transition-status, is-legal-transition, check-spec-completeness, load-config |

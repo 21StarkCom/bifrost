@@ -11,12 +11,12 @@ Keep the two in agreement, in the same PR. Both hold only current structure, com
 ## How the repo works
 
 - **A skill ships when its PR merges.** `skill/<name>/SKILL.md` is the artifact: there is no build step, catalog, registry or signing.
-- **The repo is its own marketplace.** `.claude-plugin/marketplace.json` at the root lists seven skill plugins, each with `"source": "./"` and a `skills:` list of `./skill/<name>` paths. The lists partition the skills. `tools/repo_contracts.test.ts` pins the entries and the partition; `claude plugin validate --strict .` checks the file.
+- **The repo is its own marketplace.** `.claude-plugin/marketplace.json` at the root lists eight skill plugins, each with `"source": "./"` and a `skills:` list of `./skill/<name>` paths. The lists partition the skills. `tools/repo_contracts.test.ts` pins the entries and the partition; `claude plugin validate --strict .` checks the file.
 - **Never rename `skill/` to `skills/`.** A `skills:` list restricts what a plugin loads only while there is no `skills/` folder for Claude Code to discover; with one, every skill can load into every plugin, with no error.
 - **A hook that serves a skill** is an inline `hooks` object on its one plugin entry, run as `node "${CLAUDE_PLUGIN_ROOT}/tools/<tool>.ts"`. Today that is stark-ops' PostToolUse `tools/fact_routing_hook.ts`, PreToolUse `tools/rules_gate_hook.ts` and Stop `tools/tell_on_stop_hook.ts`.
   - Filter a tool hook with `if`. An `Edit(...)` filter does not match a Write, so give each tool its own handler.
   - A path or array `hooks` value does not load from a marketplace entry: write the object inline.
-- **Never add an auto-discovered component at the root:** `hooks/`, `skills/`, `commands/`, `agents/`, `output-styles/`, `themes/`, `workflows/`, `monitors/`, `.mcp.json`, `.lsp.json`, `settings.json` or `.claude-plugin/plugin.json`. Every skill plugin shares `"source": "./"`, so all seven would load it. `tools/repo_contracts.test.ts` pins this.
+- **Never add an auto-discovered component at the root:** `hooks/`, `skills/`, `commands/`, `agents/`, `output-styles/`, `themes/`, `workflows/`, `monitors/`, `.mcp.json`, `.lsp.json`, `settings.json` or `.claude-plugin/plugin.json`. Every skill plugin shares `"source": "./"`, so all eight would load it. `tools/repo_contracts.test.ts` pins this.
 - **A mod** is a Claude Code plugin of function hooks in `mods/<name>/`, with its own `.claude-plugin/plugin.json` and `hooks/`, and its own entry: `"source": "./mods/<name>"`, no `skills:`, no inline `hooks`.
   - `MOD_SOURCES` in `tools/repo_contracts.test.ts` names each mod, and any other non-`./` entry fails.
   - A mod edit bumps its entry's `version` and its `plugin.json`'s together.
@@ -42,7 +42,7 @@ Keep the two in agreement, in the same PR. Both hold only current structure, com
 
 - `tools/` — TypeScript, Node 24+, `node:` builtins only at runtime, and only sibling `.ts` imports: tests run the tools from a copy of the tree, so a JSON, npm or `../` import fails there.
 - `global/` — the default `config.json` and the dispatcher rubrics.
-- `standards/` — shared docs: `help.md` (every skill), `worker-spine.md`, `stand-down.md` and `launch.md` (Gru, Minion and Agnes; `launch.md` is the `--new-tab` launcher block), `preflight.md`, `templates/` and `workflows/`. Change a shared worker rule there, never in one skill.
+- `standards/` — shared docs: `help.md` (every skill), `worker-spine.md`, `stand-down.md` and `launch.md` (Gru, Minion and Agnes; `launch.md` is the `--new-tab` launcher block), `preflight.md`, `templates/` and `workflows/`. `standards/factory/` holds the stark-factory copies of the three worker docs (Orchestrator, Executor and Solo agent). Change a shared worker rule there, never in one skill.
 - `docs/operations/` — `branch-protection.md` and `source-entrypoint-help-audit.md`. `docs/specs/` — this repo's specs, each with its plan and a `.human.md` brief.
 - `.github/workflows/` — `ci.yml` and `secret-scan.yml`, both `permissions: contents: read`. Give no workflow here a write permission or an App credential.
 - `.stark-gh.json` — ghx config: a PR title carries a `STARK-n` scope, except a `--no-ticket` PR, whose title carries none.
@@ -83,7 +83,7 @@ Read `docs/operations/branch-protection.md` before you touch CI or branch contro
 - **When you add, move or delete an entrypoint, edit both tables in `docs/operations/source-entrypoint-help-audit.md`** in the same PR. `tools/source_help.test.ts` checks them.
 - **One run-as-main guard:** `tools/main_module_lib.ts::isMainModule(import.meta.url)`. No other tool source may mention `process.argv[1]`.
 - **`tools/skill_smoke_test.test.ts`** checks each skill's frontmatter, `name:`, help link, in-repo links and `--help` runs. A cross-repo reference needs an entry in its `CROSS_REPO_PREFIXES`.
-  - Keep `agnes`, `gru`, `minion`, `stark-ticket`, `stark-agent-docs`, `c4-design`, `stark-rich-text`, `stark-office` and `stark-design-bible` model-invocable: its `MODEL_INVOCABLE_SKILLS` pins them.
+  - Keep `agnes`, `gru`, `minion`, `stark-ticket`, their stark-factory copies `solo-agent`, `orchestrator`, `executor` and `stark-factory-ticket`, `stark-agent-docs`, `c4-design`, `stark-rich-text`, `stark-office` and `stark-design-bible` model-invocable: its `MODEL_INVOCABLE_SKILLS` pins them.
 - **Docs:** `/stark-init-docs` scaffolds `docs/adr/`, `docs/specs/` and `docs/retros/` into a target repo; `tools/doc_convention.test.ts` guards it. Never create a `docs/plans/`.
 - **Config is JSON; prompts are Markdown.** `tools/stark_config_lib.ts` reads each section from the global `config.json` only. The org → repo `.code-review/config.json` walk feeds preflight's `agents` and nothing else, so a per-repo override of another section is ignored.
 
