@@ -7,7 +7,7 @@
 // after the run file is gone. The skill /stark-factory-run-list drives it.
 //
 // The pure logic is in factory_run_list_lib.ts. This file does the I/O: the run files,
-// the state file, `frigg invoke` for the List and `ticketctl task show` for the
+// the state file, `slackctl` for the List and `ticketctl task show` for the
 // tickets. FACTORY_RUN_LIST_GAP_MS sets the wait between two Slack writes (default
 // 3200, so a first sync of 150 rows stays under Slack's rate limits); the
 // tests set it to 0.
@@ -22,22 +22,22 @@ import { isMainModule } from "./main_module_lib.ts";
 import { stateRoot } from "./asset_root_lib.ts";
 import {
   type OrchestratorRunFile, type RowRecord, type TicketFile,
-  chunks, diffCells, epicLabel, freshSent, friggResult, orchestratorTitles, isRetryable, listSchema,
-  parseChildren, planRows, runFileName, runView, ticketctlState, titleRichText,
+  chunks, diffCells, epicLabel, freshSent, orchestratorTitles, isRetryable, listSchema,
+  parseChildren, planRows, resultObject, runFileName, runView, ticketctlState, titleRichText,
 } from "./factory_run_list_lib.ts";
 
 const USAGE = `usage: factory_run_list.ts <start|sync|watch|stop> <run id> [options]
 
 Mirror one Orchestrator or Supervisor run in a Slack List: one row for each epic and
-each ticket. A run id is SUPERVISOR-n (a Supervisor run), or STARK-n or ORCHESTRATOR-n (an
-Orchestrator run). Its run file must exist in $STARK_FACTORY_DIR
+each ticket. A run id is SUPERVISOR-n (a Supervisor run), or the epic id (EI-n) or
+ORCHESTRATOR-n (an Orchestrator run). Its run file must exist in $STARK_FACTORY_DIR
 (default ~/.cache/stark-factory).
 
   start <run id> [--name <text>] [--description <text>] [--children <file>] [--no-watch]
       Make the List, or use the one the state names. Share it with the user
       of the Slack read token, print its URL, and start the watcher
       detached. --children is a JSON file: a map of epic id to a list of
-      ticket ids, from alfred's list_children tool.
+      ticket ids, from ticketctl task children.
   sync <run id> [--ticketctl]
       Add the missing rows, then write the cells that changed. --ticketctl
       reads the state of each open ticket from ticketctl.
@@ -48,8 +48,7 @@ Orchestrator run). Its run file must exist in $STARK_FACTORY_DIR
       Stop the watcher by the PID in its pid file.
 
 State: <state root>/factory-run-lists/<run id>.json, with .log and .pid beside it.
-The List writes go through frigg invoke, with TYR_SLACK_LIST_WRITES_ENABLE=1.
-Run it from inside a git checkout: ticketctl needs one.
+The List writes go through slackctl, with TYR_SLACK_LIST_WRITES_ENABLE=1.
 `;
 
 const VERBS = ["start", "sync", "watch", "stop"] as const;
@@ -73,6 +72,8 @@ interface ListState {
   lastRun?: unknown;
   /** False until the user of the read token can open the List: each start tries the share again. */
   shared?: boolean;
+  /** The Slack user of the read token, whom start shares the List with. */
+  reader?: string;
 }
 
 interface Meta {
@@ -139,32 +140,34 @@ function readPid(file: string): number {
   }
 }
 
-/** One frigg capability call. A write sets the List gate and `--confirm`. */
-function frigg(cap: string, args: unknown, write: boolean): Record<string, unknown> {
-  const argv = ["invoke", cap, "--json-args", JSON.stringify(args), "--json"];
+/**
+ * One slackctl command, such as `list create`. `args` goes in on stdin as its
+ * args file (`--args-file -`); `auth test` takes none. A write sets the List gate.
+ */
+function slackctl(command: string, args: unknown, write: boolean): Record<string, unknown> {
+  const argv = [...command.split(" "), "--json"];
+  if (args !== undefined) argv.push("--args-file", "-");
+  const input = args === undefined ? "" : JSON.stringify(args);
   const env = { ...process.env };
-  if (write) {
-    argv.push("--confirm");
-    env.TYR_SLACK_LIST_WRITES_ENABLE = "1";
-  }
+  if (write) env.TYR_SLACK_LIST_WRITES_ENABLE = "1";
   for (let attempt = 1; ; attempt++) {
-    const r = spawnSync("frigg", argv, { encoding: "utf8", env, timeout: 180_000, maxBuffer: 64 << 20 });
+    const r = spawnSync("slackctl", argv, { encoding: "utf8", env, input, timeout: 180_000, maxBuffer: 64 << 20 });
     if (r.error) {
       // A spawn timeout can come after a write landed: only a read tries again.
       const timedOut = (r.error as NodeJS.ErrnoException).code === "ETIMEDOUT";
-      if (!timedOut || write || attempt >= 3) throw new Error(`frigg ${cap}: ${r.error.message}`);
+      if (!timedOut || write || attempt >= 3) throw new Error(`slackctl ${command}: ${r.error.message}`);
       sleep(20_000);
       continue;
     }
     if (r.status === 0) {
       try {
-        return friggResult(JSON.parse(r.stdout));
+        return resultObject(JSON.parse(r.stdout));
       } catch {
-        throw new Error(`frigg ${cap}: the answer is not JSON: ${r.stdout.slice(0, 300)}`);
+        throw new Error(`slackctl ${command}: the answer is not JSON: ${r.stdout.slice(0, 300)}`);
       }
     }
     const text = `${r.stdout}\n${r.stderr}`.trim().slice(-800);
-    if (attempt >= 3 || !isRetryable(text, write)) throw new Error(`frigg ${cap} exit ${r.status}: ${text}`);
+    if (attempt >= 3 || !isRetryable(text, write)) throw new Error(`slackctl ${command} exit ${r.status}: ${text}`);
     sleep(20_000);
   }
 }
@@ -229,15 +232,19 @@ function waitLock(file: string): void {
   }
 }
 
-/** Share the List with the user of the Slack read token: frigg writes as the bot, so that user cannot open it until then. */
+/** Share the List with the user of the Slack read token: slackctl writes with its write token, so that user may not open it until then. */
 function shareList(st: ListState): void {
-  const who = frigg("slack.auth_test", {}, false);
+  const who = slackctl("auth test", undefined, false);
   if (typeof who.url === "string" && typeof who.team_id === "string") st.url = `${who.url.replace(/\/?$/, "/")}lists/${who.team_id}/${st.listId}`;
   if (typeof who.user_id === "string" && !who.bot_id) {
+    st.reader = who.user_id;
     // Slack can answer ok and still leave an id unchanged: only `complete` proves the share.
-    const shared = frigg("slack.set_list_access", { list_id: st.listId, access_level: "write", user_ids: [who.user_id] }, true);
+    const shared = slackctl("list access set", { list_id: st.listId, access_level: "write", user_ids: [who.user_id] }, true);
     st.shared = shared.complete === true;
-    console.log(st.shared ? `shared with ${who.user_id} (write)` : `share incomplete, share the List by hand: ${JSON.stringify(shared).slice(0, 300)}`);
+    // Slack refuses a share to the List's owner: when the write token is the reader's own, the first sync proves that.
+    console.log(st.shared
+      ? `shared with ${who.user_id} (write)`
+      : `share incomplete: when slackctl writes with the token of ${who.user_id}, that user owns the List, and the first sync says so. Else share the List by hand: ${JSON.stringify(shared).slice(0, 300)}`);
   } else {
     console.log("not shared: the Slack read token is not a user's; share the List by hand");
   }
@@ -301,9 +308,9 @@ function makeOrMerge(
     const description = typeof flags.get("description") === "string"
       ? (flags.get("description") as string)
       : `The epics and tickets of run ${runId}, one row each. A sync updates it each 2 minutes until the run ends.`;
-    const made = frigg("slack.create_list", { name, description, schema: listSchema(choices) }, true);
+    const made = slackctl("list create", { name, description, schema: listSchema(choices) }, true);
     const listId = typeof made.list_id === "string" ? made.list_id : "";
-    if (!listId) throw new Error(`slack.create_list answered no list_id: the List may exist. Answer: ${JSON.stringify(made).slice(0, 300)}`);
+    if (!listId) throw new Error(`list create answered no list_id: the List may exist. Answer: ${JSON.stringify(made).slice(0, 300)}`);
     const cols: Record<string, string> = {};
     for (const c of (Array.isArray(made.schema) ? made.schema : []) as Array<{ key?: unknown; id?: unknown }>) {
       if (typeof c.key === "string" && typeof c.id === "string") cols[c.key] = c.id;
@@ -361,7 +368,7 @@ function sync(runId: string, withTicketctl: boolean): string | undefined {
         console.error(`${stamp()} skip ${row.id} this round: ticketctl cannot read it`);
         continue;
       }
-      const made = frigg("slack.create_list_item", {
+      const made = slackctl("list item create", {
         list_id: st.listId,
         initial_fields: [
           { column_id: st.cols.title, rich_text: titleRichText(row.id, title, meta?.url ?? "") },
@@ -370,9 +377,13 @@ function sync(runId: string, withTicketctl: boolean): string | undefined {
           { column_id: st.cols.epic, select: [row.epic] },
         ],
       }, true);
-      const item = made.item as { id?: unknown } | undefined;
-      const rowId = typeof item?.id === "string" ? item.id : typeof made.id === "string" ? made.id : "";
-      if (!rowId) throw new Error(`slack.create_list_item answered no row id for ${row.id}: read the List before a new sync`);
+      // slackctl prints the new item itself: its id and the user who made it.
+      const rowId = typeof made.id === "string" ? made.id : "";
+      if (!rowId) throw new Error(`list item create answered no row id for ${row.id}: read the List before a new sync`);
+      if (st.shared === false && st.reader && made.created_by === st.reader) {
+        st.shared = true;
+        console.log(`${stamp()} ${st.reader} writes the List with its own token, so it owns the List and needs no share`);
+      }
       st.rows[row.id] = { rowId, kind: row.kind, epic: row.epic, sent: freshSent(), ticketctl: meta?.state };
       st.order.push(row.id);
       fresh.add(row.id);
@@ -398,7 +409,7 @@ function sync(runId: string, withTicketctl: boolean): string | undefined {
     const parts = chunks(changes, MAX_CELLS);
     parts.forEach((part, i) => {
       if (i > 0) sleep(GAP_MS);
-      frigg("slack.update_list_items", { list_id: st.listId, cells: part.map((c) => c.cell) }, true);
+      slackctl("list items update", { list_id: st.listId, cells: part.map((c) => c.cell) }, true);
       for (const c of part) st.rows[c.id]!.sent[c.key] = c.value;
       writeJson(p.state, st);
     });
@@ -452,7 +463,7 @@ function stop(runId: string): void {
   }
   const ps = spawnSync("ps", ["-p", String(pid), "-o", "command="], { encoding: "utf8", timeout: 10_000 });
   const command = ps.stdout ?? "";
-  // Match the whole run id: STARK-1 must not match the watcher of STARK-12.
+  // Match the whole run id: EI-1 must not match the watcher of EI-12.
   if (!command.includes("factory_run_list.ts") || !new RegExp(` watch ${runId}(\\s|$)`).test(command)) {
     throw new Error(`pid ${pid} in ${p.pid} is not the watcher of ${runId}: ${command.trim() || "no command"}`);
   }

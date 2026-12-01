@@ -13,7 +13,9 @@ with the checklist in `SKILL.md` when a ticket goes to EI.
 - Set `TYR_JIRA_ISSUE_WRITES_ENABLE=1` on each ticketctl write. Without it,
   ticketctl refuses: `jira writes are disabled`.
 - Run the twin check from that checkout. To search EI by words, use
-  `frigg atlassian search jql 'project = EI AND statusCategory != Done AND summary ~ "<words>"'`.
+  `ticketctl task find --text "<words>" --json`. It lists closed tickets too,
+  so skip each one that is Done or cancelled. Jira reads `-` and `!` as "not",
+  and `*` and `?` as wildcards: leave them out of `<words>`.
 
 ## Type and parent
 
@@ -24,7 +26,7 @@ with the checklist in `SKILL.md` when a ticket goes to EI.
 - A create that ADOPTS an existing issue by its marker drops the whole
   `--field` set, and ticketctl prints a warning line that says so. The adopted
   ticket keeps its own fields. Read that warning, then set each field the
-  adopted ticket lacks with `frigg atlassian issue update`, below.
+  adopted ticket lacks with `ticketctl task edit --field`, below.
 - An Epic also starts in Triage. Its Accept asks for no fields.
 - Name unmerged work that the ticket needs as `Blocked by EI-<n>`.
   `ticketctl task link` makes a Relates link. ticketctl has no Blocks link.
@@ -57,9 +59,10 @@ that a Prioritizer can move the ticket without questions.
   clause exit 2 before any call. Set the due date after the create with
   `ticketctl task set-dates --due <when> EI-<n>`, which takes `--due` alone on
   Jira. It is the field a draft drops, because no step refuses without it.
-- Get the operator's account id with `frigg atlassian test-token`. Agents
-  act under that account. Get another person's id with
-  `frigg atlassian user by-email <email>`.
+- Get the operator's account id with `ticketctl user me --json`: its
+  `account_id`. Agents act under that account. Get another person's id with
+  `ticketctl user find --json <email>`. It prints only an exact match, and
+  exits 1 for an email that no account carries or whose owner hid it.
 - Do not set Team. Automation sets it.
 - Leave rank to the Prioritizers.
 
@@ -76,12 +79,15 @@ that a Prioritizer can move the ticket without questions.
 
 ## Read it back
 
-Run `frigg atlassian issue get EI-<n> --json` after the create. A field ticketctl
-could not set fails quietly: the ticket exists, and the field is `null`. Check
-`status`, `parent`, `assignee`, `duedate`, `priority` and each `customfield_`
-id in the table above. `ticketctl task edit` sets no custom field (it refuses
-`--field`), so repair a missing EI field with frigg:
-`frigg atlassian issue update EI-<n> --field '<id>=<json>' --confirm`. frigg
-needs the same gate as ticketctl, so put `TYR_JIRA_ISSUE_WRITES_ENABLE=1` on that
-command too. Preview it first with `--dry-run`. Then read the ticket back
-again.
+Run `ticketctl task show --json --no-comments --field <id> EI-<n>` after the
+create, with one `--field` for each `customfield_` id in the table above and
+one for `assignee`. A field ticketctl could not set fails quietly: the ticket
+exists, and the field is `null`. Check `item.state`, `parent`, `item.due_at`,
+`item.priority`, and each value under `fields`.
+
+Repair a missing field with
+`ticketctl task edit --field '<id>=<value>' EI-<n>`, repeated for each field,
+with `TYR_JIRA_ISSUE_WRITES_ENABLE=1` on it. A value is the id or the text of an
+option, or JSON sent as written. The edit reads the edit screen of the ticket
+first. A field that is not on that screen, or a bad value, refuses exit 2, and
+nothing changes. Then read the ticket back again.

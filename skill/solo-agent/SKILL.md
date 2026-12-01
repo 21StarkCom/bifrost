@@ -217,8 +217,8 @@ and go on with the step when the setting clears ([Progress pane](#progress-pane)
 
 There is no leader to inspect what happened, so the session is the record.
 
-**Then send one notification.** Nobody reads the ticket comment, and
-`alfred task sweep-stale` skips a ticket that a live session binds:
+**Then send one notification.** Nobody reads the ticket comment, and nothing
+else tells the operator that the ticket stopped:
 
 ```
 muxctl notify send "STARK-n blocked: <one-line reason> — tab and worktree left standing"

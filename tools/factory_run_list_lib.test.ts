@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   type RowRecord,
-  STATUS_CHOICES, cellFor, chunks, diffCells, epicCells, epicLabel, freshSent, friggResult, orchestratorTickets, orchestratorTitles,
-  isRetryable, isTicketId, listSchema, parseChildren, planRows, prName, runFileName, runView, taskCells, ticketctlState, titleRichText,
+  STATUS_CHOICES, cellFor, chunks, diffCells, epicCells, epicLabel, freshSent, orchestratorTickets, orchestratorTitles,
+  isRetryable, isTicketId, listSchema, parseChildren, planRows, prName, resultObject, runFileName, runView, taskCells, ticketctlState, titleRichText,
 } from "./factory_run_list_lib.ts";
 
 test("runFileName maps a run id to its run file and refuses anything else", () => {
@@ -76,10 +76,11 @@ test("orchestratorTickets and orchestratorTitles keep only well-formed tickets, 
 test("parseChildren takes a map of epic to ticket ids and refuses any other shape", () => {
   assert.deepEqual(parseChildren({ "STARK-1": ["STARK-2", "STARK-3", "STARK-2"] }), { "STARK-1": ["STARK-2", "STARK-3"] });
   assert.deepEqual(parseChildren({ "STARK-1": ["STARK-100", "STARK-12", "STARK-9"] }), { "STARK-1": ["STARK-9", "STARK-12", "STARK-100"] });
+  assert.deepEqual(parseChildren({ "EI-1": ["EI-100", "EI-12", "EI-9"] }), { "EI-1": ["EI-9", "EI-12", "EI-100"] });
   assert.throws(() => parseChildren([]), /JSON object/);
-  assert.throws(() => parseChildren({ "1": [] }), /not a STARK-n id/);
-  assert.throws(() => parseChildren({ "STARK-1": "STARK-2" }), /list of STARK-n ids/);
-  assert.throws(() => parseChildren({ "STARK-1": ["STARK-2", 3] }), /list of STARK-n ids/);
+  assert.throws(() => parseChildren({ "1": [] }), /not a ticket id/);
+  assert.throws(() => parseChildren({ "EI-1": "EI-2" }), /list of ticket ids/);
+  assert.throws(() => parseChildren({ "EI-1": ["EI-2", 3] }), /list of ticket ids/);
 });
 
 test("planRows puts each epic before its tickets: children first, then the Orchestrator's extra tickets, each once", () => {
@@ -153,13 +154,13 @@ test("epicCells counts done tickets and reads the Orchestrator's state", () => {
 });
 
 test("the Ticket and PR cells carry links", () => {
-  assert.deepEqual(titleRichText("STARK-1", "Add it", "https://app.clickup.com/t/x"), [{
+  assert.deepEqual(titleRichText("EI-1", "Add it", "https://evinced.atlassian.net/browse/EI-1"), [{
     type: "rich_text", elements: [{ type: "rich_text_section", elements: [
-      { type: "link", url: "https://app.clickup.com/t/x", text: "STARK-1" }, { type: "text", text: " Add it" },
+      { type: "link", url: "https://evinced.atlassian.net/browse/EI-1", text: "EI-1" }, { type: "text", text: " Add it" },
     ] }],
   }]);
   assert.deepEqual(titleRichText("STARK-1", "", ""), [{ type: "rich_text", elements: [{ type: "rich_text_section", elements: [{ type: "text", text: "STARK-1" }] }] }]);
-  assert.equal(prName("https://github.com/21StarkCom/frigg/pull/962"), "frigg#962");
+  assert.equal(prName("https://github.com/GetEvinced/devops-infra/pull/962"), "devops-infra#962");
   assert.equal(prName("https://example.com/x"), "https://example.com/x");
   const cols = { status: "C1", done: "C2", pr: "C3", notes: "C4" };
   assert.deepEqual(cellFor(cols, "R1", "status", "done"), { row_id: "R1", column_id: "C1", select: ["done"] });
@@ -193,12 +194,13 @@ test("diffCells writes only the changed cells, and the epic counts its tickets' 
   assert.deepEqual(diffCells(order, rows, cols, view, files), []);
 });
 
-test("chunks, friggResult and isRetryable", () => {
+test("chunks, resultObject and isRetryable", () => {
   assert.deepEqual(chunks([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]);
   assert.deepEqual(chunks([], 100), []);
-  assert.deepEqual(friggResult({ result: { list_id: "F1" }, warnings: [] }), { list_id: "F1" });
-  assert.deepEqual(friggResult({ list_id: "F1" }), { list_id: "F1" });
-  assert.deepEqual(friggResult(null), {});
+  assert.deepEqual(resultObject({ list_id: "F1" }), { list_id: "F1" });
+  assert.deepEqual(resultObject(null), {});
+  assert.deepEqual(resultObject([{ list_id: "F1" }]), {});
+  assert.deepEqual(resultObject("F1"), {});
   assert.equal(isRetryable("slack: ratelimited", true), true);
   assert.equal(isRetryable("HTTP 429", true), true);
   assert.equal(isRetryable("request timed out", true), false);

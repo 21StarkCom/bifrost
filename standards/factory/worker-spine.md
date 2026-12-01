@@ -52,9 +52,9 @@ Orchestrator and Supervisor take a Jira epic or Jira ids too, with these changes
   that `[jira.repos]` maps to the epic's project, such as the EI epic's own
   repo (`--new-tab --repo <name>`), when the run files a ticket: `task start`
   and `task new` refuse elsewhere, by the second rule above.
-- alfred's `list_children` tool reads ClickUp only, and `ticketctl task show`
-  prints no children. List a Jira epic's children with
-  `frigg atlassian search jql -json -fields summary,status 'parent = EI-n'`.
+- `ticketctl task show` prints no children. List a Jira epic's children with
+  `ticketctl task children --json EI-n`: the key, the status and the title of
+  each, in key order.
 - Each ticketctl write of yours on a Jira ticket, a `task comment` included,
   carries `TYR_JIRA_ISSUE_WRITES_ENABLE=1`.
 
@@ -62,7 +62,6 @@ Orchestrator and Supervisor take a Jira epic or Jira ids too, with these changes
 
 Evinced's team reads the status of each ticket and epic on its board. Keep
 each status true from the start of the run to its end, with the moves below.
-A ClickUp ticket keeps the one move it has today: the close.
 
 | Who | When | Move to | Command |
 |---|---|---|---|
@@ -70,11 +69,11 @@ A ClickUp ticket keeps the one move it has today: the close.
 | | The `pr` stage | In Review | `ticketctl task move EI-n review` |
 | | The close, by [§4](#4-the-spine) | Done | `ticketctl task move EI-n done` |
 | Orchestrator | Step 1 | the epic to In Progress, when it is in Triage, Backlog or Ready for work | `ticketctl task move EI-n "in progress"` |
-| | Step 5 | no move: the confirm reads the child as Done | `frigg atlassian issue get EI-n --fields status` |
+| | Step 5 | no move: the confirm reads the child as Done | `ticketctl task show --json --no-comments EI-n` |
 | | Step 6 | the epic to Done, when each child is Done or Cancelled | `ticketctl task move EI-n done` |
 
 - Put `TYR_JIRA_ISSUE_WRITES_ENABLE=1` on each move. Read the status back with
-  `frigg atlassian issue get EI-n --fields status`.
+  `ticketctl task show --json --no-comments EI-n`: its `item.state`.
 - A hold and a `blocked` stop move nothing. Their comment says why the ticket
   waits.
 - A relaunch or a resume moves only a status that is behind. A move to the
@@ -179,8 +178,8 @@ ticket's history.
   a setext heading, indented code, or a heading, table or quote inside a list
   item. Never write Jira wiki markup (`h2.`, `{code}`, `[text|url]`).
 - Read the first comment of your run back one time:
-  `frigg atlassian issue comments EI-n --json`. A text node that holds `**`,
-  `](` or `|---` is Markdown that did not convert. Fix the shape in the next
+  `ticketctl task show --json EI-n`, its `comments[].body`. A body that holds
+  `**`, `](` or `|---` is Markdown that did not convert. Fix the shape in the next
   comment.
 
 ````markdown

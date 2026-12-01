@@ -51,6 +51,6 @@ that half takes the same comment, naming theirs, and no second filing.
 A half that needs the other merged first says so in
 that comment, and waits for it like any dependency. That comment is the
 split's record: a sub-ticket it names is in scope, in this run and every
-rerun `start` (an epic's `list_children` and a `--tickets` list both miss
-it), and a ticket that carries one is split already, so a rerun files and
+rerun `start` (`ticketctl task children` misses a sub-ticket with no epic
+parent, and a `--tickets` list misses each one), and a ticket that carries one is split already, so a rerun files and
 raises nothing again.

@@ -419,6 +419,60 @@ test("plugin hooks are declared inline on stark-ops alone and run tools from thi
   }
 });
 
+// The stark-factory copies serve EI epics in Jira only. They call ticketctl for
+// each Jira job and slackctl for the Slack List of a run, so no file of theirs
+// names frigg or alfred: the skills of the stark-factory entry, plus the paths below.
+const FACTORY_PLUGIN = "stark-factory";
+const FACTORY_EXTRA_PATHS = [
+  "standards/factory",
+  "mods/stark-factory-progress",
+  "tools/factory_run_list.ts",
+  "tools/factory_run_list_lib.ts",
+  "tools/factory_run_list.test.ts",
+  "tools/factory_run_list_lib.test.ts",
+];
+const FACTORY_BANNED_TOOLS = /frigg|alfred/i;
+
+/** Each file at or under a repo path. A missing path fails: a gate over a deleted folder passes over nothing. */
+function repoFilesUnder(rel: string): string[] {
+  const abs = path.join(REPO_ROOT, rel);
+  let stat: fs.Stats;
+  try {
+    stat = fs.statSync(abs);
+  } catch (err) {
+    return assert.fail(
+      `${rel} is missing (${(err as Error).message}). The stark-factory tool gate reads it; ` +
+        `if it moved, move it in this test in the same change.`,
+    );
+  }
+  if (stat.isFile()) return [rel];
+  return fs.readdirSync(abs, { withFileTypes: true, recursive: true })
+    .filter((e) => e.isFile())
+    .map((e) => path.relative(REPO_ROOT, path.join(e.parentPath, e.name)))
+    .sort();
+}
+
+test("no file of the stark-factory copies names frigg or alfred", () => {
+  const factory = readMarketplace().find((p) => p.name === FACTORY_PLUGIN);
+  assert.ok(factory, `${MARKETPLACE_REL}: no ${FACTORY_PLUGIN} entry`);
+  assert.ok(factory.skills.length > 0, `${MARKETPLACE_REL}: ${FACTORY_PLUGIN} lists no skills — this gate would pass vacuously`);
+  const roots = [...factory.skills.map((s) => s.replace(/^\.\//, "")), ...FACTORY_EXTRA_PATHS];
+  const hits: string[] = [];
+  for (const root of roots) {
+    for (const rel of repoFilesUnder(root)) {
+      fs.readFileSync(path.join(REPO_ROOT, rel), "utf8").split("\n").forEach((line, i) => {
+        if (FACTORY_BANNED_TOOLS.test(line)) hits.push(`${rel}:${i + 1}: ${line.trim()}`);
+      });
+    }
+  }
+  assert.deepEqual(
+    hits,
+    [],
+    `The stark-factory copies name frigg or alfred. Call ticketctl for a Jira job and slackctl ` +
+      `for a Slack List:\n  ${hits.join("\n  ")}`,
+  );
+});
+
 // ────────────────────────────────────────────────────────────────────────────
 // §2  `.gitleaks.toml` — the config BOTH secret scanners read
 // ────────────────────────────────────────────────────────────────────────────

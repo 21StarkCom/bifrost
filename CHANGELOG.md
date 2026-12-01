@@ -494,6 +494,7 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - Gru leadership transfer can replace operating limits that named the previous leader or held an already-finished phase (`resume --limits-file`), revalidated like `init`. Only an incoming leader may replace them — a sitting leader cannot rewrite the limits binding itself — and the event records both the removed and the installed array. The flag is refused on every other verb rather than ignored.
 
 ### Changed
+- stark-factory 0.4.0 calls `ticketctl` for each Jira job and `slackctl` for the Slack List of a run, never `frigg` or `alfred`, and serves EI epics in Jira only; a contract test keeps both names out.
 <!-- idun:pr-merge pr=554 runId=554 sha=0ee7fec8 -->
 - stark-progress: the Gru and Super-Gru panes show each whole ticket and epic title on more rows, with a hanging indent, instead of cutting it with `…`.
 <!-- idun:pr-merge pr=551 runId=551 sha=2e54cbd1 -->

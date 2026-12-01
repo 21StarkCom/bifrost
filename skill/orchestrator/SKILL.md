@@ -78,8 +78,8 @@ leader's word is the one exception to the peer rules in
    `ORCHESTRATOR (<n>)`, where `<n>` is the epic's number without its project prefix,
    or the first ticket's when you were given `--tickets`: `ORCHESTRATOR (1234)`. A rerun
    `start` sets it again; that is harmless.
-1. **Expand.** Resolve the epic to its children with alfred's `list_children`
-   tool; a Jira epic by [the spine](../../standards/factory/worker-spine.md#a-jira-ticket). Read every
+1. **Expand.** Resolve the epic to its children with
+   `ticketctl task children --json <epic>`, by [the spine](../../standards/factory/worker-spine.md#a-jira-ticket). Read every
    ticket and its comments, and note each ticket's repo. A ticket that names
    another in-scope ticket as a dependency waits for it; otherwise tickets are
    independent. Read [references/scope.md](references/scope.md) before a

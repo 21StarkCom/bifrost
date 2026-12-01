@@ -35,7 +35,7 @@ const TICKET_ID = /^(?!ORCHESTRATOR-|SUPERVISOR-)[A-Z][A-Z0-9]*-\d+$/;
 
 /** The run file of a run id: `supervisor-SUPERVISOR-n.json` for a Supervisor run, `run-<id>.json` for an Orchestrator run. */
 export function runFileName(runId: string): { kind: "supervisor" | "orchestrator"; file: string } {
-  if (!RUN_ID.test(runId)) throw new Error(`not a run id: ${runId} (want SUPERVISOR-n, STARK-n or ORCHESTRATOR-n)`);
+  if (!RUN_ID.test(runId)) throw new Error(`not a run id: ${runId} (want SUPERVISOR-n, an epic id such as EI-n, or ORCHESTRATOR-n)`);
   return runId.startsWith("SUPERVISOR-") ? { kind: "supervisor", file: `supervisor-${runId}.json` } : { kind: "orchestrator", file: `run-${runId}.json` };
 }
 
@@ -100,18 +100,22 @@ export function orchestratorTitles(run: OrchestratorRunFile | undefined): Record
 
 /**
  * Check a `--children` file: a JSON map of epic id to a list of ticket ids.
- * The ids of each epic come back in number order: `list_children` lists the
- * newest child first.
+ * The ids of each epic come back in number order, whatever order the file holds.
  */
 export function parseChildren(data: unknown): Record<string, string[]> {
   if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("the children file must hold a JSON object of epic id to a list of ticket ids");
   const out: Record<string, string[]> = {};
   for (const [epic, kids] of Object.entries(data as Record<string, unknown>)) {
-    if (!isTicketId(epic)) throw new Error(`children file: ${epic} is not a STARK-n id`);
-    if (!Array.isArray(kids) || !kids.every(isTicketId)) throw new Error(`children file: the value of ${epic} must be a list of STARK-n ids`);
-    out[epic] = [...new Set(kids)].sort((a, b) => Number(a.slice(6)) - Number(b.slice(6)));
+    if (!isTicketId(epic)) throw new Error(`children file: ${epic} is not a ticket id`);
+    if (!Array.isArray(kids) || !kids.every(isTicketId)) throw new Error(`children file: the value of ${epic} must be a list of ticket ids`);
+    out[epic] = [...new Set(kids)].sort((a, b) => ticketNumber(a) - ticketNumber(b));
   }
   return out;
+}
+
+/** The number of a ticket id: 12 for EI-12. */
+function ticketNumber(id: string): number {
+  return Number(id.slice(id.lastIndexOf("-") + 1));
 }
 
 export interface PlannedRow {
@@ -253,7 +257,7 @@ export function titleRichText(id: string, title: string, url: string): unknown[]
   return richText(title ? [head, { type: "text", text: ` ${title}` }] : [head]);
 }
 
-/** The short name of a PR URL: `frigg#962` for https://github.com/21StarkCom/frigg/pull/962. */
+/** The short name of a PR URL: `bifrost#962` for https://github.com/21StarkCom/bifrost/pull/962. */
 export function prName(url: string): string {
   const m = url.match(/github\.com\/[^/]+\/([^/]+)\/pull\/(\d+)/);
   return m ? `${m[1]}#${m[2]}` : url;
@@ -337,17 +341,13 @@ export function chunks<T>(items: T[], size: number): T[][] {
   return out;
 }
 
-/** The answer of `frigg invoke --json`: the result, or `{result, warnings}` when frigg adds a notice. */
-export function friggResult(out: unknown): Record<string, unknown> {
-  if (out && typeof out === "object" && "result" in out && "warnings" in out) {
-    const r = (out as { result: unknown }).result;
-    return (r && typeof r === "object" ? r : {}) as Record<string, unknown>;
-  }
-  return (out && typeof out === "object" ? out : {}) as Record<string, unknown>;
+/** The result object that a `slackctl --json` command prints, or {} for any other JSON value. */
+export function resultObject(out: unknown): Record<string, unknown> {
+  return (out && typeof out === "object" && !Array.isArray(out) ? out : {}) as Record<string, unknown>;
 }
 
 /**
- * True when a later try of a failed frigg call can pass. A rate limit
+ * True when a later try of a failed slackctl call can pass. A rate limit
  * means that Slack did nothing, so a write retries it. A timeout can come
  * after a write landed, so only a read retries it: a second create would
  * make a second row.

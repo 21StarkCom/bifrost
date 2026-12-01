@@ -4,7 +4,7 @@ runtimes:
   - claude
   - codex
 description: "Use when the operator asks for a Slack List of an Orchestrator or Supervisor run, or to stop the sync of one: one row for each epic and each ticket, kept current until the run ends."
-argument-hint: "[<SUPERVISOR-n | STARK-n | ORCHESTRATOR-n>] [--name <text>] | stop <run id>"
+argument-hint: "[<SUPERVISOR-n | EI-n | ORCHESTRATOR-n>] [--name <text>] | stop <run id>"
 ---
 
 ## Help
@@ -25,7 +25,7 @@ reads the run's files, so Orchestrator and Supervisor change no step for it.
 
 ## Arguments
 
-- `<run id>`: `SUPERVISOR-n` for a Supervisor run, `STARK-n` or `ORCHESTRATOR-n` for an Orchestrator
+- `<run id>`: `SUPERVISOR-n` for a Supervisor run, the epic id (`EI-n`) or `ORCHESTRATOR-n` for an Orchestrator
   run: the launch id in the name of its run file. With none, use the run of
   this session (step 1).
 - `--name <text>`: the name of the List.
@@ -46,17 +46,14 @@ its line, and stop. Else:
    (`$CLAUDE_CODE_SESSION_ID`, or `$CODEX_THREAD_ID` on Codex). With no match,
    stop and ask for the run id.
 2. **List the children.** For a `SUPERVISOR-n` run, list the children of each
-   epic in the run file's `epics`: a Jira epic with
-   `frigg atlassian search jql -json -fields summary,status 'parent = <epic>'`,
-   a ClickUp epic with one call of alfred's `list_children` tool. Write a JSON
-   map of each epic to the id of each child (the Jira `key`, or the ClickUp
-   `custom_id`) to a file under `mktemp -d`:
-   `{"STARK-100": ["STARK-101", "STARK-102"]}`. An Orchestrator run needs no file: its
-   run file names its tickets.
+   epic in the run file's `epics` with `ticketctl task children --json <epic>`.
+   Write a JSON map of each epic to the `key` of each child to a file under
+   `mktemp -d`: `{"EI-100": ["EI-101", "EI-102"]}`. An Orchestrator run needs
+   no file: its run file names its tickets.
 3. **Pick the name.** Use `--name` when the operator gave one. Else name the
    theme of the epics in a few words, then `run (Supervisor)` or `run (Orchestrator)`:
    `AWS parity run (Supervisor)`.
-4. **Start it** from inside a git checkout, since ticketctl needs one:
+4. **Start it:**
 
    ```bash
    node "$TOOLS/factory_run_list.ts" start <run id> --name '<name>' [--children <file>]
@@ -72,9 +69,14 @@ its line, and stop. Else:
 
 ## Traps
 
-- The List writes go through `frigg invoke` as the bot. When `start` prints
-  `not shared`, the read token is not a user's: the operator cannot open the
-  List until it is shared.
+- The List writes go through `slackctl` with its write token.
+  `start` shares the List with the user of slackctl's read token. When it
+  prints `not shared`, the read token is not a user's: the operator cannot
+  open the List until it is shared.
+- When both slackctl tokens are the operator's, the operator owns the List,
+  and Slack refuses the share: `start` prints `share incomplete`. The first
+  sync then prints that the user `owns the List and needs no share`. Without
+  that line, share the List by hand.
 - The tool makes no view. The List shows Slack's default views; a view
   grouped by Epic is one the operator makes in Slack.
 - A rename of a choice or of the List in Slack stays: a sync writes only the
