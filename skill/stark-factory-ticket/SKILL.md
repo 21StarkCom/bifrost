@@ -92,8 +92,8 @@ holds the field ids, the parent Epic rule and the workflow steps.
 4. **Carry the dates.** A ticket that comes from a todo, a message or a
    calendar item keeps that source's deadline. Put the earliest real deadline
    in the due date field, not only in the Goal prose. No create verb sets a
-   due date: run `ticketctl task set-dates --due <when> <id>` after the
-   create ([EI tickets](references/ei.md#fields)).
+   due date: run `ticketctl task set-dates --due <when> --tz <zone> <id>`
+   after the create ([EI tickets](references/ei.md#fields)).
 
 5. **Name one owner,** and set that person as the assignee on the create,
    by [EI tickets](references/ei.md#fields). A body that names an owner and a

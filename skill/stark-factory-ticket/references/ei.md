@@ -51,14 +51,18 @@ that a Prioritizer can move the ticket without questions.
 | Commit to Ready | Owner | `customfield_11156={"accountId":"<id>"}` |
 | Commit to Ready | Parent | `parent={"key":"EI-<n>"}`: the Epic |
 | Start | Assignee | `assignee={"accountId":"<id>"}` |
-| After the create | Due date | not a `--field`: run `ticketctl task set-dates --due <when> EI-<n>` |
+| After the create | Due date | not a `--field`: run `ticketctl task set-dates --due <when> --tz <zone> EI-<n>` |
 
 - Set the Assignee on the create. No step refuses without it, and no later
   step fills it for you.
 - Do not pass `--field duedate=…`. ticketctl owns `duedate` and refuses the
   clause exit 2 before any call. Set the due date after the create with
-  `ticketctl task set-dates --due <when> EI-<n>`, which takes `--due` alone on
-  Jira. It is the field a draft drops, because no step refuses without it.
+  `ticketctl task set-dates --due <when> --tz <zone> EI-<n>`, which takes
+  `--due` alone on Jira. It is the field a draft drops, because no step
+  refuses without it.
+- A zoneless `<when>`, such as `2026-12-09`, refuses without `--tz <zone>`,
+  an IANA name such as `Asia/Jerusalem`. An RFC3339 `<when>` with an offset
+  needs no `--tz`.
 - Get the operator's account id with `ticketctl user me --json`: its
   `account_id`. Agents act under that account. Get another person's id with
   `ticketctl user find --json <email>`. It prints only an exact match, and
@@ -91,6 +95,6 @@ with `TYR_JIRA_ISSUE_WRITES_ENABLE=1` on it. A value is the id or the text of an
 option, or JSON sent as written. The edit reads the edit screen of the ticket
 first. A field that is not on that screen, or a bad value, refuses exit 2, and
 nothing changes. The edit refuses `duedate`: repair a missing due date with
-`ticketctl task set-dates --due <when> EI-<n>`. Repair a missing assignee with
+`ticketctl task set-dates --due <when> --tz <zone> EI-<n>`. Repair a missing assignee with
 `ticketctl task edit --add-assignee <account id> EI-<n>`. Then read the ticket
 back again.
