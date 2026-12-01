@@ -6,7 +6,7 @@ import { buildLog, LOG_SHOWN, logName, logOf, runLogName, supervisorLogName } fr
 import { counted, runStatsName, statsName, supervisorStats, supervisorStatsName } from './stats'
 
 // What the Supervisor pane draws (supervisor-pane.tsx), from the Supervisor run file
-// (skill/super-gru/references/run-file.md), each epic's Orchestrator run file and
+// (skill/supervisor/references/run-file.md), each epic's Orchestrator run file and
 // ticket files, and the stats files of Supervisor, each Orchestrator and each worker
 // (../README.md). Pure: the poller reads the disk and asks GitHub.
 

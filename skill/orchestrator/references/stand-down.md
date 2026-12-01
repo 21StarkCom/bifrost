@@ -19,13 +19,16 @@ the contract's "after `ghx pr-merge` and the ticket close":
 - **Only when the run is finished.** Step 6's report names no blocked or held
   ticket and no open question. A blocked or held Executor still waits on you,
   and a rerun `start` resumes the run in this tab, so either one keeps the
-  tab.
+  tab. A ticket that your leader's `stand down` left unstarted does not.
 - **Your report.** First comment it on the epic, or on the first ticket of
   `--tickets` (`ticketctl task comment --body-file <file> STARK-n`). On a STARK ticket, it ends
   with the run's Run notes block. On a Jira epic, it takes the shape of
   [the spine's Jira progress comments](../../../standards/factory/worker-spine.md#jira-progress-comments),
   with no Run notes block. Write the file under `mktemp -d`, outside your
-  worktree: a file inside it fails the contract's clean-tree check. The report in your tab closes with the tab, so then send one
+  worktree: a file inside it fails the contract's clean-tree check. With a
+  leader, your report is then step 6's `report:` message, completed when the
+  route delivers it: a pending or held submission is not delivery. With none,
+  the report in your tab closes with the tab, so then send one
   `muxctl notify send "<launch id> done: <n> tickets closed; report on STARK-n"`.
   Anything you see go wrong in a check or the poison-pill foreground goes
   into one more line of your report before you arm or stop.

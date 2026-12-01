@@ -112,7 +112,7 @@ or a Jira epic at each point below.
 | | | Step 4: each child that its worker reports `blocked`, and the reason. | blocked |
 | | | Step 4: each decision that a worker reports for a later child. | decision |
 | | | Step 5: each confirmed child, with its PR link and the table. | done |
-| | | Step 6: the report, with the table. | done or blocked |
+| | | Step 6: the report, with the table, also with a leader. | done or blocked |
 | Supervisor | each epic | Step 1: an epic that waits for a slot, and the epic before it. | plan |
 | | | Step 6: a cleared shared block, on each epic that waited on it. | start |
 | | | Step 8: the move of the epic to done, or what stays open. | done or blocked |

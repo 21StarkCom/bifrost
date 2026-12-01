@@ -1119,7 +1119,7 @@ A worker's band row:
 The skills write the ticket, run and log files; the mod writes the heartbeat,
 the stats and the settings files. The Supervisor run file,
 `supervisor-<id>.json`, has its shape in
-[the supervisor skill's run-file doc](../../skill/super-gru/references/run-file.md);
+[the supervisor skill's run-file doc](../../skill/supervisor/references/run-file.md);
 its settings file, `supervisor-<id>.settings.json`, holds `maxWorkers`,
 `parallel`, `followUps` and `decideForMe`; its log, `supervisor-<id>.log.jsonl`,
 holds Supervisor's own steps in the shape of every log file below (the
