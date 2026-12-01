@@ -569,13 +569,13 @@ const EPIC_HEADS = ['done', 'working', 'output', 'calls', 'lines', 'PRs merged']
 const EPIC_DROPS = [3, 2] as const
 
 /**
- * One row for each epic with a Orchestrator: its tickets done, and its Orchestrator's and its
+ * One row for each epic with an Orchestrator: its tickets done, and its Orchestrator's and its
  * workers' counts, added. A table wider than the pane drops EPIC_DROPS' columns.
  */
 function epicTable(ui: UI, w: number, rows: readonly EpicStats[]) {
   const { Box, Text, P } = ui
   if (rows.length === 0) return null
-  // An epic with no ticket list and no Orchestrator counts (a Orchestrator that ended before this tab kept its files) knows
+  // An epic with no ticket list and no Orchestrator counts (an Orchestrator that ended before this tab kept its files) knows
   // nothing: `—`, never a 0. One with Orchestrator counts but no ticket list yet shows them, with `—` done.
   const isKnown = (r: EpicStats) => r.total !== null || r.busyMs > 0 || r.output > 0 || r.calls > 0
   const cells = rows.map(r => !isKnown(r) ? EPIC_HEADS.map(() => '—') : [
@@ -616,7 +616,7 @@ function epicTable(ui: UI, w: number, rows: readonly EpicStats[]) {
 const startedOf = (b: SupervisorBoard) => new Set(b.rows.filter(r => r.orchestratorState !== 'queued').map(r => r.epic))
 
 /**
- * The Mega stats tab: the Orchestrator pane's Stats table in four columns, then one row for each epic with a Orchestrator or a ticket list.
+ * The Mega stats tab: the Orchestrator pane's Stats table in four columns, then one row for each epic with an Orchestrator or a ticket list.
  * With pictures: the run's clock and its token board over the table; under it the epics as a departures board, over
  * their table, and each epic's share of the run's output tokens and working time.
  */
@@ -783,7 +783,7 @@ function github(ui: UI, w: number, b: SupervisorBoard, view: SupervisorPaneView)
   const c = gh.counts
   const started = startedOf(b)
   const unlisted = new Set(b.rows.filter(r => r.total === null).map(r => r.epic))
-  // Each epic with a Orchestrator, or with a PR the totals above count.
+  // Each epic with an Orchestrator, or with a PR the totals above count.
   const byEpic = g.epics.filter(e => started.has(e.epic) || e.ids.length > 0)
   const idWidth = Math.max(...byEpic.map(e => e.epic.length), 4) + 2
   const size = (
@@ -879,7 +879,7 @@ function settings(ui: UI, w: number, b: SupervisorBoard, view: SupervisorPaneVie
       {row(
         'Pick up follow-ups',
         toggle(ui, 'follow-ups', s.followUps, () => view.set(now => ({ followUps: !now.followUps }))),
-        s.followUps ? 'A follow-up a Executor files joins its epic.' : 'A follow-up waits, named in the report.',
+        s.followUps ? 'A follow-up an Executor files joins its epic.' : 'A follow-up waits, named in the report.',
       )}
       {row(
         'Decide for me',

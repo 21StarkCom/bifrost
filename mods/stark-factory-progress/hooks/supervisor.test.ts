@@ -87,7 +87,7 @@ test("an epic's title loses its `EPIC:`, `[tag]` and `repo: ` leads, as the Orch
 
 const line = (minutesAgo: number, text: string) => `${JSON.stringify({ at: new Date(T0 - minutesAgo * 60_000).toISOString(), text })}\n`
 
-test("the Log tab merges Supervisor's own steps and each Orchestrator's, newest first, and keeps a Orchestrator's steps once its log is gone", () => {
+test("the Log tab merges Supervisor's own steps and each Orchestrator's, newest first, and keeps an Orchestrator's steps once its log is gone", () => {
   const files: Record<string, string> = {
     ...TWO_EPICS,
     'supervisor-SUPERVISOR-1.log.jsonl': line(50, 'Started the Orchestrator for the export work.') + line(5, 'The Orchestrator for the export work finished.'),
@@ -121,7 +121,7 @@ test("the Log tab merges Supervisor's own steps and each Orchestrator's, newest 
   expect(steps(buildSupervisor('supervisor-SUPERVISOR-1.json', gone, titles, T0, new Map(), old))).toHaveLength(3)
 })
 
-test('the tab keeps only the newest 50 lines of a Orchestrator log, and a line that does not parse takes no place', () => {
+test('the tab keeps only the newest 50 lines of an Orchestrator log, and a line that does not parse takes no place', () => {
   const long = Array.from({ length: 60 }, (_, i) => line(60 - i, `Step ${i + 1}.`)).join('')
   const memory = rememberSupervisor('supervisor-SUPERVISOR-1.json', { ...TWO_EPICS, 'run-STARK-1.log.jsonl': `${long}{"at":"2026-11-13T1` }, null)
   const kept = (memory?.epics['STARK-1']?.log ?? '').trim().split('\n')
@@ -345,7 +345,7 @@ test("the map's data: each epic's tickets as stops, its start, its end and its t
     // Supervisor's own working time grows each second of a turn: its part counts whole minutes.
     'supervisor-SUPERVISOR-7.stats.json': counts(125, 100, 61_500),
     'run-STARK-7.json': JSON.stringify({ epic: 'STARK-7', tickets: ['STARK-71', 'STARK-72'] }),
-    // Its log's oldest line is its start, though its stats began before it, as a Orchestrator's run starts on its own pane.
+    // Its log's oldest line is its start, though its stats began before it, as an Orchestrator's run starts on its own pane.
     'run-STARK-7.log.jsonl': step(100, 'Read the list.'),
     'run-STARK-7.stats.json': counts(110, 300, 120_000),
     'STARK-71.json': file('STARK-71', 'closed', 80),
@@ -405,7 +405,7 @@ test("the Overview's two answers: the run's epics by name, a sentence for each s
     where: '5 tickets',
     status: '1 of 2 epics is done. 1 is blocked.',
     looks: '1 blocked ticket is worth a look.',
-    // A Orchestrator's step is named for its epic: its title.
+    // An Orchestrator's step is named for its epic: its title.
     latest: `Last step, ${clockOf(T0 - 5 * 60_000)}: Epic B: One job stopped. It needs a change in another project.`,
   })
   // An epic with no title names its step by its id; Supervisor's own step says Supervisor.

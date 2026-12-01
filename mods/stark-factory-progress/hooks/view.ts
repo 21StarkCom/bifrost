@@ -81,7 +81,7 @@ const WORKER_SKILLS = new Set(['executor', 'solo-agent'])
 /**
  * True for a prompt that starts a worker: `/executor` or `/solo-agent`, with a plugin
  * prefix (`/stark-factory:executor`) or without, or either one as the first word of
- * a `/goal` (valkyrie starts Solo agent with `/goal /solo-agent STARK-n`). The engine's
+ * a `/goal` (valkyrie starts a Solo agent with `/goal /solo-agent STARK-n`). The engine's
  * `command`, when it names one, else the prompt's own text.
  */
 export function startsWorker(text: string, command?: { readonly name: string; readonly args: string }): boolean {

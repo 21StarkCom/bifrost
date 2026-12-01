@@ -4,7 +4,7 @@ Read from [the Orchestrator skill](../SKILL.md#authority).
 
 How many Executors merge at once depends on one thing per repo: whether its base
 branch has a GitHub merge queue. Read it once per repo, when you launch that
-repo's first Executor (step 3). A Executor merges on its own and says nothing
+repo's first Executor (step 3). An Executor merges on its own and says nothing
 before it does, so a hold sent any later can arrive after its merge ran:
 
 ```
@@ -24,7 +24,7 @@ the spaces: on Claude, a worktree session's guard refuses the compact
   queue tests each merge against the base itself, pr-merge never rebases
   there, and it waits for the PR to be MERGED before it stamps the ticket
   (`ghx help pr-merge`, "Merge queue").
-  A Executor the queue drops gets exit 38 and clears it by
+  An Executor the queue drops gets exit 38 and clears it by
   [the spine's merge-contention rule](../../../standards/factory/worker-spine.md#4-the-spine).
 - **No queue** (`mergeQueue` null), or a read that failed (nonzero exit,
   `repository` null): one Executor per repo merges at a time, by the hold the

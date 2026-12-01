@@ -1,7 +1,7 @@
 # The Stand-Down Contract
 
 How a solo ticket worker closes its own session, worktree and tab when its
-ticket is finished, and a Orchestrator when its run is finished: a cmux tab, or in
+ticket is finished, and an Orchestrator when its run is finished: a cmux tab, or in
 tmux without cmux (the Linux devbox) its tmux pane, and with it the window
 when the pane is the window's only one.
 `/executor` and `/solo-agent` run this at the end of a ticket, and `/orchestrator` at the end
@@ -23,9 +23,9 @@ launch or a brief naming one names the other.
 
 One thing is the calling skill's, and this doc calls it by name:
 
-- **your report** — where the outcome goes before you die (a Executor's
+- **your report** — where the outcome goes before you die (an Executor's
   native or muxctl message to its leader, or its line in its own tab under
-  `leader operator`; Solo agent's comment on the ticket; Orchestrator's comment on the epic).
+  `leader operator`; a Solo agent's comment on the ticket; Orchestrator's comment on the epic).
   Whatever it is, it is a completed act before you arm, and it is never the
   durable copy of your evidence: those are the PR comments the spine's step 5
   requires, because your report is a line and your scrollback is gone.
@@ -42,8 +42,8 @@ It is the declared terminal step of the ticket you were handed, not an ad-hoc
 teardown: your own session, your own tab, your own disk, a job you finished.
 Nobody has to authorize it at the time, and it makes no difference whether a
 leader launched you or a hand did — with no leader peer to report to, your
-report is the one your skill names (a ticket comment, for Solo agent; a line in its
-own tab, for a Executor led by the operator) rather than a line to a leader, and
+report is the one your skill names (a ticket comment, for a Solo agent; a line in its
+own tab, for an Executor led by the operator) rather than a line to a leader, and
 nothing else changes but the one wait below. What is not negotiable is the scope:
 **only after `ghx pr-merge` and the ticket close, only your own tab, never
 on `blocked` or `follow-up … stopping`, and never on any other trigger.** Orchestrator
@@ -53,7 +53,7 @@ end of a finished run, in its own worktree, as
 standing permission the command needs is still the operator's, and a refusal
 there is a refusal — see the permissions note below.
 
-**A Executor whose brief reads `leader operator` waits for one word.** Its report
+**An Executor whose brief reads `leader operator` waits for one word.** Its report
 is its `done` line in its own tab, and the teardown closes that tab, so after
 that line it arms only once the operator types `stand down` there. The word
 says when, not whether: it grants nothing, the scope above and every check

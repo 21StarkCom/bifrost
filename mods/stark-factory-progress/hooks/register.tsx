@@ -90,7 +90,7 @@ const ticketTabAtom = atom({ plugin: 'stark-factory-progress', key: 'ticketTab' 
 const supervisorAtom = atom({ plugin: 'stark-factory-progress', key: 'supervisorBoard' } as const, null, { shape: 'supervisor-4' })
 const supervisorTabAtom = atom({ plugin: 'stark-factory-progress', key: 'supervisorTab' } as const, 'overview' as PaneTab)
 const supervisorGhFocusAtom = atom({ plugin: 'stark-factory-progress', key: 'supervisorGhFocus' } as const, '')
-/** What Supervisor's tab kept of each epic's Orchestrator: a Orchestrator deletes its files at its end, and the board reads these after. */
+/** What Supervisor's tab kept of each epic's Orchestrator: an Orchestrator deletes its files at its end, and the board reads these after. */
 const supervisorMemoryAtom = atom({ plugin: 'stark-factory-progress', key: 'supervisorMemory' } as const, null, { shape: 'memory-1' })
 /** The ticket whose file this worker's tab found, once found: its pane names the ticket's end after the file goes. */
 const ownTicketAtom = atom({ plugin: 'stark-factory-progress', key: 'ownTicket' } as const, '')
@@ -359,11 +359,11 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'orchestrator-board',
-      description: "Open the Orchestrator board: a calm view of a Orchestrator run's tickets, and the settings Orchestrator reads",
+      description: "Open the Orchestrator board: a calm view of an Orchestrator run's tickets, and the settings Orchestrator reads",
     })
     await $.command.register({
       name: 'factory-ticket-board',
-      description: "Open the ticket pane in a Executor's or Solo agent's tab: its ticket, and the settings its worker reads",
+      description: "Open the ticket pane in an Executor's or a Solo agent's tab: its ticket, and the settings its worker reads",
     })
     await $.command.register({
       name: 'supervisor-board',
@@ -524,7 +524,7 @@ export const register: Register = on => {
 
       // A worker's own tab writes its heartbeat while its ticket's file
       // exists, draws its own row from memory, and removes the heartbeat
-      // once the file is gone (Solo agent deletes it at stand-down).
+      // once the file is gone (a Solo agent deletes it at stand-down).
       if (own !== null) {
         const name = `${own}.beat.json`
         if (!isSeeded) {
@@ -589,7 +589,7 @@ export const register: Register = on => {
             })
           }
         } else if (!names.has(base) && names.has(name) && !statsWritten.has(name)) {
-          // One an earlier load of the mod wrote, whose file is gone (Solo agent deletes her ticket's at stand-down).
+          // One an earlier load of the mod wrote, whose file is gone (a Solo agent deletes its ticket's at stand-down).
           await $.process.run(['rm', '-f', `${dir}/${name}`]).catch(() => undefined)
         }
       }
@@ -799,7 +799,7 @@ export const register: Register = on => {
   on('command.run', { command: 'factory-ticket-board' }, async $ => {
     await pollNow()
     if (ownTicket === null) {
-      return { text: "This tab has no ticket: /factory-ticket-board opens in a Executor's or Solo agent's tab, whose worktree is named for its ticket." }
+      return { text: "This tab has no ticket: /factory-ticket-board opens in an Executor's or a Solo agent's tab, whose worktree is named for its ticket." }
     }
     await update($, ticketClosedAtom, () => false)
     const opened = await $.ui.open({ id: TICKET_PANE, title: ownTicket, focus: true, closeOnEscape: true })

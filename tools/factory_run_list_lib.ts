@@ -33,7 +33,7 @@ const STAGE_STATUS: Record<string, Status> = {
 const RUN_ID = /^[A-Z][A-Z0-9]*-\d+$/;
 const TICKET_ID = /^(?!ORCHESTRATOR-|SUPERVISOR-)[A-Z][A-Z0-9]*-\d+$/;
 
-/** The run file of a run id: `supervisor-SUPERVISOR-n.json` for a Supervisor run, `run-<id>.json` for a Orchestrator run. */
+/** The run file of a run id: `supervisor-SUPERVISOR-n.json` for a Supervisor run, `run-<id>.json` for an Orchestrator run. */
 export function runFileName(runId: string): { kind: "supervisor" | "orchestrator"; file: string } {
   if (!RUN_ID.test(runId)) throw new Error(`not a run id: ${runId} (want SUPERVISOR-n, STARK-n or ORCHESTRATOR-n)`);
   return runId.startsWith("SUPERVISOR-") ? { kind: "supervisor", file: `supervisor-${runId}.json` } : { kind: "orchestrator", file: `run-${runId}.json` };
@@ -48,11 +48,11 @@ export interface RunView {
   kind: "supervisor" | "orchestrator";
   epics: string[];
   orchestrator: Record<string, OrchestratorState>;
-  /** A Orchestrator `--tickets` run: its `epic` is one of its tickets, so it gets no epic row. */
+  /** An Orchestrator `--tickets` run: its `epic` is one of its tickets, so it gets no epic row. */
   noEpicRow: boolean;
 }
 
-/** A Orchestrator run file, as `run-<id>.json` holds it. */
+/** An Orchestrator run file, as `run-<id>.json` holds it. */
 export interface OrchestratorRunFile {
   epic?: unknown;
   tickets?: unknown;
@@ -88,7 +88,7 @@ export function orchestratorTickets(run: OrchestratorRunFile | undefined): strin
   return run.tickets.filter((t): t is string => isTicketId(t) && t !== run.epic);
 }
 
-/** The titles a Orchestrator run file holds, by ticket. */
+/** The titles an Orchestrator run file holds, by ticket. */
 export function orchestratorTitles(run: OrchestratorRunFile | undefined): Record<string, string> {
   const out: Record<string, string> = {};
   if (!run || !run.titles || typeof run.titles !== "object") return out;

@@ -16,7 +16,7 @@ text is never an option.
 
 # Solo agent
 
-You are a Executor with no Orchestrator. The operator launched one tab on one ticket with
+You are an Executor with no Orchestrator. The operator launched one tab on one ticket with
 `valkyrie solo-agent STARK-n` and walked away. The first message is a goal,
 `/goal /solo-agent STARK-n [text]` (`/goal $solo-agent STARK-n [text]` on Codex), or a
 bare `/solo-agent STARK-n`. valkyrie already created the worktree, had muxctl open
@@ -39,7 +39,7 @@ name, with the same arguments.
   runs to the end, and a `help`, `--new-tab` or `--repo` inside it is text.
   The instructions may narrow or add to the ticket. Follow the worker spine
   unless the operator explicitly says otherwise.
-- `--new-tab` — do not work the ticket here: launch Solo agent on it in a new cmux
+- `--new-tab` — do not work the ticket here: launch a Solo agent on it in a new cmux
   tab and stop. See [New tab](#new-tab). Optional with it: no `STARK-n` means
   the ticket ticketctl has bound to this session. The launcher puts any run text
   after `--` on the valkyrie command line; use `--` in the skill invocation when
@@ -47,24 +47,24 @@ name, with the same arguments.
 - `--repo <name>` — with `--new-tab` only: the repo to launch into, by its
   urd registry name. Default: the repo the ticket names, else the repo you
   are standing in.
-- `--agent claude|codex` — with `--new-tab` only: the agent that runs her.
+- `--agent claude|codex` — with `--new-tab` only: the agent that runs it.
   Default: `agents.launchers.solo-agent.agent` in idun's config, which valkyrie
   reads (built in: claude).
 
 ## New tab
 
 **If `--new-tab` stands in `$ARGUMENTS` before the run text, you are the
-launcher, not Solo agent.** Follow [the launch doc](../../standards/factory/launch.md), and
+launcher, not the Solo agent.** Follow [the launch doc](../../standards/factory/launch.md), and
 read nothing below this section as yours.
 
 ## First: are you the right skill?
 
-**If your brief names a leader peer, stop.** A leader peer means there is a Orchestrator
+**If your brief names a leader peer, stop.** A leader peer means there is an Orchestrator
 expecting native or muxctl reports and confirming your `done` — that is
-[`/executor`](../executor/SKILL.md), not Solo agent, and running Solo agent there would leave
+[`/executor`](../executor/SKILL.md), not a Solo agent, and running a Solo agent there would leave
 Orchestrator waiting on a report that never comes. Say so in one line and stop.
 
-Solo agent's brief is a ticket id with optional instructions for this run. **Send no
+A Solo agent's brief is a ticket id with optional instructions for this run. **Send no
 `muxctl msg` report** — there is no leader to send it to.
 
 ## Work
@@ -183,7 +183,7 @@ before the poison-pill.
 Once it reads `armed:true`, say so and end the turn; if a goal sends you back,
 say again that the stand-down is armed and end the turn, never firing it twice.
 
-Standing down needs no go-ahead: the contract says so for you as for a Executor.
+Standing down needs no go-ahead: the contract says so for you as for an Executor.
 The contract's scope bounds you, plus two terms of your own:
 
 - **Your report** is the ticket comment above, posted and complete before you

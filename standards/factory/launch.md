@@ -14,7 +14,7 @@ mux-control 0.53.0, run its line as `hermod`, its old name.
 
 ## 1. Name the id
 
-- **Executor and Solo agent:** the `STARK-n` given, else the `ticket` field of
+- **Executor and a Solo agent:** the `STARK-n` given, else the `ticket` field of
   `ticketctl repo info --json`. With neither, stop and say so. Put the id on the
   launch line either way: `valkyrie executor` takes it as its first word, and any
   other first word starts a persona dev worker, not a ticket Executor.
@@ -27,7 +27,7 @@ mux-control 0.53.0, run its line as `hermod`, its old name.
 ## 2. Pick the repo
 
 - With `--repo <name>`, pass it through.
-- **Executor and Solo agent** without `--repo`: read the ticket first
+- **Executor and a Solo agent** without `--repo`: read the ticket first
   (`ticketctl task show STARK-n`). A ticket of another repo launches with
   `--repo <that repo>`. Trap: valkyrie exits 0 on a launch into the wrong repo,
   and the worker works the ticket in the wrong codebase. A ticket that names no
@@ -48,7 +48,7 @@ Trap: the id defaults to your bound ticket, whose worktree is often the one you
 stand in. A Claude Executor or Solo agent launch onto a held id exits 4 while a live
 session stands in it, this one included, and otherwise re-enters the worktree,
 said only on stderr behind a normal ack. A Codex launch onto it is refused, and
-so is a Orchestrator launch on either runtime (exit 2).
+so is an Orchestrator launch on either runtime (exit 2).
 
 ## 4. Launch once
 
@@ -70,13 +70,13 @@ A flag you omit falls to idun's config, which valkyrie reads
   (`claude:$CLAUDE_CODE_SESSION_ID` or `codex:$CODEX_THREAD_ID`), and exits 2
   when it finds neither stamp or both. Then pass the `id` of the
   `muxctl msg peers` row whose `sessionId` is yours as `--leader`.
-- **Solo agent:** pass the run text after `--`, with every valkyrie flag before it.
+- **A Solo agent:** pass the run text after `--`, with every valkyrie flag before it.
   Pass only words the operator wrote, on one line, as one single-quoted word
   with each `'` inside it written `'\''` (`-- 'don'\''t cut a release'`).
 - **Orchestrator:** your `--agent` argument is the Executors' agent, so it goes on the
   line as `--executor-agent`. The line's `--agent` is Orchestrator's own runtime: yours.
   valkyrie writes Orchestrator's first message itself. `--new-tab` stays off the line.
-- **Solo agent and Orchestrator:** leave the tab focused; the operator asked to see it.
+- **A Solo agent and Orchestrator:** leave the tab focused; the operator asked to see it.
 
 ## 5. Read the exit code, then the ack
 
@@ -95,13 +95,13 @@ around it.
   carries a normal ack whose only signs are `verified: false` and an `error`
   field. When muxctl could not place the tab, or a Codex worktree could not be
   cut, stdout carries no ack.
-- **2**: refused before anything was made. Causes: a bad argument (for Solo agent,
+- **2**: refused before anything was made. Causes: a bad argument (for a Solo agent,
   run text with a control character, a goal over 4,000 characters, or a
   valkyrie flag after `--`), no id and no bound ticket, a repo name that no
   checkout or more than one under valkyrie's `repos.roots` (default `~/Code`)
   has as its origin, a `--cwd` outside any checkout, no session stamp or both
   without `--leader`, an existing worktree or leftover branch for the id (a
-  Codex launch; a Orchestrator launch on either runtime), or a main checkout that Codex
+  Codex launch; an Orchestrator launch on either runtime), or a main checkout that Codex
   does not trust (`Codex does not trust <path>…`). Trust is the operator's own
   grant: name the path and stop.
 - **4**: a live agent or tab holds the id, and valkyrie's stderr lists each
@@ -110,7 +110,7 @@ around it.
 
 ## 6. After the launch
 
-- **Solo agent and Orchestrator:** print the ack's `surface`, `workspace`, `name` and
+- **A Solo agent and Orchestrator:** print the ack's `surface`, `workspace`, `name` and
   `prompt`, and stop.
 - **Executor, another peer leads:** print the ack's `surface`, `workspace`,
   `name`, `sessionId`, `peerId`, `coordination` and `prompt`, and stop. Give
@@ -128,14 +128,14 @@ around it.
   closed). Then tell the operator the outcome. Orchestrator's Authority binds you: never
   edit the Executor's worktree and never reap its tab.
 
-There is no launch in which nobody receives a Executor's report. A launch with no
+There is no launch in which nobody receives an Executor's report. A launch with no
 leader is `/solo-agent --new-tab`.
 
-`--new-tab` starts a Orchestrator; it does not resume one. To resume, rerun `start` in
+`--new-tab` starts an Orchestrator; it does not resume one. To resume, rerun `start` in
 the tab of the Orchestrator that runs. A second `--new-tab` on the same input meets the
 first Orchestrator's worktree, and on Codex its branch, and valkyrie refuses it (exit
-2). A Orchestrator whose stand-down completed took its worktree and its branch with
-it. When a Orchestrator has ended without one, or its stand-down came back `partial`,
+2). An Orchestrator whose stand-down completed took its worktree and its branch with
+it. When an Orchestrator has ended without one, or its stand-down came back `partial`,
 remove its worktree with
 `git -C <main checkout> worktree remove <path>` and its branch with
 `git -C <main checkout> branch -d <branch>`, never with `--force` or `-D`,

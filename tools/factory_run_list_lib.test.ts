@@ -3,7 +3,7 @@ import { test } from "node:test";
 import {
   type RowRecord,
   STATUS_CHOICES, cellFor, chunks, diffCells, epicCells, epicLabel, freshSent, friggResult, orchestratorTickets, orchestratorTitles,
-  isRetryable, listSchema, parseChildren, planRows, prName, runFileName, runView, taskCells, titleRichText,
+  isRetryable, isTicketId, listSchema, parseChildren, planRows, prName, runFileName, runView, taskCells, titleRichText,
 } from "./factory_run_list_lib.ts";
 
 test("runFileName maps a run id to its run file and refuses anything else", () => {
@@ -11,6 +11,16 @@ test("runFileName maps a run id to its run file and refuses anything else", () =
   assert.deepEqual(runFileName("STARK-19039"), { kind: "orchestrator", file: "run-STARK-19039.json" });
   assert.deepEqual(runFileName("ORCHESTRATOR-17489"), { kind: "orchestrator", file: "run-ORCHESTRATOR-17489.json" });
   for (const bad of ["17981", "SUPERVISOR-", "stark-1", "../SUPERVISOR-1", "SUPERVISOR-1.json"]) assert.throws(() => runFileName(bad), /not a run id/);
+});
+
+test("runFileName takes a Jira run id", () => {
+  assert.deepEqual(runFileName("EI-1"), { kind: "orchestrator", file: "run-EI-1.json" });
+});
+
+test("isTicketId takes a Jira ticket id, and never a launch id", () => {
+  assert.equal(isTicketId("EI-1"), true);
+  assert.equal(isTicketId("ORCHESTRATOR-1"), false);
+  assert.equal(isTicketId("SUPERVISOR-1"), false);
 });
 
 test("runView reads a Supervisor run file, and every Orchestrator ends once the file is gone", () => {
@@ -25,7 +35,7 @@ test("runView reads a Supervisor run file, and every Orchestrator ends once the 
   assert.deepEqual(runView("SUPERVISOR-1", data, true).orchestrator, { "STARK-1": "ended", "STARK-2": "ended", "STARK-3": "ended" });
 });
 
-test("runView reads a Orchestrator run file; a --tickets run gets no epic row", () => {
+test("runView reads an Orchestrator run file; a --tickets run gets no epic row", () => {
   const epicRun = runView("STARK-10", { epic: "STARK-10", tickets: ["STARK-11", "STARK-12"] }, false);
   assert.deepEqual(epicRun, { kind: "orchestrator", epics: ["STARK-10"], orchestrator: { "STARK-10": "live" }, noEpicRow: false });
   const ticketsRun = runView("ORCHESTRATOR-20", { epic: "STARK-20", tickets: ["STARK-20", "STARK-21"] }, true);

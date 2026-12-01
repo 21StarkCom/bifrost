@@ -11,7 +11,7 @@ const parse = (text: string | undefined) => parseAs<Record<string, unknown>>(tex
 
 /** A worker's stats file. */
 export const statsName = (id: string) => `${id}.stats.json`
-/** A Orchestrator run's stats file. */
+/** An Orchestrator run's stats file. */
 export const runStatsName = (launchId: string) => `run-${launchId}.stats.json`
 /** A Supervisor run's stats file. */
 export const supervisorStatsName = (launchId: string) => `supervisor-${launchId}.stats.json`

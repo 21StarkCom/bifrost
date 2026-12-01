@@ -12,7 +12,7 @@ export const LOG_SHOWN = 50
 
 /** A ticket's log file. */
 export const logName = (id: string) => `${id}.log.jsonl`
-/** A Orchestrator run's log file. */
+/** An Orchestrator run's log file. */
 export const runLogName = (launchId: string) => `run-${launchId}.log.jsonl`
 /** A Supervisor run's log file. */
 export const supervisorLogName = (launchId: string) => `supervisor-${launchId}.log.jsonl`

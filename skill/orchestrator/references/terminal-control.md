@@ -2,10 +2,10 @@
 
 Read from [the Orchestrator skill](../SKILL.md#terminal-control).
 
-You never type prose into a Executor's terminal. The brief rides the
+You never type prose into an Executor's terminal. The brief rides the
 `valkyrie executor` launch and every word after it follows
 [Coordination route](../SKILL.md#coordination-route). Messages are not worker control. What does go
-to a Executor's surface is control, and only this. Every `<surface UUID>` below
+to an Executor's surface is control, and only this. Every `<surface UUID>` below
 is verified, re-read from `muxctl msg peers --json` right before the key and
 never carried over from an earlier pass: the `surfaceId` of the live row whose
 `cwd` ends in the ticket id **and** sits under that ticket's repo, and whose
@@ -48,7 +48,7 @@ session's guard refuses a `muxctl` line carrying a variable.
   its launch already gave: pick the option that goes on. A
   question in prose is answered through
   [Coordination route](../SKILL.md#coordination-route), never typed.
-- **A slash command**, which you almost never need. Never `/clear` a Executor:
+- **A slash command**, which you almost never need. Never `/clear` an Executor:
   one Executor is one ticket, never reused. On a Claude Executor, prefer muxctl's
   `claude` verbs (`muxctl claude --help`), which check the session is idle and
   report only what they observed. Where only `muxctl send` fits, know that it

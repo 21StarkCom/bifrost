@@ -31,7 +31,7 @@ import { hasHour, hourScale, trackPicture } from './pictures'
 import { ticketSummaryOf } from './ticket'
 import { hourSvg, keySvg, rowSvg, wideOf } from './vectors'
 
-// The ticket pane, in a Executor's or Solo agent's own tab: one ticket, all of it at
+// The ticket pane, in an Executor's or a Solo agent's own tab: one ticket, all of it at
 // once (Overview), and the settings its worker reads before its review, its
 // merge and its release (Settings). The model is ticket.ts's.
 
@@ -246,7 +246,7 @@ export function drawTicketPane(ui: UI, w: number, view: TicketPaneView) {
   const { Box, Text, P } = ui
   const t = view.ticket
   if (t === null) {
-    // A ticket whose file this tab found, and whose worker removed it at the end (Solo agent, at stand-down).
+    // A ticket whose file this tab found, and whose worker removed it at the end (a Solo agent, at stand-down).
     return view.ended === '' ? (
       <Box flexDirection="column" gap={1}>
         <Text bold>No ticket file yet</Text>

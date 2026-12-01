@@ -3,7 +3,7 @@
 A Claude Code mod that shows a live view of each Orchestrator, Executor and Solo agent run.
 Orchestrator's tab gets the Orchestrator pane beside the chat: a calm board of the run, a log
 of the big steps in plain words, the stats of Orchestrator and of the whole run, and
-the run's settings, which Orchestrator reads before each launch. A Executor's or Solo agent's
+the run's settings, which Orchestrator reads before each launch. An Executor's or a Solo agent's
 tab gets the ticket pane beside the chat: its one ticket, its log, its stats,
 and the ticket's settings, which the worker reads before its review, its
 merge and its release; one progress row above the prompt stands in while that
@@ -87,7 +87,7 @@ Select a name to see more, or a highlighted id to go to its tab.
 Read from ~/.cache/stark-factory at 12:53.
 ```
 
-A Executor's or Solo agent's tab, the ticket pane's Overview, 64 columns wide, with
+An Executor's or a Solo agent's tab, the ticket pane's Overview, 64 columns wide, with
 its merge held:
 
 ```
@@ -391,7 +391,7 @@ per model, and the started tickets with no stats file: a Codex worker, a
 session without the mod, or a ticket Orchestrator found closed. With no stats file at
 all, the tab says where the counts come from. A muxctl message reaches a
 Claude session through its own inbox, so it counts as from another session.
-The first prompt of a Orchestrator or a worker, which valkyrie passes on the command
+The first prompt of an Orchestrator or a worker, which valkyrie passes on the command
 line, arrives as typed, so `prompts from you` counts it too.
 
 **GitHub.** `g` opens it. For each ticket whose file names a PR (`pr`, a
@@ -446,7 +446,7 @@ before each launch and each scope change ([the Orchestrator skill](../../skill/o
 |---|---|---|
 | Decide for me | `decideForMe` | On, the default: splits a ticket across repos, and adds a blocking ticket, by itself. Off: holds the ticket `blocked` and asks in its report. |
 | Workers at once | `maxWorkers` | Keeps up to this many Executors alive, 1 to 8. A launch above 8 shows its own value; `−` steps it down to 8, and `+` does not change it. |
-| Pick up follow-ups | `followUps` | On, the default: a ticket a Executor files joins the run. Off: it waits on the board, named in the report. |
+| Pick up follow-ups | `followUps` | On, the default: a ticket an Executor files joins the run. Off: it waits on the board, named in the report. |
 | Worker type | `executorAgent` | The runtime of each new Executor, `claude` or `codex`. A relaunch keeps its runtime. |
 
 Under `This pane`, one more row that the pane alone reads, in every run:
@@ -492,12 +492,12 @@ face, and a Log tab's times in digits of one width; the terminal ignores both.
 
 ## The ticket pane
 
-The pane opens by itself in a Executor's or Solo agent's own tab, at any width.
+The pane opens by itself in an Executor's or a Solo agent's own tab, at any width.
 
 - **At the launch.** The prompt that starts the worker opens it, before the
   ticket's file exists: `/executor` or `/solo-agent`, with a plugin prefix
   (`/stark-factory:executor`) or not, or either one as the first word of a `/goal`
-  (valkyrie starts Solo agent with `/goal /solo-agent STARK-n`). Until the file comes,
+  (valkyrie starts a Solo agent with `/goal /solo-agent STARK-n`). Until the file comes,
   the pane says `No ticket file yet`.
 - **Why a prompt.** The engine places a pane opened from the hook of a prompt
   the person entered at any width, and a launch's first prompt counts. A pane
@@ -567,7 +567,7 @@ relaunch on the same ticket adds to the counts the file holds. The line under
 the title adds `The ticket started <when>.`, unless the start is only when the
 counts began, which `Counted since` already says.
 
-**The end.** Once the ticket's file is gone (Solo agent removes it at stand-down),
+**The end.** Once the ticket's file is gone (a Solo agent removes it at stand-down),
 the pane says `The ticket <STARK-n> ended`. The session's state keeps the
 ticket the tab found, so a reload of the mod says the same. A tab whose ticket
 never had a file, or that moved to another ticket's worktree, says
@@ -962,7 +962,7 @@ with no count cut:
   added) and `Whole run`. Lines, commits and PRs are the workers': the other
   two columns draw `—`; a worker's lines are the last git signal its stats
   file kept, since Supervisor reads no worktree. Under it, `By epic`: one row
-  for each epic with a Orchestrator or a ticket list (a run file an earlier run left
+  for each epic with an Orchestrator or a ticket list (a run file an earlier run left
   under its name), with its tickets done, the working time, output
   tokens and tool calls of its Orchestrator and its workers, its lines added and
   removed, and its PRs merged of PRs opened. An epic with no ticket list
@@ -979,7 +979,7 @@ with no count cut:
   serves both panes in one tab. From the top:
   - `🐙 GitHub activity`: the PRs by state, the head commits' runs, and the
     size of all PRs: `+<added> −<removed> in <n> commits`.
-  - `By epic`: each epic with a Orchestrator or a PR, its PRs by state with no count of 0,
+  - `By epic`: each epic with an Orchestrator or a PR, its PRs by state with no count of 0,
     their size, and `· ✕ <n> failing` when an open or draft PR of it has a
     failing run on its head commit. A line wider than the pane puts the size
     and the failing count on a second line. An epic with no ticket list says
@@ -999,7 +999,7 @@ with no count cut:
   keeps its value until `−` steps it down), `followUps` and `decideForMe`. A
   press writes all four, whole, to `supervisor-<id>.settings.json`. Supervisor
   reads that file before it starts each Orchestrator, and at each tick while an epic
-  waits, so a raised `parallel` starts a Orchestrator at the next tick. Under
+  waits, so a raised `parallel` starts an Orchestrator at the next tick. Under
   `This pane`, the `Pictures` row of [Pictures](#pictures); it stays on the
   tab of an ended run.
 
@@ -1011,7 +1011,7 @@ as cards, with SVG pictures:
 
 An epic's counts come from its Orchestrator's run file (`run-<launch>.json`), or what
 Supervisor's tab kept of it, and its tickets' files, as the Orchestrator pane reads
-them. Its state is the first row that holds, so a Orchestrator that ended with a
+them. Its state is the first row that holds, so an Orchestrator that ended with a
 blocked ticket leaves its epic `blocked`:
 
 | State | When |
@@ -1058,7 +1058,7 @@ o: Overview   l: Log   t: Mega stats   g: GitHub   s: Settings
 [STARK-18442] Cutouts that work on any subject
 ```
 
-**An ended epic.** At its end, a Orchestrator deletes its run file and its log, and
+**An ended epic.** At its end, an Orchestrator deletes its run file and its log, and
 its tab's mod deletes its run's stats file. While they exist, Supervisor's tab
 keeps each epic's tickets, their titles, the text of its Orchestrator's stats file and
 the newest 50 lines of its Orchestrator's log in the session's state (`supervisorMemory`),
@@ -1146,8 +1146,8 @@ Orchestrator run, which Orchestrator appends to:
 writes each line with `jq -nc`, which writes it in one append. The mod skips
 a line that does not parse (a write not yet whole), and one with no words or
 no valid `at`. A worker appends at each big step, and Orchestrator at each of its own;
-Orchestrator's stamps on a ticket's file add no line to that ticket's log. A Executor's
-log stays after the close, as its ticket file does; Solo agent deletes hers at her
+Orchestrator's stamps on a ticket's file add no line to that ticket's log. An Executor's
+log stays after the close, as its ticket file does; a Solo agent deletes its own at its
 stand-down, and Orchestrator deletes the run's log with the run file.
 
 `~/.cache/stark-factory/<STARK-n>.json`, one per ticket:
@@ -1210,7 +1210,7 @@ spine:
 `deep` (default `by-change`), and `release` is `run` or `stop` (default
 `run`). A field that is absent or of the wrong type takes its default. The mod
 never reads this file as a ticket file. The worker deletes it when it closes
-the ticket (Solo agent at her stand-down), and Orchestrator deletes each of its run's at
+the ticket (a Solo agent at its stand-down), and Orchestrator deletes each of its run's at
 the run's end.
 
 `~/.cache/stark-factory/<STARK-n>.beat.json`, the heartbeat, one per ticket
@@ -1233,8 +1233,8 @@ ticket's file exists; once the file is gone the mod removes the heartbeat.
 `surface` is the tab's `CMUX_SURFACE_ID`, `null` outside cmux, and absent in a
 heartbeat before 0.13.0; the Orchestrator pane passes it to `muxctl focus` only when it
 is a UUID.
-Solo agent deletes her heartbeat and stats files herself at stand-down, with her
-ticket's file, since her tab can close before the mod's next poll. `lastActivity` is when a call last started or
+A Solo agent deletes its heartbeat and stats files itself at stand-down, with its
+ticket's file, since its tab can close before the mod's next poll. `lastActivity` is when a call last started or
 ended, `running` the oldest call still running or `null`, `minutes` the calls
 and failures per minute for the last 60 minutes (`at` is minutes since the
 epoch), and `recent` the outcomes of the last 10 calls that ended, oldest
@@ -1262,7 +1262,7 @@ tab names each source); a worker's own tab writes the ticket's file, Orchestrato
 own tab the run's, and Supervisor's own tab its run's, at most once every 5
 seconds after a count changed, and only while the ticket's or the run's file
 exists. Once that file is gone the
-mod removes the stats file; a Executor's stays after its close, as its ticket
+mod removes the stats file; an Executor's stays after its close, as its ticket
 file does, so the Orchestrator pane still adds it in. The first write of a tab adds
 its counts to the ones the file holds, so a reload or a relaunch on the same
 ticket or run keeps the total, and `session` names the last writer. `since`
@@ -1311,7 +1311,7 @@ write: its counts are in memory after that.
 - Log lines the mod writes itself, from commits or stage changes, or words
   a model writes: the worker words its own steps. Add one when a worker's log
   proves unreliable.
-- A Orchestrator run's log after the run: Orchestrator deletes it with the run file, when the
+- An Orchestrator run's log after the run: Orchestrator deletes it with the run file, when the
   pane has no run left to show.
 - Settings Orchestrator cannot honor yet: workers on devbox (valkyrie cannot launch
   there), and a minimum worker count (Orchestrator already fills to the maximum).
@@ -1335,7 +1335,7 @@ write: its counts are in memory after that.
 - Stats from GitHub (a PR's own line count, its review threads), or a cost in
   dollars.
 - Executors' steps on the Supervisor pane's Log tab: each Orchestrator's pane shows them.
-- A button on a Supervisor epic that brings its Orchestrator's tab to the front: a Orchestrator
+- A button on a Supervisor epic that brings its Orchestrator's tab to the front: an Orchestrator
   writes no heartbeat that names its cmux surface.
 - What Supervisor's tab kept of an ended epic, in a new session: the session's
   state holds it, and no file does.

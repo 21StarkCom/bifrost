@@ -36,7 +36,7 @@ const TICKET_PANE = {
 } as const
 
 /**
- * The run a Orchestrator pane shows, by its card's answer: the epic alone when the run
+ * The run an Orchestrator pane shows, by its card's answer: the epic alone when the run
  * has no title, else the epic before its count of tickets.
  */
 const runShown = (epic: string) => new RegExp(`^${epic}( · |$)`)
@@ -766,7 +766,7 @@ test("a ticket whose worker tab is open draws its id as a button that brings tha
   expect((await pane.findAll({ type: 'Button' })).map(b => b.key)).not.toContain('tab-STARK-2')
 })
 
-/** A Orchestrator board with one open tab, STARK-1's, and the pane drawn. */
+/** An Orchestrator board with one open tab, STARK-1's, and the pane drawn. */
 async function oneOpenTab($: Engine, on: On) {
   const disk: Record<string, string> = {
     'run-STARK-10.json': JSON.stringify({ epic: 'STARK-10', session: 'orchestrator', tickets: ['STARK-1'] }),
@@ -1056,7 +1056,7 @@ test('a settings press writes the run settings file whole, and the pane reads it
   expect(await pane.find({ type: 'Text', text: 'Orchestrator keeps up to 4 Executors alive at once.' })).toBeDefined()
   // Decide for me and Pick up follow-ups are on until the operator turns them off.
   expect(await pane.find({ type: 'Text', text: /Orchestrator splits a ticket across repos/ })).toBeDefined()
-  expect(await pane.find({ type: 'Text', text: 'A follow-up a Executor files joins this run.' })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: 'A follow-up an Executor files joins this run.' })).toBeDefined()
   expect(disk['run-STARK-10.settings.json']).toBeUndefined()
 
   await pane.press({ key: 'set-more' })
@@ -1198,7 +1198,7 @@ test("a poll that cannot read Orchestrator's own run file keeps Orchestrator's b
   expect(await band.find({ type: 'Text', text: /^Orchestrator · STARK-10 · / })).toBeDefined()
   await band.unmount()
 
-  // In a Orchestrator tab that also ran /orchestrator-board, a missed read picks no other run to stay on.
+  // In an Orchestrator tab that also ran /orchestrator-board, a missed read picks no other run to stay on.
   seen.failReads.clear()
   await $.command.run(command('orchestrator-board'))
   seen.failReads.add('run-STARK-10.json')
@@ -1583,7 +1583,7 @@ test('the ticket pane says its ticket ended once its file is gone', async ($, on
   await $.session.start({ cwd: WORKTREE, surface: 'terminal', isInteractive: true })
   await clock.advance(1000)
 
-  // Solo agent removes her ticket's file at stand-down.
+  // A Solo agent removes its ticket's file at stand-down.
   delete disk['STARK-1.json']
   await clock.advance(1000)
   const pane = await $.ui.mount(TICKET_PANE)
@@ -1790,7 +1790,7 @@ const EXECUTOR_LAUNCH = typed('/stark-factory:executor STARK-1 — leader peer c
   args: 'STARK-1 — leader peer claude:abc',
 })
 
-test("a Executor's launch prompt opens the ticket pane from the prompt's hook, before its ticket's file exists", async ($, on) => {
+test("an Executor's launch prompt opens the ticket pane from the prompt's hook, before its ticket's file exists", async ($, on) => {
   const { seen } = await workerTab($, on, {})
   // No ticket file yet: the poll opens nothing.
   expect(seen.opens).toEqual([])
@@ -1811,7 +1811,7 @@ test('a launch prompt that a hook beneath drops opens no ticket pane', async ($,
   expect(seen.opens).toEqual([])
 })
 
-test("Solo agent's launch prompt, a /goal, opens the ticket pane from the prompt's hook", async ($, on) => {
+test("A Solo agent's launch prompt, a /goal, opens the ticket pane from the prompt's hook", async ($, on) => {
   const { seen } = await workerTab($, on, {})
   await $.prompt.submit(typed('/goal /solo-agent STARK-1', { name: 'goal', args: '/solo-agent STARK-1' }))
   expect(seen.opens).toEqual(['factory-ticket-board'])

@@ -29,7 +29,7 @@ import {
 const USAGE = `usage: factory_run_list.ts <start|sync|watch|stop> <run id> [options]
 
 Mirror one Orchestrator or Supervisor run in a Slack List: one row for each epic and
-each ticket. A run id is SUPERVISOR-n (a Supervisor run), or STARK-n or ORCHESTRATOR-n (a
+each ticket. A run id is SUPERVISOR-n (a Supervisor run), or STARK-n or ORCHESTRATOR-n (an
 Orchestrator run). Its run file must exist in $STARK_FACTORY_DIR
 (default ~/.cache/stark-factory).
 

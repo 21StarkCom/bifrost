@@ -7,14 +7,14 @@ Read from [the Orchestrator skill](../SKILL.md#protocol).
 A ticket is ready only once each of its dependencies is finished: confirmed
 under step 5, not reported. Idle capacity never makes a ticket ready. Do not
 start a ticket that still waits on a dependency early as "prework". Never pin
-what the dependency will land for a Executor in a brief or a message: the spec
+what the dependency will land for an Executor in a brief or a message: the spec
 holds it. A contract two tickets share that the spec lacks is an escalation.
 
 ## A ticket that joins the run
 
 A ticket outside the run's set joins the run only when the run's
 [settings](../SKILL.md#progress-pane) have it on, and both are on by default: a
-follow-up a Executor files joins with `followUps`, and a ticket that blocks
+follow-up an Executor files joins with `followUps`, and a ticket that blocks
 one in scope (a `Blocked by` link, or a dependency the ticket names) joins
 with `decideForMe`. Read them before each such change. Add a ticket that
 joins to scope, rewrite the run's [progress file](../SKILL.md#progress-pane), and name

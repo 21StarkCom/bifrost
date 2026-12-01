@@ -7,7 +7,7 @@ Read from [the Orchestrator skill](../SKILL.md#protocol).
 Run one observation pass on each live Executor once a tick, then wait for its
 next report or the next pass, whichever comes first.
 
-- **Claude:** while a Executor of yours is live, keep one 10-minute timer
+- **Claude:** while an Executor of yours is live, keep one 10-minute timer
   armed: a Bash `sleep 600` with `run_in_background`, which wakes you when it
   exits. Arm it after the first launch, re-arm it on each tick, and let it
   lapse once no Executor is live.
@@ -29,7 +29,7 @@ whole life — `bun`, `node`, `cmux-cua` and the like — are not), and **one**
 - **waiting** — idle on a menu or a question, or idle on you: holding its
   merge because you told it to, or waiting on your answer to something it
   sent you. An idle session cannot send a progress note, so its silence is
-  not a stall. A Executor that reported `held` waits on the operator's
+  not a stall. An Executor that reported `held` waits on the operator's
   ticket settings: it is not stuck, and you do not nudge it. Read a menu or a question and answer it under
   [Terminal control](../SKILL.md#terminal-control) when the answer is yours to give;
   otherwise escalate it.
@@ -49,7 +49,7 @@ whole life — `bun`, `node`, `cmux-cua` and the like — are not), and **one**
 
 ## A held Executor
 
-A Executor can report `held: <merge or release> by the ticket's settings`: the
+An Executor can report `held: <merge or release> by the ticket's settings`: the
 operator's ticket settings hold that step
 ([the spine's holds](../../../standards/factory/worker-spine.md#holds)). It is not a
 block. Do not stamp its file, do not escalate it, and send no `unblocked`:

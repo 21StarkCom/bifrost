@@ -41,7 +41,7 @@ does for a ticket's file; append to the log, and never rewrite it.
   - `maxWorkers` (1 to 8) is N.
   - `executorAgent` (`claude` or `codex`) is the agent of each first launch. A
     relaunch keeps the agent it had.
-  - `followUps` (default true): true lets a ticket a Executor files, on a
+  - `followUps` (default true): true lets a ticket an Executor files, on a
     `follow-up … stopping` report too, join the run. False leaves it on the
     board, named in step 6's report; a ticket that waits on it stays blocked.
   - `decideForMe` (default true): true lets you file a split and add a

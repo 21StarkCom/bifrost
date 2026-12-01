@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { bar, buildView, dur, row, startsWorker, timeline, track, verdict, worktreeOf } from './view'
+import { bar, buildView, dur, row, startsWorker, ticketOf, timeline, track, verdict, worktreeOf } from './view'
 
 const NOW = Date.parse('2026-10-29T12:00:00Z')
 const MIN = 60_000
@@ -126,6 +126,12 @@ test('a worktree counts only when its folder is named for the ticket', () => {
   // The spine's command run from a subfolder of the worktree still counts.
   const sub = ticket('STARK-1', 'pr', 1, { worktree: '/r/.claude/worktrees/STARK-1/mods/x' })
   expect(worktreeOf('STARK-1', sub, '/r')).toBe('/r/.claude/worktrees/STARK-1')
+})
+
+test('a Jira ticket id names a worktree, and a launch id does not', () => {
+  expect(ticketOf('/r/.claude/worktrees/EI-1')).toBe('EI-1')
+  expect(ticketOf('/r/.claude/worktrees/ORCHESTRATOR-1')).toBe(null)
+  expect(ticketOf('/r/.claude/worktrees/SUPERVISOR-1')).toBe(null)
 })
 
 test("a worker's worktree shows its own row, once its file exists", () => {

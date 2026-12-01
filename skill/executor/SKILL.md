@@ -3,7 +3,7 @@ name: executor
 runtimes:
   - claude
   - codex
-description: "Act as a Executor launched by Orchestrator or the operator: own one ticket, carry it through the repo's ticket → PR → review → merge → close spine, and report the outcome to its leader: a peer such as Orchestrator through native messaging when available, or, under `leader operator`, the operator in its own tab."
+description: "Act as an Executor launched by Orchestrator or the operator: own one ticket, carry it through the repo's ticket → PR → review → merge → close spine, and report the outcome to its leader: a peer such as Orchestrator through native messaging when available, or, under `leader operator`, the operator in its own tab."
 argument-hint: "<brief: ticket id + leader peer id or leader operator> | [STARK-n] --new-tab [--leader <peer>|operator] [--repo <name>] [--agent claude|codex]"
 ---
 
@@ -24,7 +24,7 @@ tab. You never wait on your leader for anything.
 
 - `<brief>` — the ticket id and your leader, as the launch wrote them: a
   leader peer, or `leader operator`. Required, except with `--new-tab`.
-- `--new-tab` — do not work the ticket here: launch a Executor on it in a new cmux
+- `--new-tab` — do not work the ticket here: launch an Executor on it in a new cmux
   tab. See [New tab](#new-tab). Optional with it: a `STARK-n` (none means the
   ticket ticketctl has bound to this session).
 - `--leader <peer>|operator` — with `--new-tab` only: who the Executor reports
@@ -59,7 +59,7 @@ sets, is `EXECUTOR (<n>)`. Five things are yours on top of it:
   leader: a peer, or `leader operator`.
 - **If Orchestrator asked you to hold your merge** until another Executor's `done` is
   confirmed, hold, then rerun `ghx pr-merge` so the rebase and checks are
-  fresh. That is the one place a Executor's merge is sequenced from outside.
+  fresh. That is the one place an Executor's merge is sequenced from outside.
 - **Post each live check on the PR** by
   [the spine's §5](../../standards/factory/worker-spine.md#5-re-verify-after---fix-and-post-the-runs-on-the-pr):
   your leader reads those comments to confirm your `done`.

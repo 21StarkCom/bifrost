@@ -85,7 +85,7 @@ export type ToolTally = { calls: number; fails: number }
 
 /**
  * `~/.cache/stark-factory/<STARK-n>.stats.json` (a worker's ticket) and
- * `run-<id>.stats.json` (a Orchestrator run): what the mod counted in that tab's
+ * `run-<id>.stats.json` (an Orchestrator run): what the mod counted in that tab's
  * Claude session, added to what the file held when the tab first wrote it.
  * The mod writes it, in that session alone. A field of the wrong type reads
  * as zero or absent.
@@ -130,7 +130,7 @@ export type StatGroup = { title: string; rows: StatRow[] }
 /**
  * One session's model and effort on a Stats tab: Orchestrator's (`id` null) or a
  * ticket's. `who` names one that is neither, on the Supervisor pane: Supervisor,
- * a Orchestrator by its epic, or the workers that share a model and effort.
+ * an Orchestrator by its epic, or the workers that share a model and effort.
  */
 export type StatModel = { id: string | null; words: string; who?: string }
 
@@ -188,7 +188,7 @@ export type Row = {
 
 export type Count = { label: string; tone: Tone }
 
-/** What the band draws: a Orchestrator run's rows with a header and a legend, or a worker's one row. */
+/** What the band draws: an Orchestrator run's rows with a header and a legend, or a worker's one row. */
 export type View = { heading: string | null; counts: Count[]; hasLegend: boolean; rows: Row[] }
 
 /** The color a ticket draws in on the Orchestrator pane. */
@@ -297,7 +297,7 @@ export type TicketBoard = {
   name: string
   repo: string | null
   slice: string | null
-  /** The epic of a Orchestrator run that lists the ticket, or null. */
+  /** The epic of an Orchestrator run that lists the ticket, or null. */
   epic: string | null
   /** That epic's title, less its leads, or null while none is known. */
   epicTitle: string | null

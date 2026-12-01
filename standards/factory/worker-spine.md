@@ -94,7 +94,7 @@ or a Jira epic at each point below.
   step.
 - Never keep comments for later, and never put two points in one comment.
 - A ClickUp ticket gets none of these comments: its progress file and its
-  pane show the same steps. At each exit, a Executor posts its
+  pane show the same steps. At each exit, an Executor posts its
   [Run notes](#run-notes) block there as a comment.
 
 | Who | Comment on | When, and what | Kind |
@@ -117,9 +117,9 @@ or a Jira epic at each point below.
 | | | Step 6: a cleared shared block, on each epic that waited on it. | start |
 | | | Step 8: the move of the epic to done, or what stays open. | done or blocked |
 
-Solo agent's own ticket comments (a hold, a stop, her report) are her comments at
-those points, so she posts no second one. Orchestrator's step 6 comment is the report
-that its stand-down names, so it posts no second one. A Orchestrator run on
+A Solo agent's own ticket comments (a hold, a stop, its report) are its comments at
+those points, so it posts no second one. Orchestrator's step 6 comment is the report
+that its stand-down names, so it posts no second one. An Orchestrator run on
 `--tickets` has no epic: it posts only that report, where its stand-down
 terms say.
 
@@ -168,7 +168,7 @@ ticket's history.
   Start the Waits on cell of a blocked child with `⛔`.
 - Write for a reader who knows the ticket but not the fleet: no tool name, no
   worker name, and no stage name.
-- A report that a skill names in full (Solo agent's report, Orchestrator's step 6 report)
+- A report that a skill names in full (a Solo agent's report, Orchestrator's step 6 report)
   keeps its full content, in the same shape: the bold line, then a bold label
   over each group of bullets.
 - Never write what the converter keeps as literal text: raw HTML, an image,
@@ -198,7 +198,7 @@ Run notes (ORCHESTRATOR-20279)
 - trap: Chrome paints no hidden tab, so the live check ran in a front window.
 ```
 
-- **The header** is `Run notes (<run>)`. Under a Orchestrator, the run is its launch
+- **The header** is `Run notes (<run>)`. Under an Orchestrator, the run is its launch
   id: the last folder of your leader's `cwd` in `muxctl msg peers --json`,
   the epic or `ORCHESTRATOR-<n>`. With no Orchestrator, the run is `solo`.
 - **The body** is 0 to 3 lines, or `- none`. A line is a kind, a colon, and
@@ -456,8 +456,8 @@ goal, and do not stand down.
 
 1. Write your ticket file by [the §1 command](#progress-file), with the stage
    it has and `hold` set to `merge` or `release`.
-2. Report `held: <merge or release> by the ticket's settings`. A Executor sends
-   it to its leader. Solo agent comments it on her ticket.
+2. Report `held: <merge or release> by the ticket's settings`. An Executor sends
+   it to its leader. A Solo agent comments it on its ticket.
 3. Wait in one background command until the setting clears. On Claude, run it
    as a Bash call with `run_in_background`, which wakes you when it exits. On
    Codex, `exec_command` returns a `session_id` while it still runs; poll that

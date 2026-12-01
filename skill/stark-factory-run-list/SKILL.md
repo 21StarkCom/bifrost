@@ -3,7 +3,7 @@ name: stark-factory-run-list
 runtimes:
   - claude
   - codex
-description: "Use when the operator asks for a Slack List of a Orchestrator or Supervisor run, or to stop the sync of one: one row for each epic and each ticket, kept current until the run ends."
+description: "Use when the operator asks for a Slack List of an Orchestrator or Supervisor run, or to stop the sync of one: one row for each epic and each ticket, kept current until the run ends."
 argument-hint: "[<SUPERVISOR-n | STARK-n | ORCHESTRATOR-n>] [--name <text>] | stop <run id>"
 ---
 
@@ -25,7 +25,7 @@ reads the run's files, so Orchestrator and Supervisor change no step for it.
 
 ## Arguments
 
-- `<run id>`: `SUPERVISOR-n` for a Supervisor run, `STARK-n` or `ORCHESTRATOR-n` for a Orchestrator
+- `<run id>`: `SUPERVISOR-n` for a Supervisor run, `STARK-n` or `ORCHESTRATOR-n` for an Orchestrator
   run: the launch id in the name of its run file. With none, use the run of
   this session (step 1).
 - `--name <text>`: the name of the List.
@@ -48,7 +48,7 @@ its line, and stop. Else:
 2. **List the children.** For a `SUPERVISOR-n` run, call alfred's `list_children`
    tool once for each epic in the run file's `epics`. Write a JSON map of each
    epic to the `custom_id` of each child to a file under `mktemp -d`:
-   `{"STARK-100": ["STARK-101", "STARK-102"]}`. A Orchestrator run needs no file: its
+   `{"STARK-100": ["STARK-101", "STARK-102"]}`. An Orchestrator run needs no file: its
    run file names its tickets.
 3. **Pick the name.** Use `--name` when the operator gave one. Else name the
    theme of the epics in a few words, then `run (Supervisor)` or `run (Orchestrator)`:

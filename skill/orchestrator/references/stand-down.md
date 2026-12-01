@@ -3,7 +3,7 @@
 Read from [the Orchestrator skill](../SKILL.md#stand-down), at the end of step 6.
 
 Close your own session, worktree and tab by
-[the stand-down contract](../../../standards/factory/stand-down.md), as a Executor
+[the stand-down contract](../../../standards/factory/stand-down.md), as an Executor
 does. You merge and close nothing yourself, so these terms take the place of
 the contract's "after `ghx pr-merge` and the ticket close":
 

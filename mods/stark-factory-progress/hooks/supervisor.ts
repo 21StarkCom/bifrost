@@ -69,7 +69,7 @@ export const orchestratorRunName = (launch: string) => `run-${launch}.json`
 /** What Supervisor's tab remembers of each epic, by epic. */
 type Kept = SupervisorMemory['epics']
 
-/** A Orchestrator's state in the Supervisor run file; anything else reads `queued`. */
+/** An Orchestrator's state in the Supervisor run file; anything else reads `queued`. */
 const ORCHESTRATOR_STATES = new Set(['queued', 'live', 'reported', 'ended'])
 const orchestratorStateOf = (orchestrator: Record<string, unknown> | undefined): SupervisorRow['orchestratorState'] =>
   typeof orchestrator?.state === 'string' && ORCHESTRATOR_STATES.has(orchestrator.state) ? (orchestrator.state as SupervisorRow['orchestratorState']) : 'queued'
@@ -107,7 +107,7 @@ function epicRun(epic: string, orchestrator: Record<string, unknown> | undefined
  * What Supervisor's tab keeps of each epic of the run file `name`: its
  * tickets, their titles, its Orchestrator's stats and the newest LOG_SHOWN lines of
  * its Orchestrator's log, read now while the Orchestrator's files exist, else kept from `was`.
- * A Orchestrator deletes its files at its end; the board then reads these. Null while
+ * An Orchestrator deletes its files at its end; the board then reads these. Null while
  * the run file does not parse and nothing is kept.
  */
 export function rememberSupervisor(name: string, files: Record<string, string>, was: SupervisorMemory | null): SupervisorMemory | null {
@@ -168,7 +168,7 @@ const stamp = (v: unknown): number | null => {
 /**
  * One epic's row: its tickets from its Orchestrator's run file, or kept from it, each
  * ticket's stage from its own file, and how many are blocked. All closed reads `done`; any blocked,
- * `blocked`; a Orchestrator not started yet, `waiting`; a Orchestrator that reported or ended
+ * `blocked`; an Orchestrator not started yet, `waiting`; an Orchestrator that reported or ended
  * with no run file left, `done` (with no count when nothing was kept); else
  * `in work`.
  */
@@ -189,7 +189,7 @@ function rowOf(
       .flatMap(at => (at === null ? [] : [at]))
       .sort((a, b) => a - b)
   const closes = timesOf('closed')
-  // An epic starts at its Orchestrator's first step, as a Orchestrator's run does on its own pane: its log's oldest line, else when its
+  // An epic starts at its Orchestrator's first step, as an Orchestrator's run does on its own pane: its log's oldest line, else when its
   // stats began. A ticket's stats name no start: its file stays after a close, so they can be an earlier run's.
   const started = isQueued ? null : startOf(log, orchestratorStats)
   const isEnded = orchestratorState === 'reported' || orchestratorState === 'ended'
@@ -300,7 +300,7 @@ function epicName(title: string | undefined): string | null {
 
 /**
  * The Log tab: Supervisor's own steps, and each epic's Orchestrator's steps from its
- * run log, or the lines kept of it, newest first. A Orchestrator's step names its
+ * run log, or the lines kept of it, newest first. An Orchestrator's step names its
  * epic, by its row's name.
  */
 function supervisorLog(
@@ -354,14 +354,14 @@ export function supervisorSummaryOf(board: Pick<SupervisorBoard, 'launchId' | 'r
             done === 0 ? 'No epic is done yet.' : `${done} of ${total} epics ${isAre(done)} done.`,
             ...(['in work', 'blocked', 'waiting'] as const).flatMap(state => (count(state) > 0 ? [`${count(state)} ${isAre(count(state))} ${state}.`] : [])),
           ].join(' ')
-  // An epic with no ticket list yet (a Orchestrator not started) will add its tickets: the count is the run's so far.
+  // An epic with no ticket list yet (an Orchestrator not started) will add its tickets: the count is the run's so far.
   const isWhole = board.rows.every(r => r.total !== null)
   const looks = board.looks.length
   const day = board.log.days[0]
   const newest = day?.entries[0]
   // A step of another day says its day, as the Log tab does: `yesterday 23:50`, `Sat 28 Nov 23:50`.
   const dayWords = day === undefined || day.label === null || day.label === 'Today' ? '' : `${day.label === 'Yesterday' ? 'yesterday' : day.label} `
-  // A Orchestrator's step is named for its epic: its title, else its id.
+  // An Orchestrator's step is named for its epic: its title, else its id.
   const who = newest === undefined ? '' : newest.who !== null && newest.who !== '' ? newest.who : (newest.id ?? '')
 
   return {

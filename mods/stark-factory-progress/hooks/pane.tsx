@@ -1467,7 +1467,7 @@ function settings(ui: UI, w: number, board: Board, view: PaneView) {
       {row(
         'Pick up follow-ups',
         toggle(ui, 'follow-ups', s.followUps, () => view.set(now => ({ followUps: !now.followUps }))),
-        s.followUps ? 'A follow-up a Executor files joins this run.' : 'A follow-up waits on the board, named in the report.',
+        s.followUps ? 'A follow-up an Executor files joins this run.' : 'A follow-up waits on the board, named in the report.',
       )}
       {row(
         'Worker type',
