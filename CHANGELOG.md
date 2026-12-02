@@ -5,6 +5,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 ## [Unreleased]
 
 ### Fixed
+<!-- idun:pr-merge pr=589 runId=589 sha=cea4ff65 -->
+- `asset_links.ts --install` now refuses every linked git worktree, including bare and separate-git-dir ones, instead of writing global links into them.
 <!-- idun:pr-merge pr=588 runId=588 sha=ecfc8e48 -->
 - `/stark-session start` no longer logs a `board` error on every run: the dead board collector and its `board` slot are removed (stark-ops 0.72.4).
 <!-- idun:pr-merge pr=586 runId=586 sha=8afa8dad -->

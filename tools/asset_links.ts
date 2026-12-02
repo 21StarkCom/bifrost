@@ -22,8 +22,10 @@ import {
   checkLinks,
   defaultRepoRoot,
   installLinks,
-  linkedWorktreeMainCheckout,
+  linkedWorktree,
   renderReport,
+  renderWorktreeNote,
+  renderWorktreeRefusal,
   reportToJson,
 } from "./asset_links_lib.ts";
 
@@ -64,20 +66,16 @@ function main(argv: string[]): number {
   // worktree therefore repoints the whole machine at a tree that exists to be
   // deleted; `git worktree remove` then leaves every one dangling with nothing
   // on the machine that knows where they should have pointed.
-  const worktreeMain = linkedWorktreeMainCheckout(defaultRepoRoot());
-  if (worktreeMain !== null) {
+  // The guard keys on "is a linked worktree", never on "a main checkout was
+  // found": a bare or --separate-git-dir repository's worktree names none.
+  const repoRoot = defaultRepoRoot();
+  const worktree = linkedWorktree(repoRoot);
+  if (worktree !== null) {
     if (install) {
-      process.stderr.write(
-        `refusing to --install from a linked git worktree (${defaultRepoRoot()}).\n` +
-          `~/.claude has one copy of each of these links, so this would point the whole ` +
-          `machine at a tree meant to be thrown away. Run it from the main checkout: ${worktreeMain}\n`,
-      );
+      process.stderr.write(renderWorktreeRefusal(repoRoot, worktree));
       return 2;
     }
-    process.stderr.write(
-      `note: reporting against a linked git worktree (${defaultRepoRoot()}); ` +
-        `the machine's links are expected to point at ${worktreeMain}\n`,
-    );
+    process.stderr.write(renderWorktreeNote(repoRoot, worktree));
   }
 
   const report = install ? installLinks() : checkLinks();
