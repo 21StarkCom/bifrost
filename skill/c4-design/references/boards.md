@@ -123,7 +123,8 @@ Each control below has its name for a Huginn locator:
 A node:
 
 - **`kind`** is one of `start`, `answer`, `stop`, `step`, `tool`, `rules`, `if`, `switch`, `again`, `each`,
-  `join`, `send` and `wait`. `id` is new in the flow, and `board_point` and `thread_post` take it.
+  `join`, `send` and `wait`. `id` is new in the flow, and `board_point` takes it. `thread_post` takes the
+  first of its `threadNodes` ([threads.md](threads.md#ask-in-a-thread) item 1).
 - **`quotes`** binds the node to lines of the spec, each [a quote](#the-form) of its text. The node shows those
   lines.
 - **`text`** is the words of the node when no quote binds: plain text, 600 characters at most. When its quotes

@@ -102,11 +102,12 @@ in draupnir.
 2. **Ask.** For each question, run `thread_post` with `dir`, `doc`, `node`, `title`, `text` and `choices`, by
    item 1. Open one thread for each question.
 3. **Tell the operator** the `url` and the threads, by item 2. The Discussion tab shows the review bar, "n of m
-   answered". Back and Skip step through the questions in the order of the nodes in the flow file, and go round
-   from the last to the first. A question on a node that the flow does not show comes last. The thread list over
+   answered". Back and Skip step through the questions in the order of the nodes in the flow file. They go round at
+   both ends: Skip from the last to the first, and Back from the first to the last. A question on a node that the flow does not show comes last. The thread list over
    the bar is in another order: newest first.
 4. **Each answer** arrives as a studio message by item 4: `The operator chose "<choice>".` Act on it, but post
-   nothing in the thread and keep it open until Send. The bar counts an open question with an answer only while
+   nothing in the thread and keep it open until Send. In a review, this item wins over items 3 and 4 above and
+   over the last line of the message. The bar counts an open question with an answer only while
    it waits for you: a `thread_post` makes it wait for the operator, and a `thread_resolve` drops it. A question
    takes one choice: floorplan refuses a second one.
 5. **Send.** The operator presses **Send to Claude** on the bar, not the **Send** of the message box. It posts one
@@ -124,3 +125,5 @@ in draupnir.
 6. **Resolve.** After Send, run `thread_resolve` on each question that you acted on, with a `text` that says what
    you did, so the next round starts with no old question. Resolve the thread "Review" too. With no open question,
    the bar goes.
+7. **End.** Stop the studio with `studio_stop`. Ship the `threads/` files with the spec change, as the skill's
+   step 5 item 5 ships them with a design.
