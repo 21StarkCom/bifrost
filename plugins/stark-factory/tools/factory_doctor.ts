@@ -5,7 +5,7 @@
 // operator will work in. Each line is ✅ (passes), ❌ (fails, with its fix),
 // ⚠️ (a part the factory can do without is missing, with its fix) or ➖ (does
 // not apply). The last line counts the red ones. It only reads: it runs each
-// tool's version, sign-in or info verb, and compares the Codex skill links.
+// tool's version, sign-in, info or list verb, and compares the Codex skill links.
 
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -23,10 +23,11 @@ or ➖ does not apply. The last line is "<n> red". Exit 0 with no red line, 1
 with one or more. Run it in the checkout of the repo you will work in: one check
 reads ticketctl's map of that repo. It changes nothing.
 
-Checks: Claude Code 2.1.287+, Node 24+, the plugin's options, gh's sign-in,
-ticketctl's providers and sign-ins, the repo's ticket map, valkyrie 0.28.0+ on
-host contract 1, ghx, slackctl (with slack_list on), jq, cmux or tmux, and the
-Codex skill links in ~/.agents/skills (with codex on PATH).
+Checks: Claude Code 2.1.287+, the Interview mod (installed and enabled), Node
+24+, the plugin's options, gh's sign-in, ticketctl's providers and sign-ins, the
+repo's ticket map, valkyrie 0.28.0+ on host contract 1, ghx, slackctl (with
+slack_list on), jq, cmux or tmux, and the Codex skill links in ~/.agents/skills
+(with codex on PATH).
 `;
 
 export interface Run {
@@ -91,6 +92,23 @@ export function runChecks(m: Machine): Line[] {
   if (!claude) bad("claude: not on PATH", "curl -fsSL https://claude.ai/install.sh | bash");
   else if (versionAtLeast(claude, [2, 1, 287])) ok(`claude ${claude}`);
   else bad(`claude ${claude}: older than 2.1.287, which the panes need`, "claude update");
+
+  // The factory asks the operator through the Interview mod's `ask` tool; with no
+  // mod it falls back to a `Needs you` line, so a missing mod is only a warning.
+  const listed = m.has("claude") ? m.run("claude", ["plugin", "list", "--json"]) : null;
+  const plugins = listed?.status === 0 ? json(listed.stdout) : null;
+  if (!Array.isArray(plugins)) na("interview: no claude to read it");
+  else {
+    const entries = (plugins as { id?: unknown; version?: unknown; enabled?: unknown }[]).filter(
+      (p) => typeof p?.id === "string" && p.id.startsWith("interview@"),
+    );
+    const entry = entries.find((p) => p.enabled === true) ?? entries[0];
+    const version = typeof entry?.version === "string" ? entry.version : "(no version)";
+    const asks = "so the factory asks with a Needs you line";
+    if (!entry) warn(`interview: not installed, ${asks}`, "claude plugin install interview@bifrost");
+    else if (entry.enabled === true) ok(`interview: ${version} enabled`);
+    else warn(`interview: ${entry.id} ${version} is disabled, ${asks}`, `claude plugin enable ${entry.id}`);
+  }
 
   const node = m.has("node") ? m.run("node", ["--version"]).stdout.trim() : "";
   if (!node) bad("node: not on PATH", "brew install node");
