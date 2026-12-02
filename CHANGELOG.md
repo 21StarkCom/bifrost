@@ -404,6 +404,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - **`workflow_shape.test.ts` now proves `SCAN_SCOPES` is complete.** That hand-written list claims in its own comment to be *every* top-level dir holding a scannable file, and nothing checked it — so a new top-level directory (or a `gh` call parked in `docs/`) left the `gh api --slurp` gate reporting clean over a file it never opened. A second walk of the whole tree now diffs against the scoped walk and names anything outside it. Mutation-proved: dropping `config` from the list reddens with the eight files it covers.
 
 ### Fixed
+<!-- idun:pr-merge pr=568 runId=568 sha=b69bee2c -->
+- c4-design: name the page controls, theme switch and Huginn grants, and make the thread and review steps (Send to Claude, Skip/Back, `thread_post`) exact (`stark-design` 0.6.1).
 - stark-factory 0.3.0: the Slack List reads a Jira status by its name and category, so a Won't Do ticket reads `cancelled`; the copies drop `--on-repo` and say that `ticketctl` reads Jira only, from any folder.
 - stark-factory-progress 0.2.0: a tab in a worktree named for a ticket reads git only while its ticket file is in `~/.cache/stark-factory`, so a stark-ops worker tab reads none.
 <!-- idun:pr-merge pr=553 runId=553 sha=41f6cc89 -->
