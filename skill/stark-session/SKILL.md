@@ -71,7 +71,7 @@ Read these, and do not display them:
 - `CLAUDE.md` from current directory and each parent up to `~`
 - Memory files: `~/.claude/projects/*/memory/` matching current project path
 
-(Config + project board context are handled by the CLI in Phase 2.)
+(The CLI handles config in Phase 2.)
 
 ### Phase 2 — Collect session state
 
@@ -93,7 +93,6 @@ STATE_JSON=$(session start \
   "prs": { "mine": [{ "number", "title", "head", "review_decision", "url" }],
            "current_branch": { "number", "title", "state", "review_decision",
                                "checks": { "pass", "fail", "pending" } } | null } | null,
-  "board": { "in_flight", "blocked", "needs_attention" } | null,
   "alerts": { "unacknowledged": [{ "level", "message", "context" }] } | null,
   "health": [{ "name", "passed", "detail", "duration" }],
   "healer": { "categories": [{ "name", "count" }],
@@ -121,11 +120,10 @@ Render `STATE_JSON` as a concise briefing for the operator. Layout guidance:
 3. **Alerts** (if `alerts.unacknowledged` is not empty): put them above every other section, each as `[{level}] {message}` with its context below it.
 4. **Git**: branch, ahead/behind, uncommitted count, stashes, last 5 commits.
 5. **PRs**: open PRs (`mine`), then the current branch PR with check rollup if present.
-6. **Board**: `in_flight`, `needs_attention`, `blocked` (omit empty buckets).
-7. **Health**: render each result on one line — pass/fail/timeout, name, duration, short detail.
-8. **Healer**: top categories from `healer.categories`; flag any `circuits_open` and `near_promotion`.
-9. **Skills**: skill `suggestions` (cap 2). The available skills list is for your awareness; do not print it for the operator.
-10. **Errors** (if non-empty): brief one-liner at the bottom — *"Couldn't read: X, Y"*.
+6. **Health**: render each result on one line — pass/fail/timeout, name, duration, short detail.
+7. **Healer**: top categories from `healer.categories`; flag any `circuits_open` and `near_promotion`.
+8. **Skills**: skill `suggestions` (cap 2). The available skills list is for your awareness; do not print it for the operator.
+9. **Errors** (if non-empty): brief one-liner at the bottom — *"Couldn't read: X, Y"*.
 
 Omit entire sections that are `null` or empty. Prefer brief, scannable formatting over walls of text.
 
@@ -136,8 +134,7 @@ Build a prioritized task list from the briefing data in this order, including on
 1. **Open PRs needing action** — review comments, failing checks, requested changes
 2. **Uncommitted changes** — dirty tree, staged files, stashes
 3. **Failing health checks**
-4. **Board items in flight** assigned to Claude
-5. **Alerts** still unacknowledged
+4. **Alerts** still unacknowledged
 
 End on one line: `Needs you (Yours: scope): start the list from the top, or another focus? I recommend <first item>.`
 
@@ -268,7 +265,7 @@ node --no-warnings \
 | PR merge fails | Report why, and go on |
 | Push fails | Report it, and go on |
 | Tree not clean at Phase 5 | Report the open changes; open no PR |
-| Project config missing | `board` slot null silently |
+| Project config missing | End Mode skips Phase 4 silently |
 | Config missing | Health checks empty, defaults applied for end-mode keys |
 
 > **Trap:** one Bash call in a parallel batch that exits non-zero cancels the whole batch. Add `|| true` to this skill's shell commands; the TS CLI needs none.

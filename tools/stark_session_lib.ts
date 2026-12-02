@@ -321,48 +321,6 @@ export async function collectPersona(
   }
 }
 
-// ── collectBoard ─────────────────────────────────────────────────────
-
-export type BoardItem = { title: string; issue_number: string };
-export type BoardState = {
-  in_flight: BoardItem[];
-  blocked: BoardItem[];
-  needs_attention: BoardItem[];
-};
-
-export async function collectBoard(
-  deps: Deps,
-  errors: ErrSlot[],
-): Promise<BoardState | null> {
-  const cmd = [
-    "python3", `${deps.scriptsDir}/github_projects.py`, "list-items",
-    "--status", "In Progress,Blocked,Needs Clarification", "--json",
-  ];
-  const result = await deps.run(cmd, { timeoutMs: SUBPROCESS_TIMEOUT_MS });
-  if (result.code !== 0) {
-    pushSubprocessError(errors, "board", result);
-    return null;
-  }
-  try {
-    const items: any[] = JSON.parse(result.stdout);
-    const out: BoardState = { in_flight: [], blocked: [], needs_attention: [] };
-    for (const it of items) {
-      const item: BoardItem = {
-        title: String(it?.title ?? ""),
-        issue_number: String(it?.number ?? it?.issue_number ?? ""),
-      };
-      const s = String(it?.status ?? "").toLowerCase();
-      if (s.includes("block")) out.blocked.push(item);
-      else if (s.includes("progress")) out.in_flight.push(item);
-      else out.needs_attention.push(item);
-    }
-    return out;
-  } catch (e) {
-    pushParseError(errors, "board", e);
-    return null;
-  }
-}
-
 // ── collectSessionState ──────────────────────────────────────────────
 
 export type SessionStateSlot = {
@@ -380,10 +338,9 @@ export async function collectSessionState(
   deps: Deps,
   errors: ErrSlot[],
 ): Promise<SessionStateSlot | null> {
-  // Session state went pure-TS in the 2026-05-18 cutover. The Python
-  // `scripts/session_state.py` is still in place for `context_compactor.py`,
-  // but the collector talks to the TS CLI sibling under `tools/`. Same
-  // JSON shape as before so the parse path below is unchanged.
+  // Session state went pure-TS in the 2026-05-18 cutover: the collector
+  // talks to the TS CLI under `tools/`. Same JSON shape as the Python
+  // original, so the parse path below is unchanged.
   const toolsDir = `${deps.scriptsDir.replace(/\/scripts$/, "")}/tools`;
   const cmd = [
     "node",
@@ -758,7 +715,6 @@ export type StartState = {
   session: SessionStateSlot | null;
   git: GitState | null;
   prs: PRsState | null;
-  board: BoardState | null;
   alerts: AlertsState | null;
   health: HealthCheck[];
   healer: { categories: HealerCategory[]; canary: CanaryStatus | null } | null;
@@ -792,8 +748,8 @@ export type EndState = {
 export async function collectStart(deps: Deps, opts: StartOpts): Promise<StartState> {
   const errors: ErrSlot[] = [];
 
-  // Propagate CLI session id to subprocess children so session_state.py and
-  // any other Python helper sees the same id the SKILL invoked us with.
+  // Propagate CLI session id to subprocess children so session_state.ts and
+  // every other child sees the same id the SKILL invoked us with.
   const childDeps: Deps = opts.session_id
     ? { ...deps, run: (cmd, runOpts) => deps.run(cmd, {
         ...runOpts,
@@ -806,7 +762,6 @@ export async function collectStart(deps: Deps, opts: StartOpts): Promise<StartSt
   const slots = {
     session: null as SessionStateSlot | null,
     git: null as GitState | null,
-    board: null as BoardState | null,
     alerts: null as AlertsState | null,
     canary: null as CanaryStatus | null,
     suggestions: [] as SkillSuggestion[],
@@ -824,7 +779,6 @@ export async function collectStart(deps: Deps, opts: StartOpts): Promise<StartSt
       // PRs depends on knowing the current branch.
       if (v) slots.prs = await collectPRs(childDeps, v.branch, errors);
     }),
-    collectBoard(childDeps, errors).then((v) => { slots.board = v; }),
     collectAlerts(childDeps, errors).then((v) => { slots.alerts = v; }),
     collectCanaryStatus(childDeps, errors).then((v) => { slots.canary = v; }),
     collectSkillSuggestions(childDeps, errors).then((v) => { slots.suggestions = v; }),
@@ -873,7 +827,6 @@ export async function collectStart(deps: Deps, opts: StartOpts): Promise<StartSt
     session,
     git: slots.git,
     prs: slots.prs,
-    board: slots.board,
     alerts: slots.alerts,
     health: slots.health,
     healer,

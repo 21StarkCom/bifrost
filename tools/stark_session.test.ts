@@ -102,7 +102,6 @@ test("main start: returns parsed JSON envelope with errors slot present", async 
     { cmd: ["node", "--no-warnings", "/tools/healer_canary.ts"], stdout: JSON.stringify({ patterns: [] }) },
     { cmd: ["node", "--no-warnings", "/tools/skill_router.ts"], stdout: JSON.stringify({ suggestions: [] }) },
     { cmd: ["node", "--no-warnings", "/tools/stark_persona.ts"], stdout: "{}" },
-    { cmd: ["python3", "/scripts/github_projects.py"], stdout: "[]" },
     { cmd: ["sh", "-c"], stdout: "" },
   ]);
   const cap = captureStdout();
@@ -115,6 +114,7 @@ test("main start: returns parsed JSON envelope with errors slot present", async 
   assert.equal(env.session.started_at, "T");
   assert.ok(Array.isArray(env.errors));
   assert.ok("skills" in env && "git" in env);
+  assert.equal("board" in env, false);
 });
 
 test("main end: returns parsed JSON envelope with diff + branch + session", async () => {
