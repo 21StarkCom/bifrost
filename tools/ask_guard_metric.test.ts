@@ -1,6 +1,6 @@
 // ask_guard_metric: the week window, the one-word-reply rule, the transcript
-// turn ends and their question tags, the launchd plist, and the CLI end to end
-// over a throwaway history and transcripts.
+// turn ends and their question tags, the AskUserQuestion calls, the launchd
+// plist, and the CLI end to end over a throwaway history and transcripts.
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -22,6 +22,7 @@ import {
   normalizeReply,
   notifyBody,
   plist,
+  readTranscript,
   render,
   result,
   title,
@@ -48,7 +49,13 @@ const thinking = { type: "thinking", thinking: "hmm", signature: "x" };
 const toolUse = { type: "tool_use", id: "toolu_1", name: "Bash", input: { command: "ls" } };
 const toolResult = [{ type: "tool_result", tool_use_id: "toolu_1", content: "ok" }];
 const image = { type: "image", source: { type: "base64", media_type: "image/png", data: "iVBOR" } };
-const noQuestions = (): QuestionCounts => ({ turnEnds: 0, tagged: { GO: 0, Yours: 0, "Your hands": 0, "Design approval": 0 }, untagged: [] });
+const ask = (id: string, ...questions: string[]) => ({
+  type: "tool_use",
+  id,
+  name: "AskUserQuestion",
+  input: { questions: questions.map((question) => ({ question, header: "H", options: [{ label: "A" }, { label: "B" }], multiSelect: false })) },
+});
+const noQuestions = (): QuestionCounts => ({ turnEnds: 0, tagged: { GO: 0, Yours: 0, "Your hands": 0, "Design approval": 0 }, untagged: [], asks: [] });
 
 test("the week is 7 local days from midnight of --week", () => {
   const w = weekWindow("2026-10-22");
@@ -228,6 +235,55 @@ test("countQuestions counts the week only, each uuid once, and keeps the oldest 
   assert.deepEqual(c.tagged, { GO: 2, Yours: 2, "Your hands": 1, "Design approval": 1 });
   assert.deepEqual(c.untagged, [{ ts: at(2026, 10, 25), cwd: "/Users/x/Code/21Stark/bifrost", sessionId: "s1", line: "Want me to fix the README too?" }]);
   assert.equal(c.oldest, at(2026, 10, 20));
+  assert.deepEqual(c.asks, []);
+});
+
+test("readTranscript keeps each AskUserQuestion call and its first question; a turn that ends on one is no turn end", () => {
+  const lines = [
+    user("p1", "pick a name"),
+    asst("a1", "m1", text("Two names fit.")),
+    asst("a2", "m1", ask("toolu_ask1", "Which name?")),
+    user("r1", [{ type: "tool_result", tool_use_id: "toolu_ask1", content: "A" }]),
+    asst("a3", "m2", ask("toolu_ask2", "Which  repo\nfirst?", "Which branch?"), iso(2026, 10, 25)),
+    asst("s1", "m3", ask("toolu_side", "Sidechain?"), T, { isSidechain: true }),
+    asst("b1", "m4", toolUse),
+    asst("x1", "m5", { type: "tool_use", id: "toolu_bad", name: "AskUserQuestion", input: {} }),
+    asst("x2", "m6", ask("toolu_nots", "No time?"), "not a time"),
+    asst("x3", "m7", ask("toolu_blank", " ", "Second one?")),
+    user("p2", "next"),
+  ];
+  const { ends, asks } = readTranscript(lines);
+  assert.deepEqual(ends, []);
+  assert.deepEqual(turnEnds(lines), []);
+  assert.deepEqual(asks, [
+    { id: "toolu_ask1", ts: Date.parse(T), cwd: "/Users/x/Code/21Stark/bifrost", sessionId: "s1", question: "Which name?" },
+    { id: "toolu_ask2", ts: at(2026, 10, 25), cwd: "/Users/x/Code/21Stark/bifrost", sessionId: "s1", question: "Which repo first?" },
+    { id: "toolu_bad", ts: Date.parse(T), cwd: "/Users/x/Code/21Stark/bifrost", sessionId: "s1", question: "" },
+    { id: "toolu_blank", ts: Date.parse(T), cwd: "/Users/x/Code/21Stark/bifrost", sessionId: "s1", question: "Second one?" },
+  ]);
+});
+
+test("countQuestions counts each AskUserQuestion call inside the week once, apart from the turn ends", () => {
+  const w = weekWindow("2026-10-22");
+  const fileA = [
+    user("p1", "a"),
+    asst("a1", "m1", ask("toolu_in", "Which name?")),
+    asst("a2", "m2", ask("toolu_two", "First?", "Second?"), iso(2026, 10, 26)),
+    asst("a3", "m3", ask("toolu_side", "Sidechain?"), T, { isSidechain: true }),
+    asst("a4", "m4", ask("toolu_before", "Before?"), iso(2026, 10, 21, 23)),
+    asst("a5", "m5", ask("toolu_after", "After?"), iso(2026, 10, 29, 0)),
+    asst("a6", "m6", ask("toolu_edge", "Start?"), new Date(w.start).toISOString()),
+    user("p2", "b"),
+    asst("t1", "m7", text("Should I ship it?")),
+    user("p3", "c"),
+  ];
+  // A resumed session's file repeats an earlier call id: it counts once.
+  const fileB = [user("q1", "x"), asst("b1", "m1", ask("toolu_in", "Which name?"))];
+  const c = countQuestions([fileA, fileB], w);
+  assert.deepEqual(c.asks.map((a) => a.id), ["toolu_in", "toolu_two", "toolu_edge"]);
+  assert.equal(c.asks[1].question, "First?");
+  assert.equal(c.turnEnds, 1);
+  assert.equal(c.untagged.length, 1);
 });
 
 test("the report adds the question counts, the coverage and the newest untagged questions", () => {
@@ -259,13 +315,46 @@ test("the report adds the question counts, the coverage and the newest untagged 
   assert.match(text, /coverage\s+oldest turn end read 2026-10-22\n/);
   assert.doesNotMatch(text, /counted:/);
   assert.match(text, /untagged questions, newest first \(10 of 13\):\n {4}2026-10-23 {2}long\n {6}x{160}\n {4}2026-10-22 {2}STARK-11 {2}s11\n {6}Question 11\?/);
+  assert.match(text, /untagged\s+13\n {2}AskUserQuestion\s+0\n/);
+  assert.doesNotMatch(text, /AskUserQuestion calls/);
   assert.equal(title(r), "Act, don't ask: 2 one-word replies (baseline 81), 13 untagged questions");
   const body = notifyBody(r).split("\n");
   assert.equal(body.length, 7);
-  assert.equal(body[1], "Questions: 4 tagged (GO 2, Yours 1, Your hands 0, Design approval 1), 13 untagged.");
+  assert.equal(body[1], "Questions: 4 tagged (GO 2, Yours 1, Your hands 0, Design approval 1), 13 untagged, 0 AskUserQuestion.");
   assert.equal(body[2], `2026-10-23: ${"x".repeat(160)}`);
   assert.equal(body[3], "2026-10-22 STARK-11: Question 11?");
   assert.equal(body[6], "2026-10-22 STARK-8: Question 8?");
+});
+
+test("the report counts the AskUserQuestion calls apart and lists the 10 newest", () => {
+  const w = weekWindow("2026-10-22");
+  const p = { prompts: 0, replies: 0, go: 0, words: {} };
+  const q = noQuestions();
+  q.untagged.push({ ts: at(2026, 10, 22), cwd: "/w/a", sessionId: "u", line: "Ship it?" });
+  for (let i = 0; i < 11; i++) {
+    q.asks.push({ id: `toolu_${i}`, ts: at(2026, 10, 23, 1 + i), cwd: `/w/STARK-${i}`, sessionId: `s${i}`, question: `Pick ${i}?` });
+  }
+  q.asks.push({ id: "toolu_long", ts: at(2026, 10, 24), cwd: "", sessionId: "long", question: "y".repeat(200) });
+  q.oldest = at(2026, 10, 22);
+  const r = result(w, p, p, q);
+  assert.equal(r.questions.untagged, 1);
+  assert.equal(r.questions.ask_user_question, 12);
+  const list = r.questions.newest_ask_user_question;
+  assert.equal(list.length, 10);
+  assert.deepEqual(list[0], { date: "2026-10-24", folder: "", session: "long", question: "y".repeat(160) });
+  assert.deepEqual(list[1], { date: "2026-10-23", folder: "STARK-10", session: "s10", question: "Pick 10?" });
+  assert.equal(list[9].session, "s2");
+
+  const text = render(r);
+  assert.match(text, /untagged\s+1\n {2}AskUserQuestion\s+12\n/);
+  assert.match(text, /AskUserQuestion calls, newest first \(10 of 12\):\n {4}2026-10-24 {2}long\n {6}y{160}\n {4}2026-10-23 {2}STARK-10 {2}s10\n {6}Pick 10\?/);
+  assert.match(text, /untagged questions, newest first \(1 of 1\):[\s\S]*AskUserQuestion calls, newest first/);
+  const body = notifyBody(r).split("\n");
+  assert.equal(body[1], "Questions: 0 tagged (GO 0, Yours 0, Your hands 0, Design approval 0), 1 untagged, 12 AskUserQuestion.");
+  assert.equal(body.length, 3);
+
+  q.asks.push({ id: "toolu_empty", ts: at(2026, 10, 25), cwd: "/w/e", sessionId: "e", question: "" });
+  assert.match(render(result(w, p, p, q)), /2026-10-25 {2}e {2}e\n {6}\(no question\)\n/);
 });
 
 test("the coverage names the days counted when the transcripts start after the week's first day", () => {
@@ -375,9 +464,14 @@ test("the CLI reads history from a throwaway home", () => {
         asst("t1", "m1", text("Needs you (Your hands: Touch ID): Approve the prompt."), iso(2026, 10, 23)),
         user("p3", "and?", iso(2026, 10, 24)),
         asst("t2", "m2", text("Done.\nWant me to open the PR too?"), iso(2026, 10, 24)),
+        user("p4", "name it", iso(2026, 10, 25)),
+        asst("t3", "m3", ask("toolu_cli", "Which name fits?", "Which repo?"), iso(2026, 10, 25)),
       ].join("\n") + "\n",
     );
-    fs.writeFileSync(path.join(proj, "s1", "subagents", "agent-a.jsonl"), asst("sub", "ms", text("Subagent question?"), iso(2026, 10, 24)) + "\n");
+    fs.writeFileSync(
+      path.join(proj, "s1", "subagents", "agent-a.jsonl"),
+      [asst("sub", "ms", text("Subagent question?"), iso(2026, 10, 24)), asst("sub2", "ms2", ask("toolu_sub", "Subagent pick?"), iso(2026, 10, 24))].join("\n") + "\n",
+    );
 
     const r = spawnSync(process.execPath, ["--no-warnings", CLI, "--week", "2026-10-22", "--json"], { env, encoding: "utf8" });
     assert.equal(r.status, 0, r.stderr);
@@ -394,11 +488,14 @@ test("the CLI reads history from a throwaway home", () => {
       untagged: 1,
       coverage: { oldest: "2026-10-21", whole_week: true, days: { from: "2026-10-22", last: "2026-10-28" } },
       newest_untagged: [{ date: "2026-10-24", folder: "bifrost", session: "s1", line: "Want me to open the PR too?" }],
+      ask_user_question: 1,
+      newest_ask_user_question: [{ date: "2026-10-25", folder: "bifrost", session: "s1", question: "Which name fits?" }],
     });
     const plain = spawnSync(process.execPath, ["--no-warnings", CLI, "--week", "2026-10-22"], { env, encoding: "utf8" });
     assert.equal(plain.status, 0, plain.stderr);
-    assert.match(plain.stdout, /tagged questions\s+1 \(GO 0, Yours 0, Your hands 1, Design approval 0\)\n {2}untagged\s+1\n/);
+    assert.match(plain.stdout, /tagged questions\s+1 \(GO 0, Yours 0, Your hands 1, Design approval 0\)\n {2}untagged\s+1\n {2}AskUserQuestion\s+1\n/);
     assert.match(plain.stdout, /2026-10-24 {2}bifrost {2}s1\n {6}Want me to open the PR too\?/);
+    assert.match(plain.stdout, /AskUserQuestion calls, newest first \(1 of 1\):\n {4}2026-10-25 {2}bifrost {2}s1\n {6}Which name fits\?\n$/);
 
     const bad = spawnSync(process.execPath, ["--no-warnings", CLI, "--week", "nope"], { env, encoding: "utf8" });
     assert.equal(bad.status, 2);
