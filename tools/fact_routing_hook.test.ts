@@ -71,7 +71,7 @@ test("a flagged memory's advisory reaches the model as additionalContext, and th
 });
 
 test("a flagged memory's advisory names the kinds from its description and body, without values", () => {
-  const email = "someone@example.com";
+  const email = "josé@example.com";
   const id = "deadbeef-aaaa-bbbb-cccc-ddddeeeeffff";
   const content = MEMORY.replace("tool for tickets", `tool for tickets (${email})`) + `Reference: ${id}\n`;
   withMemory(".claude", (home, cfg, memory) => {
@@ -87,6 +87,15 @@ test("a flagged memory's advisory names the kinds from its description and body,
     assert.ok(!advisory.includes(id));
     assert.ok(!advisory.includes("Move it there now"));
     assert.deepEqual(filesUnder(cfg), [...ONLY_THE_MEMORY.slice(0, -1), `projects/p/memory/${id}.md`]);
+  }, content);
+});
+
+test("Mímir and a command word in different fields do not form a reference", () => {
+  const content = "---\nname: probe\ndescription: Reach for alfred or Mímir\ntype: project\n---\nGet a tracker with alfred.\n";
+  withMemory(".claude", (home, _cfg, memory) => {
+    const r = run(home, memory);
+    assert.equal(r.status, 0, r.stderr);
+    assert.doesNotMatch(advisoryOf(r.stdout), /Sensitive details/);
   }, content);
 });
 

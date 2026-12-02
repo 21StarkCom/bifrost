@@ -66,16 +66,18 @@ export function descriptionOf(content: string): string {
 }
 
 /** The description and body are the text of a memory's fact. */
-export function memoryText(content: string): string {
-  return (descriptionOf(content) + "\n" + bodyOf(content)).trim();
+export function memoryFields(content: string): [description: string, body: string] {
+  return [descriptionOf(content), bodyOf(content)];
 }
 
 /** Return each kind of sensitive detail once, without returning a value. */
 export function sensitiveKinds(text: string): string[] {
   const kinds = new Set<string>();
-  // Only the domain is needed to distinguish the two address kinds.
-  const address = /[\w!#$%&'*+/=?^`{|}~-]@([a-z\d-]+(?:\.[a-z\d-]+)+)/gi;
-  for (const [, domain] of text.matchAll(address)) {
+  // Only the domain distinguishes the two address kinds. Skip the two SSH
+  // remote forms, ssh://user@host/path and user@host:path.
+  const address = /(ssh:\/\/[^\s@]*)?[\p{L}\p{M}\p{N}_!#$%&'*+/=?^`{|}~-]@([\p{L}\p{M}\p{N}-]+(?:\.[\p{L}\p{M}\p{N}-]+)+)(:\S)?/giu;
+  for (const [, sshScheme, domain, sshPath] of text.matchAll(address)) {
+    if (sshScheme || sshPath) continue;
     const lower = domain.toLowerCase();
     kinds.add(lower.endsWith(".iam.gserviceaccount.com") || lower.endsWith(".iam")
       ? "service-account address"
@@ -156,7 +158,7 @@ export function classifyMemory(
   // Scan the description (where the memory schema puts the one-line fact) as
   // well as the body — a fact stated mainly in the frontmatter would otherwise
   // slip through.
-  const text = memoryText(content);
+  const text = memoryFields(content).join("\n").trim();
   const slugs = fleetSlugsMentioned(text, fleetSlugs);
   if (slugs.length === 0) return null;
 

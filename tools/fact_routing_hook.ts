@@ -29,7 +29,7 @@ import {
   classifyMemory,
   defaultCorpusPath,
   isAutoMemoryPath,
-  memoryText,
+  memoryFields,
   resolveFleetSlugs,
   sensitiveKinds,
   FALLBACK_SLUGS,
@@ -72,7 +72,8 @@ function main(): void {
   const fellBack = corpusSlugs.length === 0;
   const flag = classifyMemory(content, fp, fellBack ? FALLBACK_SLUGS : corpusSlugs);
   if (!flag) return; // no fact matched: say nothing
-  const kinds = sensitiveKinds(memoryText(content));
+  // Keep the field boundary so words in two fields do not form one reference.
+  const kinds = [...new Set(memoryFields(content).flatMap(sensitiveKinds))];
   // A path or a slug in the reason can repeat a value from the memory.
   const advisories = kinds.length > 0 ? [
     `↳ fact-routing: This memory may belong in the vault-ecosystem corpus if it says how fleet repos relate or when to reach one. ` +

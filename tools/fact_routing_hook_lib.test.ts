@@ -60,6 +60,13 @@ test("sensitiveKinds detects key prefixes at the start of a token", () => {
   assert.deepEqual(sensitiveKinds("task- xoxo"), []);
 });
 
+test("sensitiveKinds accepts international email addresses and ignores Git SSH remotes", () => {
+  for (const address of ["josé@example.com", "team@bücher.example", "contact@example.com: next steps"]) {
+    assert.deepEqual(sensitiveKinds(address), ["email address"], address);
+  }
+  assert.deepEqual(sensitiveKinds("git@example.com:demo/alfred.git ssh://git@example.com/demo/alfred.git"), []);
+});
+
 test("fleetSlugsMentioned is whole-word and hyphen-safe (no substring hits)", () => {
   assert.deepEqual(fleetSlugsMentioned("stark-tui powers frigg's cockpit", SLUGS).sort(), ["frigg", "stark-tui"]);
   assert.deepEqual(fleetSlugsMentioned("startup friggin fritter", SLUGS), []); // no false hits
