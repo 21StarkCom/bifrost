@@ -37,7 +37,8 @@ and for you when it is the operator's. The design is in § 5 to § 7 of the floo
    - **On a node of a board:** give `doc` and `node` (an id that `board_read` lists) in place of `view` and
      `element`. With no `quote`, the thread takes the words of the first line of the node. A new thread takes
      `element`, `tour` or `doc`, never two. On the flow chart of a spec, `node` is the first of the `threadNodes`
-     of the node of `graph`: a node with no text takes its own id and no `quote`.
+     of the node of `graph`. A node whose quotes bind no line of the spec, one with `text` alone included, takes
+     its own id there, and no `quote`.
    - **A change of the words of a document:** on a thread on a document, add `patch`
      ([boards.md](boards.md#offer-a-change-of-the-words)). The panel shows a patch card with **Accept** and
      **Discard**. Only a thread on a document takes a patch.
@@ -100,8 +101,9 @@ in draupnir.
 3. **Tell the operator** the `url` and the threads, by item 2. The Discussion tab shows the review bar, "n of m
    answered". Back and Skip step through the questions in the order of the nodes in the flow file, and a question
    on a node that the flow does not show comes last.
-4. **Each answer** arrives as a studio message by item 4: `The operator chose "<choice>".` Act on it. A question
-   takes one choice: floorplan refuses a second one.
+4. **Each answer** arrives as a studio message by item 4: `The operator chose "<choice>".` Act on it, and keep the
+   thread open until Send: the bar counts open questions only, so an early `thread_resolve` drops the question
+   from the counts of Send. A question takes one choice: floorplan refuses a second one.
 5. **Send.** The operator presses Send on the bar. It posts one message of the operator in the thread "Review" on
    the Start node, and the message arrives in your inbox as a thread message:
 
@@ -113,6 +115,6 @@ in draupnir.
 
    It holds three counts. n (`2`) is the questions with an answer. m (`3`) is the questions: the open threads with
    `choices`. k (`1`) is the open threads that wait for the operator, the questions with no answer included.
-6. **Resolve.** Run `thread_resolve` on each question that you acted on, with a `text` that says what you did, so
-   the next round starts with no old question. Resolve the thread "Review" too. With no open question, the bar
-   goes.
+6. **Resolve.** After Send, run `thread_resolve` on each question that you acted on, with a `text` that says what
+   you did, so the next round starts with no old question. Resolve the thread "Review" too. With no open question,
+   the bar goes.

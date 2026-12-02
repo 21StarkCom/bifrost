@@ -34,7 +34,9 @@ floorplan, install the new one by item 2 of the skill's "Before you start".
 
 ## The tools
 
-Pass the absolute project folder as `dir`, as for each `floorplan` MCP tool. `doc` is the path of the document from
+Pass the absolute project folder as `dir`, as for each `floorplan` MCP tool: the folder of `floorplan.config.json`,
+such as `<repo>/docs/architecture`. A repo with no project refuses: run `floorplan init` there first. `doc` is the
+path of the document from
 the git top level, with `/` between its parts and no `..`: `agents/a11y/a11y-audit.md`. Each tool refuses a doc
 outside the git top level, and a doc that no glob matches.
 

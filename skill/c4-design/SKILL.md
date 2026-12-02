@@ -52,7 +52,7 @@ Read the reference for the task before you edit `model/`:
   landscape) as C4 steps and decisions, or run `floorplan import`.
 - [references/boards.md](references/boards.md): when the operator wants to see, play with or change a playbook or a
   spec: its board, its flow file, a patch of its words, a pointer. To show a design as a flow, write
-  `<spec>.flow.json` with `flow` (`flow/3`), then call `board_open`.
+  `<spec>.flow.json` beside `<spec>.md` with `flow` (`flow/3`), then call `board_open`.
 - [references/logos.md](references/logos.md): before you give an element a logo, or when an icon name fails
   `floorplan check`.
 - [references/lenses.md](references/lenses.md): before you write a lens key of the studio panel or a flow that is a line of an element, or answer a
