@@ -59,8 +59,22 @@ export function defaultRepoRoot(): string {
   return path.resolve(import.meta.dirname, "..");
 }
 
+/** What git's own files say about a linked worktree. */
+export interface LinkedWorktree {
+  /** The repository's common git directory, absolute. */
+  readonly commonDir: string;
+  /**
+   * The main checkout, absolute, or `null` when git's files name none: a bare
+   * repository has no main checkout, and a `--separate-git-dir` one keeps no
+   * record of where its main checkout is.
+   */
+  readonly mainCheckout: string | null;
+  /** True when the common git directory's config says `core.bare`. */
+  readonly bare: boolean;
+}
+
 /**
- * The MAIN checkout's path when `repoRoot` is a linked git WORKTREE, else `null`.
+ * The linked git WORKTREE that `repoRoot` is, or `null` when it is not one.
  *
  * `defaultRepoRoot()` is "whatever tree this file was loaded from", and these
  * links are GLOBAL — `~/.claude` has exactly one of each. So an `--install` run
@@ -70,24 +84,131 @@ export function defaultRepoRoot(): string {
  * this tool exists to end, reached from the other side, and agents work in
  * worktrees by default — so the CLI refuses `--install` when this is non-null.
  *
- * A linked worktree's `.git` is a FILE reading `gitdir: <main>/.git/worktrees/<name>`;
- * a main checkout's is a directory. A submodule's `.git` is a file too, but its
- * gitdir carries `/.git/modules/`, so it is correctly not a worktree.
+ * Git's layout, as git itself reads it:
+ *
+ *   - A linked worktree's `.git` is a FILE, `gitdir: <common>/worktrees/<name>`,
+ *     and that directory holds a `commondir` file naming `<common>`. `<common>`
+ *     is `<main>/.git` for an ordinary repository, the bare repository itself,
+ *     or a `--separate-git-dir` directory. The gitdir may be RELATIVE to the
+ *     worktree (`git worktree add --relative-paths`), and so is `commondir`.
+ *   - A main checkout's `.git` is a directory, or, with `--separate-git-dir`, a
+ *     file naming a full git directory with no `commondir`.
+ *   - A submodule's `.git` is a file naming `<super>/.git/modules/<name>`, also a
+ *     full git directory with no `commondir`.
+ *
+ * So `commondir` is the test, never the shape of the path. A gitdir that no
+ * longer exists (a pruned or moved worktree) is read by shape alone, and only
+ * the `…/worktrees/<name>` shape counts: that tree is still not one to link
+ * the machine at, and refusing it is the safe side.
  */
-export function linkedWorktreeMainCheckout(repoRoot: string): string | null {
+export function linkedWorktree(repoRoot: string): LinkedWorktree | null {
   let contents: string;
+  let root: string;
   try {
     const dotGit = path.join(repoRoot, ".git");
     if (!fs.statSync(dotGit).isFile()) return null;
     contents = fs.readFileSync(dotGit, "utf8");
+    // Git resolves a relative gitdir from the real directory of the `.git` file.
+    root = fs.realpathSync(repoRoot);
   } catch {
     return null;
   }
   const match = /^gitdir:\s*(.+)$/m.exec(contents);
   if (match === null) return null;
-  const marker = `${path.sep}.git${path.sep}worktrees${path.sep}`;
-  const at = match[1]!.trim().indexOf(marker);
-  return at < 0 ? null : match[1]!.trim().slice(0, at);
+  const gitDir = realOrResolved(path.resolve(root, match[1]!.trim()));
+
+  let commonDir: string;
+  const commondirFile = readFileOrNull(path.join(gitDir, "commondir"));
+  if (commondirFile !== null) {
+    commonDir = realOrResolved(path.resolve(gitDir, commondirFile.trim()));
+  } else if (!fs.existsSync(gitDir) && path.basename(path.dirname(gitDir)) === "worktrees") {
+    commonDir = realOrResolved(path.dirname(path.dirname(gitDir)));
+  } else {
+    return null;
+  }
+
+  const bare = coreBare(commonDir);
+  const mainCheckout =
+    !bare && path.basename(commonDir) === ".git" && isDirectory(commonDir) ? path.dirname(commonDir) : null;
+  return { commonDir, mainCheckout, bare };
+}
+
+/** The real path when `p` exists, else `p` as it is: git writes real paths. */
+function realOrResolved(p: string): string {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return path.resolve(p);
+  }
+}
+
+function readFileOrNull(p: string): string | null {
+  try {
+    return fs.readFileSync(p, "utf8");
+  } catch {
+    return null;
+  }
+}
+
+function isDirectory(p: string): boolean {
+  try {
+    return fs.statSync(p).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * `core.bare` from `<commonDir>/config`, as git reads a boolean; false when the
+ * file is unreadable. Only the hint depends on this: the refusal does not.
+ */
+function coreBare(commonDir: string): boolean {
+  const text = readFileOrNull(path.join(commonDir, "config"));
+  if (text === null) return false;
+  let inCore = false;
+  let bare = false;
+  for (const raw of text.split("\n")) {
+    const line = raw.replace(/[;#].*$/, "").trim();
+    if (line.startsWith("[")) {
+      inCore = /^\[\s*core\s*\]$/i.test(line);
+      continue;
+    }
+    const kv = inCore ? /^bare\s*(?:=\s*(.*))?$/i.exec(line) : null;
+    if (kv !== null) bare = kv[1] === undefined || /^(true|yes|on|1)$/i.test(kv[1].trim());
+  }
+  return bare;
+}
+
+/**
+ * The `--install` refusal for a linked worktree. It names a main checkout only
+ * when git's files name one, and never offers the git directory as a checkout.
+ */
+export function renderWorktreeRefusal(repoRoot: string, wt: LinkedWorktree): string {
+  const hint =
+    wt.mainCheckout !== null
+      ? `Run it from the main checkout: ${wt.mainCheckout}`
+      : wt.bare
+        ? `Its repository is bare (git directory ${wt.commonDir}) and has no main checkout: run it from a permanent clone.`
+        : `Run it from the repository's main checkout; git does not record that path ` +
+          `(git directory ${wt.commonDir}), so none is named here.`;
+  return (
+    `refusing to --install from a linked git worktree (${repoRoot}).\n` +
+    `~/.claude has one copy of each of these links, so this would point the whole ` +
+    `machine at a tree meant to be thrown away. ${hint}\n`
+  );
+}
+
+/** The `--check` note for a linked worktree, under the same naming rule. */
+export function renderWorktreeNote(repoRoot: string, wt: LinkedWorktree): string {
+  const where =
+    wt.mainCheckout !== null
+      ? `the machine's links are expected to point at ${wt.mainCheckout}`
+      : wt.bare
+        ? `its repository is bare (git directory ${wt.commonDir}) and has no main checkout, ` +
+          `so the machine's links are expected to point at a permanent clone`
+        : `git does not record its main checkout (git directory ${wt.commonDir}), ` +
+          `so the path the machine's links are expected to point at is unknown`;
+  return `note: reporting against a linked git worktree (${repoRoot}); ${where}\n`;
 }
 
 // ---------------------------------------------------------------------------

@@ -31,7 +31,7 @@ import {
   installLink,
   installLinks,
   linkPathFor,
-  linkedWorktreeMainCheckout,
+  linkedWorktree,
   renderReport,
   reportToJson,
   requireManagedLink,
@@ -58,8 +58,7 @@ process.on("exit", () => {
  * shape the repo does not have. The real tree is read for the kind only; the
  * "every target exists" test below is what keeps that read from throwing.
  */
-function synthRepo(): string {
-  const root = tmp("repo");
+function synthRepo(root = tmp("repo")): string {
   for (const row of MANAGED_LINKS) {
     const abs = path.join(root, row.target);
     if (fs.statSync(path.join(REPO_ROOT, row.target)).isDirectory()) {
@@ -194,47 +193,143 @@ test("a retired path that is a DIRECTORY is reported without throwing and with t
 test("a linked git worktree is recognised, and a main checkout / submodule is not", () => {
   const main = tmp("main-checkout");
   fs.mkdirSync(path.join(main, ".git"), { recursive: true });
-  assert.equal(linkedWorktreeMainCheckout(main), null, "a main checkout must not be refused");
+  assert.equal(linkedWorktree(main), null, "a main checkout must not be refused");
 
+  // The worktree's own git dir is absent here (a pruned or moved worktree), so
+  // only the `…/worktrees/<name>` shape can mark it, and refusing is the safe side.
   const wt = tmp("worktree");
   fs.writeFileSync(path.join(wt, ".git"), `gitdir: ${path.join(main, ".git", "worktrees", "feature")}\n`);
-  assert.equal(linkedWorktreeMainCheckout(wt), main);
+  assert.deepEqual(linkedWorktree(wt), {
+    commonDir: fs.realpathSync(path.join(main, ".git")),
+    mainCheckout: fs.realpathSync(main),
+    bare: false,
+  });
 
   const sub = tmp("submodule");
   fs.writeFileSync(path.join(sub, ".git"), `gitdir: ${path.join(main, ".git", "modules", "vendored")}\n`);
-  assert.equal(linkedWorktreeMainCheckout(sub), null, "a submodule is not a worktree");
+  assert.equal(linkedWorktree(sub), null, "a submodule is not a worktree");
 
-  assert.equal(linkedWorktreeMainCheckout(tmp("no-git")), null, "no .git at all is not a worktree");
+  // A --separate-git-dir checkout whose git dir merely sits in a folder named
+  // `worktrees`: the dir exists and has no `commondir`, so the path shape is not read.
+  const store = path.join(tmp("separate-store"), "worktrees", "repo");
+  fs.mkdirSync(store, { recursive: true });
+  const separate = tmp("separate-checkout");
+  fs.writeFileSync(path.join(separate, ".git"), `gitdir: ${store}\n`);
+  assert.equal(linkedWorktree(separate), null, "a separate-git-dir main checkout is not a worktree");
+
+  assert.equal(linkedWorktree(tmp("no-git")), null, "no .git at all is not a worktree");
 });
 
-// The fixtures above are hand-written from the same reading of git's layout the
-// parser was built on, so they cannot notice git writing something else. Here git
-// makes the worktree, in a temp repo rather than the checkout the suite runs in,
-// so the answer does not depend on where the suite was run from.
-test("a worktree made by real git is recognised, and its main checkout is not", () => {
-  // No GIT_* from the caller (a hook that runs the suite exports GIT_DIR, which
-  // would aim these commands at the enclosing repo) and none of the operator's
-  // config (signing, hooks, relative worktree paths); identity comes from here.
-  const env: NodeJS.ProcessEnv = {
-    ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_"))),
-    GIT_CONFIG_GLOBAL: os.devNull,
-    GIT_CONFIG_NOSYSTEM: "1",
-    GIT_AUTHOR_NAME: "asset-links-test",
-    GIT_AUTHOR_EMAIL: "asset-links-test@example.invalid",
-    GIT_COMMITTER_NAME: "asset-links-test",
-    GIT_COMMITTER_EMAIL: "asset-links-test@example.invalid",
-  };
-  const main = tmp("git-main");
-  const wt = path.join(tmp("git-worktree"), "wt");
-  for (const args of [["init", "-q"], ["commit", "-q", "--allow-empty", "-m", "init"], ["worktree", "add", "-q", wt]]) {
-    const r = spawnSync("git", args, { cwd: main, env, encoding: "utf8" });
-    assert.equal(r.status, 0, `git ${args.join(" ")}: ${r.stderr}`);
-  }
+// No GIT_* from the caller (a hook that runs the suite exports GIT_DIR, which
+// would aim these commands at the enclosing repo) and none of the operator's
+// config (signing, hooks, relative worktree paths); identity comes from here.
+const GIT_ENV: NodeJS.ProcessEnv = {
+  ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_"))),
+  GIT_CONFIG_GLOBAL: os.devNull,
+  GIT_CONFIG_NOSYSTEM: "1",
+  GIT_AUTHOR_NAME: "asset-links-test",
+  GIT_AUTHOR_EMAIL: "asset-links-test@example.invalid",
+  GIT_COMMITTER_NAME: "asset-links-test",
+  GIT_COMMITTER_EMAIL: "asset-links-test@example.invalid",
+};
 
-  assert.equal(linkedWorktreeMainCheckout(main), null, "git's own main checkout must not be refused");
-  const found = linkedWorktreeMainCheckout(wt);
-  assert.ok(found !== null, `git's worktree .git file was not recognised: ${fs.readFileSync(path.join(wt, ".git"), "utf8")}`);
-  assert.equal(fs.realpathSync(found), fs.realpathSync(main));
+function git(cwd: string, ...args: string[]): void {
+  const r = spawnSync("git", args, { cwd, env: GIT_ENV, encoding: "utf8" });
+  assert.equal(r.status, 0, `git ${args.join(" ")}: ${r.stderr}`);
+}
+
+/** Every layout git can make, each holding a runnable copy of the CLI. Paths are real: git writes real paths. */
+interface GitLayouts {
+  readonly main: string;
+  readonly wt: string;
+  readonly relWt: string;
+  readonly bare: string;
+  readonly bareWt: string;
+  readonly sepMain: string;
+  readonly sepGit: string;
+  readonly sepWt: string;
+  readonly sub: string;
+}
+
+let layouts: GitLayouts | undefined;
+
+/**
+ * Hand-written fixtures come from the same reading of git's layout the parser
+ * was built on, so they cannot notice git writing something else. Here git
+ * makes each layout, in a temp dir rather than the checkout the suite runs in,
+ * so the answer does not depend on where the suite was run from. Built once:
+ * every test below only reads it.
+ */
+function gitLayouts(): GitLayouts {
+  if (layouts !== undefined) return layouts;
+  const base = fs.realpathSync(tmp("git-layouts"));
+  const at = (name: string) => path.join(base, name);
+  const l: GitLayouts = {
+    main: at("main"),
+    wt: at("wt"),
+    relWt: at("rel-wt"),
+    bare: at("bare.git"),
+    bareWt: at("bare-wt"),
+    sepMain: at("sep-main"),
+    sepGit: at("sep-git"),
+    sepWt: at("sep-wt"),
+    sub: path.join(at("main"), "sub"),
+  };
+
+  git(base, "init", "-q", l.main);
+  writeCliTree(l.main);
+  git(l.main, "add", "-A");
+  git(l.main, "commit", "-q", "-m", "init");
+  git(l.main, "worktree", "add", "-q", "--detach", l.wt);
+
+  // `--relative-paths` is git 2.48+. An older git makes the worktree absolute,
+  // and the test writes the `.git` file in the relative form 2.48 writes.
+  const rel = spawnSync("git", ["worktree", "add", "-q", "--relative-paths", "--detach", l.relWt], {
+    cwd: l.main,
+    env: GIT_ENV,
+    encoding: "utf8",
+  });
+  if (rel.status !== 0) {
+    git(l.main, "worktree", "add", "-q", "--detach", l.relWt);
+    const gitDir = path.join(l.main, ".git", "worktrees", path.basename(l.relWt));
+    fs.writeFileSync(path.join(l.relWt, ".git"), `gitdir: ${path.relative(l.relWt, gitDir)}\n`);
+  }
+  assert.match(fs.readFileSync(path.join(l.relWt, ".git"), "utf8"), /^gitdir: \.\.\//, "the fixture needs a relative gitdir");
+
+  git(base, "clone", "-q", "--bare", l.main, l.bare);
+  git(l.bare, "worktree", "add", "-q", "--detach", l.bareWt);
+
+  git(base, "init", "-q", `--separate-git-dir=${l.sepGit}`, l.sepMain);
+  writeCliTree(l.sepMain);
+  git(l.sepMain, "add", "-A");
+  git(l.sepMain, "commit", "-q", "-m", "init");
+  git(l.sepMain, "worktree", "add", "-q", "--detach", l.sepWt);
+
+  git(l.main, "-c", "protocol.file.allow=always", "submodule", "add", "-q", l.sepMain, "sub");
+
+  layouts = l;
+  return l;
+}
+
+test("a worktree made by real git is recognised in every layout, with an absolute main checkout or none", () => {
+  const g = gitLayouts();
+  const main = { commonDir: path.join(g.main, ".git"), mainCheckout: g.main, bare: false };
+  assert.deepEqual(linkedWorktree(g.wt), main);
+  assert.deepEqual(linkedWorktree(g.relWt), main, "a relative gitdir must still name the absolute main checkout");
+  assert.deepEqual(linkedWorktree(g.bareWt), { commonDir: g.bare, mainCheckout: null, bare: true });
+  assert.deepEqual(
+    linkedWorktree(g.sepWt),
+    { commonDir: g.sepGit, mainCheckout: null, bare: false },
+    "git keeps no record of a separate-git-dir main checkout, so none may be guessed",
+  );
+});
+
+test("git's own main checkouts and a submodule are not linked worktrees", () => {
+  const g = gitLayouts();
+  assert.equal(linkedWorktree(g.main), null, "git's own main checkout must not be refused");
+  assert.equal(linkedWorktree(g.sepMain), null, "a separate-git-dir main checkout must not be refused");
+  assert.equal(linkedWorktree(g.sub), null, "a submodule is not a worktree");
+  assert.equal(linkedWorktree(g.bare), null, "a bare repository has no .git at all");
 });
 
 // ---------------------------------------------------------------------------
@@ -625,19 +720,28 @@ function runCli(home: string, args: string[], cli = CLI) {
  * side unpinned there.
  */
 function synthCliRepo(worktreeOf?: string): { root: string; cli: string } {
-  const root = synthRepo();
-  // `tools` is itself a managed target, so synthRepo has already made it.
-  const toolDir = path.join(root, "tools");
-  for (const name of ["package.json", "asset_links.ts", "asset_links_lib.ts", "cli_args_lib.ts", "main_module_lib.ts"]) {
-    fs.copyFileSync(path.join(TOOLS_DIR, name), path.join(toolDir, name));
-  }
+  const root = tmp("repo");
+  const cli = writeCliTree(root);
   if (worktreeOf === undefined) {
     fs.mkdirSync(path.join(root, ".git"));
   } else {
     fs.writeFileSync(path.join(root, ".git"), `gitdir: ${path.join(worktreeOf, ".git", "worktrees", "feature")}\n`);
   }
-  return { root, cli: path.join(toolDir, "asset_links.ts") };
+  return { root, cli };
 }
+
+/** Writes every managed target and a runnable copy of the CLI into `root`; returns the CLI's path. */
+function writeCliTree(root: string): string {
+  synthRepo(root);
+  // `tools` is itself a managed target, so synthRepo has already made it.
+  const toolDir = path.join(root, "tools");
+  for (const name of ["package.json", "asset_links.ts", "asset_links_lib.ts", "cli_args_lib.ts", "main_module_lib.ts"]) {
+    fs.copyFileSync(path.join(TOOLS_DIR, name), path.join(toolDir, name));
+  }
+  return path.join(toolDir, "asset_links.ts");
+}
+
+const cliIn = (root: string) => path.join(root, "tools", "asset_links.ts");
 
 test("the CLI gates on --check and heals with --install from a main checkout", () => {
   const home = synthHome();
@@ -674,7 +778,7 @@ test("the CLI refuses --install from a linked worktree, and --check there still 
   assert.equal(install.status, 2, install.output);
   assert.match(install.output, /refusing to --install from a linked git worktree/);
   assert.ok(
-    install.output.includes(`Run it from the main checkout: ${main}\n`),
+    install.output.includes(`Run it from the main checkout: ${fs.realpathSync(main)}\n`),
     `the refusal must name the checkout to run from:\n${install.output}`,
   );
   assert.deepEqual(fs.readdirSync(home), [], "a refused install must not write to $HOME");
@@ -683,10 +787,58 @@ test("the CLI refuses --install from a linked worktree, and --check there still 
   assert.equal(check.status, 1, check.output);
   assert.match(check.output, /PROBLEMS/);
   assert.ok(
-    check.output.includes(`the machine's links are expected to point at ${main}\n`),
+    check.output.includes(`the machine's links are expected to point at ${fs.realpathSync(main)}\n`),
     `--check from a worktree must say where the links belong:\n${check.output}`,
   );
   assert.deepEqual(fs.readdirSync(home), [], "--check must not write to $HOME");
+});
+
+// The guard keyed on "a main checkout was found" until STARK-9758, so a bare or
+// separate-git-dir worktree, which names none, installed every link. Each case
+// is a worktree git made, running the copy of the CLI git checked out into it.
+test("the CLI refuses --install from every real git worktree layout, and names no guessed checkout", () => {
+  const g = gitLayouts();
+  const mainHint = { install: `Run it from the main checkout: ${g.main}\n`, check: `expected to point at ${g.main}\n` };
+  const cases = [
+    { name: "ordinary", wt: g.wt, ...mainHint },
+    { name: "relative-path", wt: g.relWt, ...mainHint },
+    {
+      name: "bare",
+      wt: g.bareWt,
+      install: `Its repository is bare (git directory ${g.bare}) and has no main checkout: run it from a permanent clone.\n`,
+      check: `its repository is bare (git directory ${g.bare}) and has no main checkout, so the machine's links are expected to point at a permanent clone\n`,
+    },
+    {
+      name: "separate-git-dir",
+      wt: g.sepWt,
+      install: `Run it from the repository's main checkout; git does not record that path (git directory ${g.sepGit}), so none is named here.\n`,
+      check: `git does not record its main checkout (git directory ${g.sepGit}), so the path the machine's links are expected to point at is unknown\n`,
+    },
+  ];
+  for (const c of cases) {
+    const home = synthHome();
+    const install = runCli(home, ["--install"], cliIn(c.wt));
+    assert.equal(install.status, 2, `${c.name}: ${install.output}`);
+    assert.match(install.output, /refusing to --install from a linked git worktree/, c.name);
+    assert.ok(install.output.includes(c.install), `${c.name} refusal hint:\n${install.output}`);
+    assert.deepEqual(fs.readdirSync(home), [], `${c.name}: a refused install must not write to $HOME`);
+
+    const check = runCli(home, ["--check"], cliIn(c.wt));
+    assert.equal(check.status, 1, `${c.name}: ${check.output}`);
+    assert.ok(check.output.includes(c.check), `${c.name} --check note:\n${check.output}`);
+    assert.deepEqual(fs.readdirSync(home), [], `${c.name}: --check must not write to $HOME`);
+  }
+});
+
+test("the CLI still installs from a separate-git-dir main checkout, whose .git is a file", () => {
+  const g = gitLayouts();
+  const home = synthHome();
+  const install = runCli(home, ["--install"], cliIn(g.sepMain));
+  assert.equal(install.status, 0, install.output);
+  assert.doesNotMatch(install.output, /linked git worktree/);
+  for (const row of MANAGED_LINKS) {
+    assert.equal(fs.realpathSync(linkPathFor(row, home)), targetPathFor(row, g.sepMain));
+  }
 });
 
 test("the CLI refuses a missing, doubled or unknown mode rather than doing something", () => {
