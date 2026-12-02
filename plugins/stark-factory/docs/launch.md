@@ -38,12 +38,16 @@ for a new tab.
 
 1. Run `valkyrie list --json`. No row may hold the id in its `worktree`'s
    last folder with a `state` other than `exited`.
-2. Run the launch line of step 4 with `--dry-run` added. It starts nothing,
-   and its plan's `cwd` is the main checkout. No `worktree` line of
-   `git -C <that cwd> worktree list --porcelain` may end in `/<id>`, the path
-   pasted in literally. A worktree that was left, or that a session valkyrie
-   did not launch stands in, is not in the list, and a Claude launch
-   re-enters it behind a normal ack.
+2. No `worktree` line of `git worktree list --porcelain` may end in `/<id>`.
+   A worktree that was left, or that a session valkyrie did not launch stands
+   in, is not in the list of step 1, and a Claude launch re-enters it behind
+   a normal ack. Run it in your own checkout when the launch goes into the
+   repo you stand in: any checkout lists each worktree of its repo, and on
+   Claude a worktree session's guard refuses a `git -C` into the main
+   checkout. For another repo, run the launch line of step 4 with
+   `--dry-run` added, which starts nothing, and then
+   `git -C <the plan's cwd> worktree list --porcelain`, the path pasted in
+   literally.
 
 If either check finds one, stop and say so. Trap: the id defaults to your
 bound ticket, whose worktree is often the one you stand in. valkyrie refuses
