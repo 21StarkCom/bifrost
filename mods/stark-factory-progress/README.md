@@ -390,7 +390,7 @@ session, and the tab says when the earliest began. The rows:
 | Work | review rounds | each `/code-review` typed (`command.run`), and each Skill call of `code-review` and each `codex review` run that did not fail; `skill.prompt` would see both forms, but a built-in plugin above the mod passes it on past the mod |
 | Tools | tools used, tool calls, failed calls | each tool call (`tool.call`), subagents' included; a refused call is a failed one |
 | Prompts and messages | prompts from you, from other sessions, other prompts | each prompt that entered, by its origin: typed, from a phone or a Slack ping is yours; a peer session's, a SendMessage delivery or a coordinator's is another session's; a notification, a schedule or a plugin's is other |
-| Prompts and messages | messages sent, workers launched | each SendMessage call that carries a message, each `muxctl msg send` or `reply` (or `hermod`, its old name), and each `valkyrie solo-agent`, `executor` or `orchestrator` run, that did not fail; a tool named only in quoted text or a here-document (a commit message, a PR body) is not a run |
+| Prompts and messages | messages sent, workers launched | each SendMessage call that carries a message, each `muxctl msg send` or `reply` (or `hermod`, its old name), each `valkyrie send` with no `--key` or `--type`, and each `valkyrie solo-agent`, `executor` or `orchestrator` run, bare or after `valkyrie launch`, that did not fail; a tool named only in quoted text or a here-document (a commit message, a PR body) is not a run |
 
 Orchestrator writes no code, so its lines, commits and PRs read `—`. Under the table:
 the five tools with the most calls in the whole run, each session's main-loop
@@ -931,8 +931,8 @@ colors in both themes; the share bars and the PR lines use the inks above.
 
 Supervisor's tab (the session that a `supervisor-<id>.json` file names as its
 `session`) opens the Supervisor pane once, the first time it finds that file.
-`/supervisor-board` opens it again there, and only there. Supervisor titles its own
-tab `SUPERVISOR (<n>)`, `<n>` the first epic's number. It has five tabs, and
+`/supervisor-board` opens it again there, and only there. `valkyrie launch` titles
+Supervisor's tab `SUPERVISOR-<n>`, `<n>` the first epic's number. It has five tabs, and
 each one fits a pane of 64 columns, the width of a docked pane on a laptop,
 with no count cut:
 

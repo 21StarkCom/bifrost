@@ -77,6 +77,10 @@ does for a ticket's file; append to the log, and never rewrite it.
   plain words a five-year-old can follow, 20 words or fewer, and no ids.
   Name a ticket by what it does: "Sent a helper to make the board show each
   step." Your stamps on a ticket's file append nothing to that ticket's log.
+  Append one more line at each wake, by [the observe doc](observe.md#the-watch):
+  `wake: <event> <worker>`, `<event>` the watch line's `state` or `message`,
+  and `<worker>` its launch name. It is the one line that names a worker, so
+  that the log shows each wake and what woke you.
   Step 6 deletes the run's log with the run file.
 - **A ticket's settings file**, `~/.cache/stark-factory/<ticket>.settings.json`,
   is the operator's, written in the ticket pane of the Executor's tab. Its

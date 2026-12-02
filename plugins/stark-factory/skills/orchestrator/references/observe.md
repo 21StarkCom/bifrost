@@ -2,50 +2,80 @@
 
 Read from [the Orchestrator skill](../SKILL.md#protocol).
 
-## When to observe
+You wake on two things only: an Executor's report or message, and a line of
+`valkyrie watch`. The host reads each Executor's process, screen and session
+log in tested code, and prints one line when its state changes. No timer wakes
+you, and you never poll a screen.
 
-Run one observation pass on each live Executor once a tick, then wait for its
-next report or the next pass, whichever comes first.
+## The watch
 
-- **Claude:** while an Executor of yours is live, keep one 10-minute timer
-  armed: a Bash `sleep 600` with `run_in_background`, which wakes you when it
-  exits. Arm it after the first launch, re-arm it on each tick, and let it
-  lapse once no Executor is live.
-- **Codex:** a Codex Orchestrator has no timer. It runs the pass on a live Executor
-  that has sent nothing for over 30 minutes, since `/executor` sends a
-  progress note at least that often.
+Run one watch for the run, over each live Executor, by the launch `name` that
+its verified ack gave. Arm it after your first round of launches. Arm it again
+after each later round, and after an `exited` line, with the names that are
+live then. Stop it once no Executor is live.
 
-## The pass
+- **Claude:** run it under the Monitor tool, with a `timeout_ms` of 1800000.
+  Stop the old monitor (TaskStop) before you arm a new one, so that one watch
+  runs. The filter keeps the three states you act on:
 
-An observation pass reads the Executor's `muxctl msg peers` row
-(`activity` busy or idle; `unknown`, which Codex and some Claude sessions
-report, leaves it to the other two), the processes under its `surfaceId` in
-`muxctl ps --columns cmuxSurfaceId,pid,ppid,name` (a test runner, a build or
-`git` under the agent is work; the MCP servers every agent keeps for its
-whole life — `bun`, `node`, `cmux-cua` and the like — are not), and **one**
-`muxctl read-screen <surface UUID> --lines 40`. Classify it from those:
-- **working** — busy, with a work process or a tool call in flight: leave
-  it alone.
-- **waiting** — idle on a menu or a question, or idle on you: holding its
-  merge because you told it to, or waiting on your answer to something it
-  sent you. An idle session cannot send a progress note, so its silence is
-  not a stall. An Executor that reported `held` waits on the operator's
-  ticket settings: it is not stuck, and you do not nudge it. Read a menu or a question and answer it under
-  [Terminal control](../SKILL.md#terminal-control) when the answer is yours to give;
-  otherwise escalate it.
-- **stuck** — busy with no work process under it and no tool call in
-  flight, or idle with its ticket open and none of the above: interrupt a
-  busy one under [Terminal control](../SKILL.md#terminal-control), ask it for its
-  status through [Coordination route](../SKILL.md#coordination-route), and escalate
-  one that still does not move by the next pass.
-- **lazy** — it stops short with its ticket open: it asks for a GO, which
-  its launch already gave for every step of its ticket (a live write, a
-  merge, a close), offers to do the next spine step instead of doing it, skips
-  the review tier or the live verification, or reports `done` with no
-  merged PR. Send it one message through
-  [Coordination route](../SKILL.md#coordination-route) that names the step and tells
-  it to carry on; never type it into its terminal. A second lazy pass on
-  the same step is a blocker: escalate it.
+  ```
+  valkyrie watch --json --worker <name a> --worker <name b> | jq -c --unbuffered 'select(.state == "prompt" or .state == "idle" or .state == "exited")'
+  ```
+
+  When the monitor expires, arm it again at once. An expiry is no wake: it
+  takes no log line and no pass. The new watch prints each change since the
+  last line it reported, so no change is lost.
+- **Codex:** run it as one blocking command. `exec_command` returns a
+  `session_id` while it runs; poll that session with an empty `write_stdin`
+  until it exits. It exits after its first line. Act on that line, then run it
+  again:
+
+  ```
+  valkyrie watch --json --worker <name a> --worker <name b> --until-change
+  ```
+
+  A `working` line needs no act: run the watch again.
+
+A message from an Executor wakes you by itself, on either runtime. Each wake
+appends one line to the run's log, by
+[the progress-pane doc](progress-pane.md): `wake: <state> <worker>` for a
+watch line, and `wake: message <worker>` for a report or a message.
+
+## Each state
+
+- **`prompt`** — a menu waits in its tab: a permission, a question, the trust
+  or hooks menu, or the exit menu. Read it once, with
+  `valkyrie read <name> --lines 40`, and answer it under
+  [Terminal control](../SKILL.md#terminal-control) when the answer is yours to
+  give. Escalate a permission prompt or a sign-in.
+- **`idle`** — its turn ended. Do not read its screen. Check, in this order:
+  1. Its last report or message: act on it by step 4 (`done`, `blocked`,
+     `follow-up`, `held`, a question).
+  2. It waits on you: you told it to hold its merge, or it asked you
+     something you have not answered.
+  3. It named a wait in a progress line since its last idle (CI, a review
+     run, a hold): leave it.
+  4. Else it may be stuck or lazy. Send it one message by
+     [Coordination route](../SKILL.md#coordination-route):
+     `<ticket>: you went idle with the ticket open. Report your status in one line, then carry on with the next spine step.`
+     An idle that follows its answer needs no second message. A second
+     unexplained idle on the same step is a blocker: escalate it.
+- **`exited`** — its process is gone. Read [deaths.md](deaths.md) before you
+  act.
+
+An Executor that reported `held` waits on the operator's ticket settings: it
+is not stuck, and you do not nudge it.
+
+## A lazy Executor
+
+An Executor is lazy when it stops short with its ticket open: it asks for a
+GO, which its launch already gave for every step of its ticket (a live write,
+a merge, a close), offers to do the next spine step instead of doing it,
+skips the review tier or the live verification, or reports `done` with no
+merged PR. Send it one message through
+[Coordination route](../SKILL.md#coordination-route) that names the step and
+tells it to carry on; never type it into its terminal. A second lazy report
+on the same step is a blocker: escalate it.
 
 ## A held Executor
 

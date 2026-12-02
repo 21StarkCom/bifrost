@@ -118,6 +118,18 @@ test('a Bash command counts its messages to other sessions, its worker launches 
     reviews: 0,
   })
   expect(bashCounts('valkyrie solo-agent STARK-3 --new-tab')).toEqual({ sent: 0, launches: 1, reviews: 0 })
+  // Host contract v1: `valkyrie launch <command>` is a launch, and `valkyrie send` a message
+  // unless it presses a key or types a line in a worker's tab.
+  expect(bashCounts('valkyrie launch executor EI-1 --repo x --agent codex --no-focus')).toEqual({ sent: 0, launches: 1, reviews: 0 })
+  expect(bashCounts('valkyrie launch orchestrator EI-2 --leader claude:1 --no-focus')).toEqual({ sent: 0, launches: 1, reviews: 0 })
+  expect(bashCounts('valkyrie launch klod host-check-1')).toEqual({ sent: 0, launches: 0, reviews: 0 })
+  expect(bashCounts("valkyrie send --to EXECUTOR-EI-1 --kind request --json -- 'status?'")).toEqual({ sent: 1, launches: 0, reviews: 0 })
+  expect(bashCounts('valkyrie send --key escape --to EXECUTOR-EI-1; valkyrie send --type /compact --to EXECUTOR-EI-1')).toEqual({
+    sent: 0,
+    launches: 0,
+    reviews: 0,
+  })
+  expect(bashCounts('valkyrie send --help')).toEqual({ sent: 0, launches: 0, reviews: 0 })
   expect(bashCounts('codex review --base main')).toEqual({ sent: 0, launches: 0, reviews: 1 })
   expect(bashCounts('codex exec review --base main -c model_reasoning_effort=high')).toEqual({ sent: 0, launches: 0, reviews: 1 })
   // A `--help` run does nothing, and a word inside another word is not the tool.
