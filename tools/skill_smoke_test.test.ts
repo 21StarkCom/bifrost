@@ -255,18 +255,26 @@ function listSkills(): Record<string, SkillHome> {
   // from there, with their own docs/ and tools/.
   const sources = [
     { skills: SKILLS_ROOT, root: REPO_ROOT, plugin: false },
-    ...fs.readdirSync(PLUGINS_ROOT).map((p) => ({
-      skills: path.join(PLUGINS_ROOT, p, "skills"),
-      root: path.join(PLUGINS_ROOT, p),
-      plugin: true,
-    })),
+    // A stray file (a `.DS_Store`) or a plugin with no skills/ yet is not a source.
+    ...fs
+      .readdirSync(PLUGINS_ROOT, { withFileTypes: true })
+      .filter((e) => e.isDirectory() && fs.existsSync(path.join(PLUGINS_ROOT, e.name, "skills")))
+      .map((e) => ({
+        skills: path.join(PLUGINS_ROOT, e.name, "skills"),
+        root: path.join(PLUGINS_ROOT, e.name),
+        plugin: true,
+      })),
   ];
   const homes: Record<string, SkillHome> = {};
   for (const { skills, root, plugin } of sources) {
     for (const n of fs.readdirSync(skills)) {
       const dir = path.join(skills, n);
-      if (fs.statSync(dir).isDirectory() && fs.existsSync(path.join(dir, "SKILL.md"))) {
-        homes[n] = { dir, root, plugin };
+      try {
+        if (fs.statSync(dir).isDirectory() && fs.existsSync(path.join(dir, "SKILL.md"))) {
+          homes[n] = { dir, root, plugin };
+        }
+      } catch {
+        // A dangling link is not a skill dir.
       }
     }
   }

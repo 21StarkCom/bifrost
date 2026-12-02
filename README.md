@@ -75,16 +75,16 @@ stark-factory is a self-contained plugin in `plugins/stark-factory/`. One instal
    /plugin install stark-factory@bifrost
    ```
 
-2. Answer the options dialog: the Executors an Orchestrator keeps alive (3), the GitHub CLI (`gh` or `ghx`), and the Slack List switch (off). `/plugin configure stark-factory@bifrost` changes them later.
+2. Answer the options dialog: the Executors an Orchestrator keeps alive (3), the GitHub CLI (`gh` or `ghx`), and the Slack List switch (off). `/plugin configure stark-factory@bifrost` changes them later. The skills do not read these options yet: until STARK-21173 lands, an Orchestrator keeps 3 Executors unless its launch names `--max-workers`, the workers run `ghx`, and a Slack List starts only when you ask for one.
 3. Install the CLIs from the GetEvinced tap, then write the ticketctl config:
 
    ```
    brew tap getevinced/tap
-   brew install gh GetEvinced/tap/ticketctl GetEvinced/tap/valkyrie GetEvinced/tap/muxctl
+   brew install gh jq GetEvinced/tap/ticketctl GetEvinced/tap/valkyrie GetEvinced/tap/muxctl GetEvinced/tap/ghx
    ticketctl config init
    ```
 
-   Add `GetEvinced/tap/slackctl` for the Slack List, and `GetEvinced/tap/ghx` for the `ghx` option. A formula of the same name from `21StarkCom/tap` blocks its install: run `brew uninstall <formula>` first.
+   The workers run `ghx pr-open` and `ghx pr-merge`, so install `ghx` whichever GitHub CLI the option names. Add `GetEvinced/tap/slackctl` for the Slack List. A formula of the same name from `21StarkCom/tap` blocks its install: run `brew uninstall <formula>` first.
 4. Run the doctor in the checkout of a repo that you will work in: `/stark-factory:stark-factory-doctor` (`$stark-factory-doctor` on Codex). It prints one line for each check, and the fix of each red one.
 
 ### From a checkout
@@ -201,7 +201,7 @@ The weekly agent-doc sweep runs on the devbox, not as a Mac job. It triages the 
 | [`/solo-agent`](plugins/stark-factory/skills/solo-agent/SKILL.md) | Carries one ticket alone and unattended, with no Orchestrator: confirms its own merge and close, comments the evidence on the ticket, then closes its tab. |
 | [`/stark-factory-ticket`](plugins/stark-factory/skills/stark-factory-ticket/SKILL.md) | A checklist for a Jira ticket, such as EI, that someone else can pick up. Loads on its own before `ticketctl task start`/`task new`. |
 | [`/stark-factory-run-list`](plugins/stark-factory/skills/stark-factory-run-list/SKILL.md) | Makes a Slack List that mirrors an Orchestrator or Supervisor run, one row for each epic and each ticket, and keeps it current until the run ends. |
-| [`/stark-factory-doctor`](plugins/stark-factory/skills/stark-factory-doctor/SKILL.md) | Checks each part the factory needs on this machine (Claude Code, `gh`, ticketctl and the repo's map, valkyrie, cmux or tmux, the Codex links) and prints the fix of each part that fails. |
+| [`/stark-factory-doctor`](plugins/stark-factory/skills/stark-factory-doctor/SKILL.md) | Checks each part the factory needs on this machine (Claude Code, `gh`, ticketctl and the repo's map, valkyrie, muxctl, `ghx`, `jq`, cmux or tmux, the Codex links) and prints the fix of each part that fails. |
 | [stark-factory-progress mod](mods/stark-factory-progress/README.md) | Shows a live pane of each Orchestrator, Executor and Solo agent run beside the chat: where each ticket is, and whether its worker makes progress. |
 
 ## Architecture

@@ -39,8 +39,11 @@ check reads the ticketctl map of that repo.
 | ticketctl | `ticketctl user me` exits 0 | `brew install GetEvinced/tap/ticketctl`, then `ticketctl config init` |
 | Repo map | `ticketctl repo info --json` reads `"work_verbs": true` here | add the repo to `[jira].repos` in ticketctl's config |
 | valkyrie | `valkyrie --version` exits 0 | `brew install GetEvinced/tap/valkyrie` |
+| muxctl | `muxctl` is on `PATH`: the workers send messages and stand down with it | `brew install GetEvinced/tap/muxctl` |
+| ghx | `ghx` is on `PATH`: the workers open and merge each PR with it | `brew install GetEvinced/tap/ghx` |
+| jq | `jq` is on `PATH`: the workers write the progress files with it | `brew install jq` |
 | Terminal | `cmux` or `tmux` is on `PATH` | `brew install tmux` |
-| Codex links | with `codex` on `PATH`: each skill of this plugin has a `SKILL.md` in `~/.agents/skills` | link each skill folder there |
+| Codex links | with `codex` on `PATH`: each skill of this plugin has the same `SKILL.md` in `~/.agents/skills` | link each skill folder there, or update the folder a link points to |
 
 ## Steps
 
@@ -78,8 +81,18 @@ check reads the ticketctl map of that repo.
    elif printf '%s\n' "$info" | grep -q '"work_verbs": *true'; then ok "repo map: $repo has a Jira project"
    else bad "repo map: ${repo:-this folder} has no Jira project" "add \"${repo:-<repo>}\" = \"<PROJECT>\" under [jira.repos] in $cfg"; fi
 
-   if v="$(valkyrie --version 2>/dev/null)"; then ok "valkyrie $v"
-   else bad "valkyrie: not on PATH" "brew install GetEvinced/tap/valkyrie"; fi
+   if ! has valkyrie; then bad "valkyrie: not on PATH" "brew install GetEvinced/tap/valkyrie"
+   elif v="$(valkyrie --version 2>/dev/null)"; then ok "valkyrie $v"
+   else bad "valkyrie: --version failed" "brew reinstall GetEvinced/tap/valkyrie"; fi
+
+   if has muxctl; then ok "muxctl: on PATH"
+   else bad "muxctl: not on PATH" "brew install GetEvinced/tap/muxctl"; fi
+
+   if has ghx; then ok "ghx: on PATH"
+   else bad "ghx: not on PATH, and the workers run ghx pr-open and ghx pr-merge" "brew install GetEvinced/tap/ghx"; fi
+
+   if has jq; then ok "jq: on PATH"
+   else bad "jq: not on PATH" "brew install jq"; fi
 
    if has cmux; then ok "terminal: cmux"
    elif has tmux; then ok "terminal: tmux"
@@ -87,13 +100,15 @@ check reads the ticketctl map of that repo.
 
    if ! has codex; then na "codex: not installed"
    else
-     missing=""
+     missing=""; other=""
      for d in "$SKILLS"/*/; do
        n="$(basename "$d")"
-       [ -f "$HOME/.agents/skills/$n/SKILL.md" ] || missing="$missing $n"
+       if [ ! -f "$HOME/.agents/skills/$n/SKILL.md" ]; then missing="$missing $n"
+       elif ! cmp -s "$HOME/.agents/skills/$n/SKILL.md" "$SKILLS/$n/SKILL.md"; then other="$other $n"; fi
      done
-     if [ -z "$missing" ]; then ok "codex: each skill is linked in ~/.agents/skills"
-     else bad "codex: not linked:$missing" "mkdir -p ~/.agents/skills; for n in$missing; do ln -sfn \"$SKILLS/\$n\" ~/.agents/skills/\$n; done"; fi
+     if [ -z "$missing$other" ]; then ok "codex: each skill in ~/.agents/skills matches this plugin"; fi
+     [ -z "$missing" ] || bad "codex: not linked:$missing" "mkdir -p ~/.agents/skills; for n in$missing; do ln -sfn \"$SKILLS/\$n\" ~/.agents/skills/\$n; done"
+     [ -z "$other" ] || bad "codex: another version of:$other" "update the folder each one links to (ls -l ~/.agents/skills), or link it to $SKILLS"
    fi
 
    echo "$red red"

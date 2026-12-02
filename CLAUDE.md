@@ -83,8 +83,8 @@ Read `docs/operations/branch-protection.md` before you touch CI or branch contro
 
 ## Conventions every skill and tool follow
 
-- **`--help` is side-effect-free.** Every skill opens with a `## Help` block that points at `standards/help.md`. Every tool entrypoint exits on `help`, `--help` or `-h` before it does work, and refuses an unknown argument or a missing option value. Use `tools/cli_args_lib.ts`.
-- **When you add, move or delete an entrypoint, edit both tables in `docs/operations/source-entrypoint-help-audit.md`** in the same PR. `tools/source_help.test.ts` checks them.
+- **`--help` is side-effect-free.** Every skill opens with a `## Help` block that points at `standards/help.md`, or in a plugin folder at its `docs/help.md` copy. Every tool entrypoint exits on `help`, `--help` or `-h` before it does work, and refuses an unknown argument or a missing option value. Use `tools/cli_args_lib.ts`.
+- **When you add, move or delete an entrypoint, edit the tables in `docs/operations/source-entrypoint-help-audit.md`** in the same PR. `tools/source_help.test.ts` checks them.
 - **One run-as-main guard:** `tools/main_module_lib.ts::isMainModule(import.meta.url)`. No other tool source may mention `process.argv[1]`.
 - **`tools/skill_smoke_test.test.ts`** checks each skill's frontmatter, `name:`, help link, in-repo links and `--help` runs. A cross-repo reference needs an entry in its `CROSS_REPO_PREFIXES`.
   - Keep `agnes`, `gru`, `minion`, `stark-ticket`, their stark-factory copies `solo-agent`, `orchestrator`, `executor` and `stark-factory-ticket`, `stark-agent-docs`, `c4-design`, `stark-rich-text`, `stark-office` and `stark-design-bible` model-invocable: its `MODEL_INVOCABLE_SKILLS` pins them.

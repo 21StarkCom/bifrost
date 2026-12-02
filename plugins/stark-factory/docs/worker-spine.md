@@ -262,7 +262,7 @@ and never holds the ticket.
 ### Progress file
 
 Keep `~/.cache/stark-factory/<ticket>.json`, the
-[stark-factory-progress contract](../../../mods/stark-factory-progress/README.md#the-state-contract)'s
+[stark-factory-progress contract](https://github.com/21StarkCom/bifrost/blob/main/mods/stark-factory-progress/README.md#the-state-contract)'s
 ticket file, current at each stage change, on either runtime and whether or
 not the mod is installed. Write it with this one command, which writes a temp
 file and renames it over the old one, so the mod never reads a half-written
@@ -310,7 +310,7 @@ holds the ticket; never ask for an approval to make it.
 
 Append one line to `~/.cache/stark-factory/<ticket>.log.jsonl` at each big
 step, for the Log tab of the
-[stark-factory-progress](../../../mods/stark-factory-progress/README.md#the-state-contract) panes.
+[stark-factory-progress](https://github.com/21StarkCom/bifrost/blob/main/mods/stark-factory-progress/README.md#the-state-contract) panes.
 The big steps are each [progress file](#progress-file) write (a hold and its
 end included), the live check of [§3](#3-verify-live), each review round's
 fixes, and a release by [§8](#8-releases-and-other-repos). Append the line
