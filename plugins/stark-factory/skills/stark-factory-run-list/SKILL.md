@@ -39,7 +39,8 @@ TOOLS="<base directory>/../../tools"
 
 `<base directory>` is the folder of this SKILL.md. Claude names it when the
 skill loads (`Base directory for this skill: …`). Codex names the SKILL.md path
-in its list of skills. The tool is two folders up, in the plugin's `tools/`.
+in its list of skills, under a root alias such as `r0` that its instructions
+define. The tool is two folders up, in the plugin's `tools/`.
 
 For `stop <run id>`, run `node "$TOOLS/factory_run_list.ts" stop <run id>`, report
 its line, and stop. Else:

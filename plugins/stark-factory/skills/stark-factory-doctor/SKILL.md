@@ -46,7 +46,8 @@ check reads the ticketctl map of that repo.
 
 1. Write this skill's folder in place of `<base directory>`. Claude names it
    when the skill loads (`Base directory for this skill: …`). Codex names the
-   SKILL.md path in its list of skills: drop the `/SKILL.md`.
+   SKILL.md path in its list of skills, under a root alias such as `r0` that
+   its instructions define: drop the `/SKILL.md`.
 2. Run the block as one shell command, from the checkout of the repo.
 
    ```sh
