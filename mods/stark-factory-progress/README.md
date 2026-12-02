@@ -1344,9 +1344,7 @@ write: its counts are in memory after that.
   mod loaded: the mod counts events as they happen and reads no transcript.
   A reload in the middle of a turn counts that turn's rest as open, not as
   working, until the next turn starts.
-- An epic's title for an epic ticketctl does not know (an EI epic, or no ticketctl),
-  or in a `/orchestrator-board` session whose working folder is no git checkout:
-  `ticketctl task show` refuses there. Orchestrator's own tab is always in a checkout.
+- An epic's title when `ticketctl` is not installed: the pane shows the epic's id.
 - Stats from GitHub (a PR's own line count, its review threads), or a cost in
   dollars.
 - Executors' steps on the Supervisor pane's Log tab: each Orchestrator's pane shows them.
