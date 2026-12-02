@@ -99,9 +99,11 @@ Run notes (ORCHESTRATOR-20279)
 ```
 
 - **The header** is `Run notes (<run>)`. Under an Orchestrator, the run is its launch
-  id, the epic or `ORCHESTRATOR-<n>`: the `<launch id>` of the run file
-  `~/.cache/stark-factory/run-<launch id>.json` whose `tickets` holds your
-  ticket. With no Orchestrator, the run is `solo`.
+  id, the epic or `ORCHESTRATOR-<n>`: the `<launch id>` in the name of the run
+  file `~/.cache/stark-factory/run-<launch id>.json` whose `tickets` holds
+  your ticket. Never take it from the file's `epic` field, which a
+  `--tickets` run sets to its first ticket. With no Orchestrator, the run is
+  `solo`.
 - **The body** is 0 to 3 lines, or `- none`. A line is a kind, a colon, and
   the cause in 25 words or fewer.
 - **The kinds:** `block` (a stop), `wait` (time lost to a wait), `retry` (a
