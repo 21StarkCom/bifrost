@@ -95,6 +95,11 @@ that a Prioritizer can move the ticket without questions.
 - `[jira.status_map.EI]` of ticketctl's config pins `review` to In Review.
   `canonical_state` reads each other status by its category: Triage, Backlog
   and Ready for work read `Open`, and Done and Won't Do read `done`.
+- The Jira rule `EI: PR merged → Done` closes a ticket once Jira sees its
+  PR merged, up to about 30 minutes after the merge. Until then, the rule
+  moves a manual `done` back and comments on the ticket each time. So run
+  the close move one time after the merge. Then read `canonical_state` every
+  few minutes, with no new move, until it reads `done`.
 - ticketctl converts the Markdown of a comment to rich Jira text (ADF). Never
   write what the converter keeps as literal text: raw HTML, an image, a
   setext heading, indented code, or a heading, table or quote inside a list
