@@ -182,7 +182,10 @@ Where it and this list disagree, it wins.
 2. **No ticket.** Agent-file fixes are doc and config edits below the root
    ticket bar (`~/Code/CLAUDE.md`), so they ship as a PR alone. Only a fix
    set that clears the bar (it records a decision, or spans more than one PR)
-   gets one first: `alfred task new --on-repo <name> --desc-file <file>
+   gets one first. Write its description with `/stark-ticket`
+   (`$stark-ticket` on Codex), with each finding being fixed, at its
+   `file:line`, in its Scope IN: alfred refuses a description with no Scope.
+   File it unbound with `alfred task new --on-repo <name> --desc-file <file>
    "<title>"`, then carry its id through steps 3, 6 and 8 instead.
 3. **Branch in a worktree** off the target's default branch, from its main
    checkout (the first `worktree` line of `git -C <repo> worktree list
