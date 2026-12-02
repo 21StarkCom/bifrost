@@ -1337,8 +1337,8 @@ write: its counts are in memory after that.
 - Activity for a Codex worker in its ticket pane (it writes no heartbeat).
 - A held worker whose session died reads `held` on the Orchestrator pane, with its
   time held: the state does not read the heartbeat's age, though its id
-  loses the open-tab button. Orchestrator's observation pass reads it from muxctl. The
-  ticket pane dies with its tab.
+  loses the open-tab button. Orchestrator learns that the session died from the
+  `exited` line of `valkyrie watch`. The ticket pane dies with its tab.
 - A button to a worker tab in tmux or outside cmux: the heartbeat names only
   a cmux surface.
 - A light-theme palette for the Orchestrator pane and the ticket pane in the terminal.

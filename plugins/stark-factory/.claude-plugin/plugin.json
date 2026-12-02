@@ -1,6 +1,6 @@
 {
   "name": "stark-factory",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "The ticket worker family for Jira and ClickUp tickets, run with ticketctl: the Orchestrator drives an epic or a list of tickets to done with one Executor per ticket, the Supervisor drives a list of epics with one Orchestrator for each, a Solo agent runs one ticket alone and unattended, stark-factory-ticket writes the tickets, stark-factory-run-list mirrors an Orchestrator or Supervisor run in a Slack List, and stark-factory-doctor checks the setup.",
   "author": {
     "name": "21 Stark AI",
