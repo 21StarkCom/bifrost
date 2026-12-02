@@ -37,11 +37,12 @@ the bind. Branch on its `capabilities` and `write_gate`, never on its
 the fields a move needs, how a comment shows, and the [Run notes](#run-notes) rule.
 
 - **Writes.** Put `<write_gate>=1` on each ticketctl write (`task use`,
-  `move`, `comment`, `new`, `edit`, `link`). Without it the verb exits 2.
+  `start`, `new`, `move`, `comment`, `edit`, `link`, `set-dates`). Without
+  it the verb exits 2.
 - **States.** Read `canonical_state` in
   `ticketctl task show --json --no-comments <ticket>`: `Open`,
-  `in progress`, `review`, `done`, `cancelled` or `Closed`. `state` is the
-  tracker's own name, for a person.
+  `in progress`, `on hold`, `at risk`, `review`, `done`, `cancelled` or
+  `Closed`. `state` is the tracker's own name, for a person.
 - **A worker** moves its ticket to `in progress` at the bind (`task use`
   does it), to `review` at the `pr` stage, and to `done` at the close.
 - **Orchestrator** moves its epic to `in progress` at step 1 when it reads
@@ -53,10 +54,10 @@ the fields a move needs, how a comment shows, and the [Run notes](#run-notes) ru
   and one comment. A refused close is not a done.
 - A hold and a `blocked` stop move nothing. A relaunch moves only a state
   that is behind.
-- **A follow-up** goes to your ticket's tracker. With `on_repo` true, run
-  `ticketctl task new --on-repo <repo>` from your worktree. Else run
-  `task new` from the main checkout of a repo that ticketctl's config maps
-  to the project.
+- **A follow-up** goes to your ticket's tracker. When ticketctl's config
+  maps your repo, run `ticketctl task new` in your worktree. For another
+  repo, run `task new --on-repo <repo>` if `capabilities.on_repo` is true,
+  else `task new` in the main checkout of a repo mapped to the project.
 
 **Comments.** The ticket's readers do not see your tab or the panes. Comment
 each point below the moment it lands, one point a comment:
@@ -70,7 +71,8 @@ each point below the moment it lands, one point a comment:
   ⏸️ a hold; ⛔ a stop, and what it waits on.
 - **Orchestrator**, on its epic: 🧭 the children in scope, at step 1; 🚀 each
   verified launch; ⛔ each `blocked` report; 💡 each decision for a later
-  child; ✅ each confirmed child; its step 6 report.
+  child; ✅ each confirmed child; its step 6 report. A run on `--tickets`
+  has no epic: it posts only its step 6 report, where its stand-down says.
 - **Supervisor**, on each epic: 🧭 a wait for a slot; 🚀 a cleared shared
   block; ✅ or ⛔ the epic's end, at step 8.
 - A report that a skill names in full is its point's comment: post no second.

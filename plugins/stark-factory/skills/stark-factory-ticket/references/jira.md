@@ -111,10 +111,12 @@ that a Prioritizer can move the ticket without questions.
 ## Read it back
 
 Run `ticketctl task show --json --no-comments --field <id> EI-<n>` after the
-create, with one `--field` for each `customfield_` id in the table above and
-one for `assignee`. A field ticketctl could not set fails quietly: the ticket
-exists, and the field is `null`. Check `item.state`, `parent`, `item.due_at`,
-`item.priority`, and each value under `fields`.
+create, with one `--field` for each `customfield_` id in the table above, one
+for `assignee` and one for `parent`. A field ticketctl could not set fails
+quietly: the ticket exists, and the field is `null`. Check `item.state`,
+`item.due_at`, `item.priority`, and each value under the top-level
+`fields`, `parent` included. On Jira, `item.parent` stays empty: only
+`--field parent` reads the Epic.
 
 Repair a missing field with
 `ticketctl task edit --field '<id>=<value>' EI-<n>`, repeated for each field,

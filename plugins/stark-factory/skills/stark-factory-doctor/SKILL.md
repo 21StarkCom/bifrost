@@ -93,11 +93,11 @@ check reads the ticketctl map of that repo.
    provs="$(ticketctl providers --json 2>/dev/null | jq -r '.providers[].name' 2>/dev/null)"
    n="$(printf '%s\n' "$provs" | grep -c .)"
    if ! has ticketctl; then bad "ticketctl: not on PATH" "brew install GetEvinced/tap/ticketctl"
-   elif [ "$n" -eq 0 ]; then bad "ticketctl: providers --json lists no provider" "ticketctl config init, then name each provider in $cfg"
-   else for p in $provs; do
-     flag=""; [ "$n" -gt 1 ] && flag="--provider $p"
-     if ticketctl user me $flag >/dev/null 2>&1; then ok "ticketctl: signed in to $p"
-     else bad "ticketctl: no $p sign-in" "set the site and key file of [$p] in $cfg"; fi
+   elif [ "$n" -eq 0 ]; then bad "ticketctl: providers --json lists no provider (ticketctl older than 0.102.0, no jq, or no provider in the config)" "brew upgrade GetEvinced/tap/ticketctl and install jq, then ticketctl config init and name each provider in $cfg"
+   else for p in $(printf '%s\n' "$provs"); do
+     if [ "$n" -gt 1 ]; then ticketctl user me --provider "$p" >/dev/null 2>&1; else ticketctl user me >/dev/null 2>&1; fi
+     if [ $? -eq 0 ]; then ok "ticketctl: signed in to $p"
+     else bad "ticketctl: no $p sign-in" "set the sign-in of [$p] in $cfg"; fi
    done; fi
 
    info="$(ticketctl repo info --json 2>/dev/null)"
