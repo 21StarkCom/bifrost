@@ -497,7 +497,7 @@ test("triage: the kept-gate check runs first, on the whole sentence; a file name
 });
 
 const NOT_GATES: [string, string][] = [
-  ["bifrost skill/agnes/SKILL.md", "Standing down needs no go-ahead: the contract says so for you as for a Minion."],
+  ["bifrost plugins/stark-factory/docs/stand-down.md", "The stop needs no go-ahead, but it needs this scope."],
   ["bifrost skill/c4-design/SKILL.md", "The server resolves a relative path against its own start folder, not yours."],
   ["odin .claude/rules/toolbox-clickup.md", "It never writes a field onto a subtask the operator did not name."],
 ];
@@ -582,7 +582,7 @@ test("triage: REVIEW.md and RULES.md are rule files with the 10k budget; no load
 });
 
 test("triage: a standards/*.md at the repo root is a standard with the 20k budget", () => {
-  for (const rel of ["standards/worker-spine.md", "standards/help.md"]) assert.equal(agentKind(rel), "standard", rel);
+  for (const rel of ["standards/preflight.md", "standards/help.md"]) assert.equal(agentKind(rel), "standard", rel);
   for (const rel of ["standards/templates/adr-template.md", "docs/standards/x.md", "standards/x.yml", "standard/x.md"]) {
     assert.equal(agentKind(rel), null, rel);
   }

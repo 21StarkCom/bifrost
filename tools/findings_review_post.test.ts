@@ -617,8 +617,8 @@ const BARE_CONFIG: GeneratedPathsConfig = {
  * BASENAME matches the `index.json` default glob.
  */
 const SYNC_PR_FILES = JSON.stringify([
-  { filename: "vendor/stark-skills/tools/gru.ts", patch: "@@ -10,2 +10,3 @@\n keep\n+regenerated\n ctx" },
-  { filename: "dist/claude/stark-ops/skills/gru/SKILL.md", patch: "@@ -1,1 +1,2 @@\n a\n+b" },
+  { filename: "vendor/stark-skills/tools/stark_session.ts", patch: "@@ -10,2 +10,3 @@\n keep\n+regenerated\n ctx" },
+  { filename: "dist/claude/stark-ops/skills/stark-session/SKILL.md", patch: "@@ -1,1 +1,2 @@\n a\n+b" },
   { filename: "index.json", patch: "@@ -3,1 +3,2 @@\n x\n+y" },
   { filename: ".claude-plugin/marketplace.json", patch: "@@ -1,1 +1,2 @@\n a\n+b" },
   { filename: "web/src/__fixtures__/index.json", patch: "@@ -1,1 +1,2 @@\n a\n+b" },
@@ -628,8 +628,8 @@ const SYNC_PR_FILES = JSON.stringify([
 const SYNC_PAYLOAD: ReportFindingsPayload = {
   level: "xhigh",
   findings: [
-    { file: "vendor/stark-skills/tools/gru.ts", line: 11, short_summary: "vendor snapshot", summary: "s", verdict: "CONFIRMED" },
-    { file: "dist/claude/stark-ops/skills/gru/SKILL.md", line: 2, short_summary: "dist copy", summary: "s" },
+    { file: "vendor/stark-skills/tools/stark_session.ts", line: 11, short_summary: "vendor snapshot", summary: "s", verdict: "CONFIRMED" },
+    { file: "dist/claude/stark-ops/skills/stark-session/SKILL.md", line: 2, short_summary: "dist copy", summary: "s" },
     { file: "index.json", line: 4, short_summary: "root index", summary: "s" },
     { file: ".claude-plugin/marketplace.json", line: 2, short_summary: "marketplace index", summary: "s" },
     { file: "web/src/__fixtures__/index.json", line: 2, short_summary: "hand-written fixture", summary: "s" },
@@ -663,15 +663,15 @@ describe("generated-path routing", () => {
     const { plan } = syncPlan();
     const { bodyFindings } = partitionInlineVsBody(plan.findings, plan.inlineEligibleFiles, "low");
     const body = buildReviewBody("<!-- marker -->", plan.humanSummary, bodyFindings);
-    assert.match(body, /`vendor\/stark-skills\/tools\/gru\.ts:11`/);
-    assert.match(body, /`dist\/claude\/stark-ops\/skills\/gru\/SKILL\.md:2`/);
+    assert.match(body, /`vendor\/stark-skills\/tools\/stark_session\.ts:11`/);
+    assert.match(body, /`dist\/claude\/stark-ops\/skills\/stark-session\/SKILL\.md:2`/);
     assert.match(body, /`index\.json:4`/);
   });
 
   test("generated-path findings are not filed under the out-of-diff heading (STARK-6096)", () => {
     // End to end: planReview tags them, buildReviewBody groups on the tag. A
     // reader scanning the review must not see an in-diff CONFIRMED finding on
-    // `vendor/…/gru.ts:11` presented as being outside the PR's scope.
+    // `vendor/…/stark_session.ts:11` presented as being outside the PR's scope.
     const { plan } = syncPlan();
     // Which files were demoted is `plan.generated.entries` — the tool's own
     // answer for the globs this run passed. Re-deriving it from a hand-rolled
@@ -698,7 +698,7 @@ describe("generated-path routing", () => {
       !body.includes(OUT_OF_DIFF_HEADING),
       "no out-of-diff heading when every body finding is a generated-path one",
     );
-    assert.match(body, /`vendor\/stark-skills\/tools\/gru\.ts:11`/);
+    assert.match(body, /`vendor\/stark-skills\/tools\/stark_session\.ts:11`/);
   });
 
   test("a generated path outside the PR's diff is not called in-diff (STARK-6096)", () => {
@@ -736,7 +736,7 @@ describe("generated-path routing", () => {
 
   test("demotion changes the thread, never the severity or the disposition", () => {
     const { plan } = syncPlan();
-    const vendor = plan.findings.find((f) => f.file === "vendor/stark-skills/tools/gru.ts");
+    const vendor = plan.findings.find((f) => f.file === "vendor/stark-skills/tools/stark_session.ts");
     assert.ok(vendor);
     assert.equal(vendor.severity, "high", "severity is inferred from verdict, not from the path");
     assert.equal(vendor.classification, "fix", "the split must not re-classify a finding");
@@ -775,8 +775,8 @@ describe("generated-path routing", () => {
     assert.deepEqual(
       plan.generated.entries.map((e) => [e.file, e.line, e.pattern]),
       [
-        ["vendor/stark-skills/tools/gru.ts", 11, "vendor/**"],
-        ["dist/claude/stark-ops/skills/gru/SKILL.md", 2, "dist/**"],
+        ["vendor/stark-skills/tools/stark_session.ts", 11, "vendor/**"],
+        ["dist/claude/stark-ops/skills/stark-session/SKILL.md", 2, "dist/**"],
         ["index.json", 4, "index.json"],
         [".claude-plugin/marketplace.json", 2, ".claude-plugin/**"],
       ],
@@ -806,12 +806,12 @@ describe("generated-path routing", () => {
       config: DEFAULT_GENERATED_PATHS_CONFIG,
     });
     for (const f of [
-      "vendor/stark-skills/tools/gru.ts",
-      "dist/claude/stark-ops/skills/gru/SKILL.md",
+      "vendor/stark-skills/tools/stark_session.ts",
+      "dist/claude/stark-ops/skills/stark-session/SKILL.md",
       "bundles/stark-ops.json",
-      "catalog/stark-ops/skills/agnes.md",
+      "catalog/stark-ops/skills/stark-handover.md",
       "catalog/stark-analyze/commands/stark-fresh-eyes.md",
-      "catalog/standards/stand-down.md",
+      "catalog/standards/preflight.md",
       ".claude-plugin/marketplace.json",
       "index.json",
     ]) {
@@ -837,12 +837,12 @@ describe("generated-path routing", () => {
   test("a generated finding outside every hunk still carries its declared line", () => {
     const ctx = parsePrContext("sha", SYNC_PR_FILES);
     const plan = planReview(
-      { findings: [{ file: "vendor/stark-skills/tools/gru.ts", line: 999, summary: "s" }] },
+      { findings: [{ file: "vendor/stark-skills/tools/stark_session.ts", line: 999, summary: "s" }] },
       ctx,
       { agent: "claude", generatedPaths: GENERATED_PATHS },
     );
     assert.equal(plan.findings[0].line, null, "an out-of-hunk anchor is still dropped");
-    assert.match(plan.findings[0].body, /`vendor\/stark-skills\/tools\/gru\.ts:999`/);
+    assert.match(plan.findings[0].body, /`vendor\/stark-skills\/tools\/stark_session\.ts:999`/);
     assert.equal(plan.generated.entries[0].line, 999);
   });
 

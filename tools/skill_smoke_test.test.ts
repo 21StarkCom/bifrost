@@ -369,15 +369,14 @@ for (const name of SKILLS) {
 // 1b. Skills pinned model-invocable. A change to any decision below has to
 // change this table first.
 //
-// The worker family (STARK-6471, decided 2026-09-19): `agnes`, `gru` and
-// `minion` are launched unattended. valkyrie hands Gru and a Minion their brief
-// (`/gru start …`, `/minion STARK-n …`) as TEXT, and on a marketplace install
-// that resolves through the plugin (STARK-6469 — Claude Code's docs: the bare
-// form invokes the skill unless another command already uses the name; real
-// Minion transcripts resolve to `stark-ops:minion`). Agnes's brief is a goal,
-// `/goal /agnes STARK-n` (`/goal $agnes STARK-n` on Codex), which neither
-// runtime expands: she enters the skill only because the model invokes it. A
-// review that reads "auto-merges and poison-pills" and reaches for
+// The worker family (STARK-6471, decided 2026-09-19; STARK-20823 for the
+// stark-factory names): `solo-agent`, `orchestrator` and `executor` are
+// launched unattended. valkyrie hands an Orchestrator and an Executor their
+// brief as TEXT, and on a marketplace install that resolves through the plugin
+// (STARK-6469 — Claude Code's docs: the bare form invokes the skill unless
+// another command already uses the name). A Solo agent's brief is a goal,
+// which neither runtime expands: it enters the skill only because the model
+// invokes it. A review that reads "auto-merges and stands down" and reaches for
 // `disable-model-invocation` would leave that session forbidden to enter the
 // skill it was launched to run.
 //
@@ -408,9 +407,8 @@ for (const name of SKILLS) {
 // builds a web page loads it from the description; without it, the agent
 // builds the page with no rule cards and runs no Check.
 //
-// `orchestrator`, `executor`, `solo-agent` and `stark-factory-ticket`
-// (STARK-20823): the stark-factory copies of `gru`, `minion`, `agnes` and
-// `stark-ticket`, each pinned for the reason of its original.
+// `stark-factory-ticket` (STARK-20823): the stark-factory copy of
+// `stark-ticket`, pinned for the reason of its original.
 //
 // The value match mirrors Claude Code's own coercion: a string counts when it is
 // one of 1/true/yes/on, any case, so a quoted `"true"` disables the skill as
@@ -420,9 +418,6 @@ for (const name of SKILLS) {
 const WORKER_LAUNCH =
   "an unattended launch could then never enter the skill it was launched to run (STARK-6471)";
 const MODEL_INVOCABLE_SKILLS: Record<string, string> = {
-  agnes: WORKER_LAUNCH,
-  gru: WORKER_LAUNCH,
-  minion: WORKER_LAUNCH,
   "solo-agent": WORKER_LAUNCH,
   orchestrator: WORKER_LAUNCH,
   executor: WORKER_LAUNCH,
@@ -512,16 +507,15 @@ for (const name of SKILLS) {
 // ---------------------------------------------------------------------------
 // 6b. Every RELATIVE `.md` link out of a SKILL.md resolves. Check 6 above only
 //     covers the skill's own `references/` dir, which left the cross-directory
-//     links unguarded — `../../standards/help.md` from every skill, and since
-//     STARK-6182 `../../standards/worker-spine.md` +
-//     `../../standards/stand-down.md` from `/minion` and `/agnes` (the spine
-//     and the teardown contract now live in exactly one place precisely so the
-//     two workers cannot drift, which only holds while both links resolve) and
-//     `../minion/SKILL.md` from `/agnes`. Renaming a standards doc would
+//     links unguarded — `../../standards/help.md` from every skill, and
+//     `../../docs/worker-spine.md` + `../../docs/stand-down.md` from
+//     `/executor` and `/solo-agent` (the spine and the teardown contract live
+//     in exactly one place precisely so the two workers cannot drift, which
+//     only holds while both links resolve). Renaming a shared doc would
 //     otherwise break every pointer silently: nothing else reads these links.
 //
 //     The shared docs also link each OTHER (`stand-down.md` → `worker-spine.md`
-//     for gaps), which is the one link the two-workers-cannot-drift claim
+//     for the §5 runs), which is the one link the two-workers-cannot-drift claim
 //     actually rests on, in the one file no per-skill check ever reads — so
 //     they are link sources here too, not only link targets.
 // ---------------------------------------------------------------------------
@@ -539,7 +533,7 @@ for (const name of SKILLS) {
 // reads.
 const RELATIVE_MD_LINK_RE = /\]\((\.{1,2}\/[^)\s#]+\.md)(#[^)\s]*)?\)/g;
 
-// The standards docs point at each other as bare siblings (`worker-spine.md`),
+// The shared worker docs point at each other as bare siblings (`worker-spine.md`),
 // which the prefix rule above would exempt — and that link is the one the
 // "the two workers cannot drift" claim actually rests on. They carry no prose
 // placeholders and no install-time indirection, so they get the permissive
@@ -558,14 +552,10 @@ function brokenMdLinks(file: string, res: RegExp[]): string[] {
 }
 
 const SHARED_WORKER_DOCS = ["launch.md", "stand-down.md", "worker-spine.md"];
-// The directories that ship the shared worker docs: the Gru family's, and the
-// stark-factory copies (STARK-20823). One list, because the link check and the
-// pane-count guards below all walk it — a doc dir added to one and not the
-// other is a copy nothing reads.
-const SHARED_DOC_DIRS = ["standards", "plugins/stark-factory/docs"];
-// The dirs whose stand-down.md still counts panes by hand. The stark-factory
-// copy stands down by `valkyrie stop`, which runs the count in code (STARK-21032).
-const PANE_COUNT_DOC_DIRS = ["standards"];
+// The directories that ship the shared worker docs: stark-factory's
+// (STARK-20823). One list, because the link check and its count below both
+// walk it — a doc dir added to one and not the other is a copy nothing reads.
+const SHARED_DOC_DIRS = ["plugins/stark-factory/docs"];
 
 const LINK_SOURCES: { label: string; file: string; res: RegExp[] }[] = [
   ...SKILLS.map((name) => ({
@@ -584,14 +574,13 @@ const LINK_SOURCES: { label: string; file: string; res: RegExp[] }[] = [
 
 // The `existsSync` filter above is what lets a per-file link test disappear
 // instead of failing, so the count is pinned here: every shared worker doc must
-// still be a link SOURCE. A deleted or renamed `standards/*.md` drops out of
+// still be a link SOURCE. A deleted or renamed shared worker doc drops out of
 // LINK_SOURCES and reddens here rather than silently going unchecked.
 test("skill smoke: every shared worker doc is link-checked", () => {
   // Both lists non-empty FIRST. The expected count is derived from the same two
   // lists that build LINK_SOURCES, so emptying either one moves both sides of
   // the comparison together and `0 === 0` passes — with every per-file link test
-  // and the pane-count guard below silently gone with them (each is generated by
-  // iterating these lists). That is the vacuous-gate failure the count exists to
+  // silently gone with them (each is generated by iterating these lists). That is the vacuous-gate failure the count exists to
   // prevent, one level up.
   assert.ok(SHARED_DOC_DIRS.length > 0, "SHARED_DOC_DIRS is empty — nothing is link-checked at all");
   assert.ok(SHARED_WORKER_DOCS.length > 0, "SHARED_WORKER_DOCS is empty — nothing is link-checked at all");
@@ -612,27 +601,13 @@ for (const { label, file, res } of LINK_SOURCES) {
   });
 }
 
-// The stand-down pane-count check must not depend on `$CMUX_WORKSPACE_ID`
-// (STARK-7263). `muxctl panes` lists only the workspace that stamp names, and
-// the stamp goes stale when a tab is moved — so a bare `muxctl panes` check
-// printed nothing over a real count of 2, and a finished Minion read "check
-// failed", did not arm, and left agent, worktree and tab behind. The fix is two
-// steps (`muxctl whoami --json`, then `muxctl panes` under the literal
-// workspaceId it printed). The one-line `$(…)` form reads as equivalent and is
-// not: Claude Code's worktree-isolation guard refused the quoted `VAR="$(…)"`
-// spelling and passed the unquoted one (measured, 2.1.278), so whether a fold
-// even runs turns on a quote mark. A tidy-up that folds the steps together —
-// or drops the prefix — has to hit a red test.
-//
-// Commands are read out of the FENCED blocks, not every line. Keyed on the
-// literal `muxctl panes --json` across the whole file, the guard could not tell
-// a check from a sentence about one — prose quoting the old command was a
-// false red — while a bare check under the `list-panes` alias or the `--plain`
-// porcelain (the spelling muxctl's own session-start block recommends) matched
-// nothing and passed. `stripCodeFences` blanks fenced lines in place, so the
-// lines it changed are exactly the fenced ones — the fence markers included,
-// which are not commands, so they are dropped rather than handed to a caller
-// that counts lines.
+// Commands are read out of the FENCED blocks, not every line. Keyed on a
+// literal command across the whole file, a guard could not tell a check from a
+// sentence about one — prose quoting an old command was a false red — while a
+// check under another spelling matched nothing and passed. `stripCodeFences`
+// blanks fenced lines in place, so the lines it changed are exactly the fenced
+// ones — the fence markers included, which are not commands, so they are
+// dropped rather than handed to a caller that counts lines.
 function fencedLines(text: string): string[] {
   const prose = stripCodeFences(text).split("\n");
   return text
@@ -640,137 +615,16 @@ function fencedLines(text: string): string[] {
     .filter((line, i) => prose[i] !== line && !FENCE_RE.test(line));
 }
 
-for (const dir of PANE_COUNT_DOC_DIRS) {
-  test(`skill smoke: ${dir}/stand-down.md — pane count is workspace-stamp independent`, () => {
-    const text = fs.readFileSync(
-      path.join(REPO_ROOT, ...dir.split("/"), "stand-down.md"),
-      "utf8",
-    );
-    const commands = fencedLines(text);
-    // `hermod` is muxctl's old name: a check under it is held to the same form.
-    const panesLines = commands.filter((line) => /\b(muxctl|hermod)\s+(list-)?panes\b/.test(line));
-    assert.ok(panesLines.length > 0, "the pane-count check is gone");
-    for (const line of panesLines) {
-      assert.match(
-        line,
-        /^\s*CMUX_WORKSPACE_ID=<[^>$]+> muxctl (list-)?panes\b/,
-        `bare, computed-env or old-name \`muxctl panes\` check: ${line.trim()}`,
-      );
-    }
-    assert.ok(
-      commands.some((line) => /^\s*muxctl whoami --json\s*$/.test(line)),
-      "step 1 (whoami) is gone",
-    );
-    // ANY runtime-computed value, not just `$(…)`: backticks and `$ws` fold the
-    // steps just as well, and on a line of their own (`export …`) they never
-    // reach the per-line check above. Whole text, not just fences — fail closed.
-    assert.doesNotMatch(
-      text,
-      /CMUX_WORKSPACE_ID=["']?[$`]/,
-      "runtime-computed CMUX_WORKSPACE_ID — paste the literal `whoami` printed",
-    );
-    // Pin the claim, not only the absence of the sentence that got it wrong: a
-    // reworded "that is also a ground poison-pill refuses on" sails straight
-    // past a match on the old wording.
-    assert.match(
-      text,
-      /\*\*not\*\*\s+a\s+ground\s+poison-pill/,
-      "the doc no longer says a stale stamp is NOT a poison-pill refusal ground",
-    );
-    assert.doesNotMatch(
-      text,
-      /same\s+ground\s+poison-pill/,
-      "a stale stamp is NOT a poison-pill refusal ground (its dry run answers `completed`)",
-    );
-  });
-}
-
-// A worker in a tmux window on the Linux devbox stands down by the same doc. The
-// count tries cmux first, then tmux, in the order the spine's Title your tab uses,
-// and the tmux count reads back its own pane id: over a pane id that names no pane,
-// `tmux display` prints a blank line and exits 0 (tmux 3.8). muxctl's cmux count
-// cannot stand in for it, since its tmux transport makes every pane a cmux pane of
-// one surface. Claude's worktree guard refuses a `tmux` line carrying a variable,
-// and a subagent inherits `$TMUX_PANE` as it does `$CMUX_SURFACE_ID`.
-for (const dir of PANE_COUNT_DOC_DIRS) {
-  test(`skill smoke: ${dir}/stand-down.md — the count tries cmux, then tmux`, () => {
-    const text = fs.readFileSync(path.join(REPO_ROOT, ...dir.split("/"), "stand-down.md"), "utf8");
-    const commands = fencedLines(text).map((line) => line.trim());
-    const whoami = commands.indexOf("muxctl whoami --json");
-    const tmux = commands.indexOf(`tmux display -p -t <pane id> '#{pane_id} #{window_panes}'`);
-    assert.ok(tmux >= 0, "stand-down.md lost its tmux pane count, which reads back the pane id");
-    assert.ok(whoami >= 0 && whoami < tmux, "stand-down.md must count in cmux first, then in tmux");
-    for (const line of commands.filter((l) => l.startsWith("tmux "))) {
-      assert.ok(!line.includes("$"), `stand-down.md's tmux line carries a variable, which Claude's worktree guard refuses: ${line}`);
-    }
-    const subagent = /^## Never from inside a subagent.*\n([\s\S]*?)^## /m.exec(text)?.[1] ?? "";
-    assert.ok(subagent.includes("$TMUX_PANE"), "stand-down.md's subagent hard stop no longer names $TMUX_PANE");
-  });
-}
-
-// Gru's launch line (STARK-7122, STARK-7540, STARK-10154). The rule a tidy-up
-// can drop without anything else going red: Gru is never launched on the id of
-// a ticket it will work. The id names Gru's own worktree, and Gru's step 2
-// reads a live peer whose cwd ends in a ticket id as the Minion that owns it —
-// so it would read ITSELF as that ticket's Minion and never launch it. `valkyrie
-// gru` derives the id from its operand: the epic, or GRU-<n> from --tickets.
 const fencedLaunchLines = (file: string, launcher: RegExp): string[] =>
   fencedLines(fs.readFileSync(file, "utf8")).filter((line) => launcher.test(line));
 
-// The operand after `valkyrie gru` (or its stark-factory copy, `valkyrie
-// orchestrator`): one token, `--tickets <list>`, or a `( a | b )` alternation
-// of those.
-function gruLaunchOperands(line: string, verb = "gru"): string[] {
+// The operand after `valkyrie <verb>`: one token, `--tickets <list>`, or a
+// `( a | b )` alternation of those.
+function launchOperands(line: string, verb: string): string[] {
   const rest = line.trim().replace(new RegExp(`^valkyrie ${verb}\\s+`), "");
   const group = /^\(([^)]*)\)/.exec(rest);
   if (group) return (group[1] ?? "").split("|").map((alt) => alt.trim());
   return [/^--tickets\s+\S+/.exec(rest)?.[0] ?? rest.split(/\s+/)[0] ?? ""];
-}
-
-const LAUNCH_DOC = path.join(REPO_ROOT, "standards", "launch.md");
-
-test("skill smoke: standards/launch.md — Gru is never launched on a ticket it works", () => {
-  const file = LAUNCH_DOC;
-  const lines = fencedLaunchLines(file, /^\s*valkyrie gru\b/);
-  assert.equal(lines.length, 1, "expected exactly one fenced `valkyrie gru` launch form");
-  for (const line of lines) {
-    for (const operand of gruLaunchOperands(line)) {
-      assert.match(
-        operand,
-        /^(STARK-<epic>|--tickets\s+\S+)$/,
-        `Gru launched on something other than the epic or --tickets: ${line.trim()}`,
-      );
-    }
-    assert.match(line, /--minion-agent\b/, "the Minions' agent rides --minion-agent");
-    assert.match(line, /--agent\b/, "Gru's own runtime rides --agent");
-  }
-  assert.match(fs.readFileSync(file, "utf8"), /Never the id of a ticket Gru will work/);
-});
-
-// The three worker skills keep one launcher block: the shared launch doc. A
-// skill that grows its own copy again drifts from it.
-test("skill smoke: the worker skills point --new-tab at the one launch doc", () => {
-  for (const name of ["agnes", "gru", "minion"]) {
-    const text = fs.readFileSync(path.join(skillDir(name), "SKILL.md"), "utf8");
-    assert.ok(text.includes("](../../standards/launch.md)"), `skill/${name} no longer points --new-tab at standards/launch.md`);
-    assert.deepEqual(
-      fencedLaunchLines(path.join(skillDir(name), "SKILL.md"), /^\s*valkyrie (gru|minion|agnes)\b/),
-      [],
-      `skill/${name} carries its own fenced valkyrie launch line again`,
-    );
-  }
-});
-
-// The worker launchers moved from `muxctl ticket` (then `hermod ticket`) to
-// idun (STARK-10154), then to valkyrie (STARK-13714). A fenced `muxctl ticket`
-// line, or one under its old name `hermod`, left in any of the worker skills
-// would launch on a mux-control path that bypasses valkyrie's exit-code
-// contract and idun's managed Codex account.
-for (const file of ["skill/agnes/SKILL.md", "skill/gru/SKILL.md", "skill/minion/SKILL.md", "standards/launch.md"]) {
-  test(`skill smoke: ${file} — no fenced \`muxctl ticket\` launch line`, () => {
-    const lines = fencedLaunchLines(path.join(REPO_ROOT, ...file.split("/")), /^\s*(muxctl|hermod) ticket\b/);
-    assert.deepEqual(lines, [], `${file} still launches through muxctl ticket`);
-  });
 }
 
 // STARK-13714: idun's launch commands are forwards to valkyrie, and phase 5 of
@@ -785,119 +639,6 @@ test("skill smoke: skills, standards and agent docs launch through valkyrie", ()
     ...["CLAUDE.md", "AGENTS.md", "README.md"].map((name) => path.join(REPO_ROOT, name)),
   ];
   assert.deepEqual(matchLines(files, IDUN_LAUNCH_RE), [], "a skill, shared doc or agent doc names an idun launch command");
-});
-
-// STARK-11402: poison-pill's reaper always runs forced. It sends the quit at
-// once and closes the tab by its --timeout at the latest, whether or not the
-// agent exited, and before it touches the worktree. So the contract names that
-// timeout and that order, and never says the reaper waits for idle or that a
-// live lock owner stops it before the tab closes. Whitespace is collapsed so a
-// reflowed paragraph neither breaks the pin nor hides a banned phrase.
-test("skill smoke: standards — the poison-pill reaper does not wait for idle", () => {
-  const standDown = fs.readFileSync(path.join(REPO_ROOT, "standards", "stand-down.md"), "utf8").replace(/\s+/g, " ");
-  assert.ok(standDown.includes("`--timeout` (30 s by default)"), "stand-down.md no longer names the reaper's timeout");
-  assert.ok(standDown.includes("closes the tab before it touches the worktree"), "stand-down.md no longer says the reaper closes the tab first");
-  assert.doesNotMatch(
-    standDown,
-    /waits for you to go \**idle|idle detection|simply sits there|gives up \**before\** closing the tab/,
-    "stand-down.md describes the pre-forced reaper again",
-  );
-});
-
-// The worker skills point at the spine's §3 for the standing GO instead of
-// restating it, and check 6b reads only a link's file half, so the heading
-// those anchors land on and the rule under it are pinned here.
-test("skill smoke: standards — the standing GO lives in the spine's §3", () => {
-  const spine = fs.readFileSync(path.join(REPO_ROOT, "standards", "worker-spine.md"), "utf8");
-  assert.match(spine, /^## 3\. Verify live$/m, "worker-spine.md lost §3's heading, which the worker skills anchor");
-  const section = /^## 3\. Verify live\n([\s\S]*?)^## /m.exec(spine)?.[1] ?? "";
-  assert.ok(section.includes("standing GO"), "worker-spine.md §3 no longer carries the standing GO");
-  for (const skill of ["agnes", "gru", "minion"]) {
-    const text = fs.readFileSync(path.join(skillDir(skill), "SKILL.md"), "utf8");
-    assert.ok(text.includes("worker-spine.md#3-verify-live"), `${skill} no longer points at the spine's §3 for the standing GO`);
-  }
-});
-
-// Minion and Agnes point at the spine's §5 for the scope of the re-run after
-// `--fix` instead of restating it, and check 6b reads only a link's file half,
-// so the heading that anchor lands on and the scoped rule under it are pinned
-// here, as is §3's one start of the surface for each round. Whitespace is
-// collapsed so a reflowed paragraph neither breaks a pin nor hides the old rule.
-test("skill smoke: standards — the scoped re-run after --fix lives in the spine's §5", () => {
-  const spine = fs.readFileSync(path.join(REPO_ROOT, "standards", "worker-spine.md"), "utf8");
-  const heading = "## 5. Re-verify after `--fix`, and post the runs on the PR";
-  assert.ok(spine.split("\n").includes(heading), "worker-spine.md lost §5's heading, which the worker skills anchor");
-  const sectionOf = (title: string) =>
-    (spine.split(`\n${title}\n`)[1] ?? "").split(/\n## /)[0].replace(/\s+/g, " ");
-  const section = sectionOf(heading);
-  assert.ok(section.includes("smoke check"), "worker-spine.md §5 no longer scopes the re-run to what --fix changed plus a smoke check");
-  assert.ok(section.includes("second PR comment"), "worker-spine.md §5 no longer posts the re-run as a second PR comment");
-  const verify = sectionOf("## 3. Verify live");
-  assert.ok(verify.includes("once for each round of the live check"), "worker-spine.md §3 no longer starts the surface once for each round");
-  for (const skill of ["agnes", "gru", "minion"]) {
-    const text = fs.readFileSync(path.join(skillDir(skill), "SKILL.md"), "utf8").replace(/\s+/g, " ");
-    assert.ok(
-      text.includes("worker-spine.md#5-re-verify-after---fix-and-post-the-runs-on-the-pr"),
-      `${skill} no longer points at the spine's §5 for the scope of the re-run`,
-    );
-    assert.ok(!text.includes("re-run the live check after a `--fix` round and post that"), `${skill} restates the old full re-run after --fix`);
-  }
-});
-
-// Minion, Agnes and Gru's stamps write a ticket's stark-progress file by the
-// spine's one command instead of restating it, and check 6b reads only a
-// link's file half, so the heading those anchors land on and the atomic,
-// guard-safe command under it are pinned here. Claude's worktree guard refuses
-// a command carrying a backslash, so the quoting rule must not be `'\''`.
-test("skill smoke: standards — the progress-file rule lives in the spine", () => {
-  const spine = fs.readFileSync(path.join(REPO_ROOT, "standards", "worker-spine.md"), "utf8");
-  assert.match(spine, /^### Progress file$/m, "worker-spine.md lost its Progress file heading, which the worker skills anchor");
-  const section = /^### Progress file\n([\s\S]*?)^## /m.exec(spine)?.[1] ?? "";
-  assert.match(
-    section,
-    /^mkdir -p ~\/\.cache\/stark-progress && jq -n .* > ~\/\.cache\/stark-progress\/STARK-n\.json\.tmp && mv ~\/\.cache\/stark-progress\/STARK-n\.json\.tmp ~\/\.cache\/stark-progress\/STARK-n\.json$/m,
-    "worker-spine.md's Progress file no longer writes a .tmp and renames it over the file",
-  );
-  assert.ok(section.includes(`'"'"'`), "worker-spine.md's Progress file no longer quotes a ' as '\"'\"'");
-  assert.ok(!section.includes(`'\\''`), "worker-spine.md's Progress file quotes a ' with a backslash, which Claude's worktree guard refuses");
-  for (const file of ["skill/agnes/SKILL.md", "skill/gru/SKILL.md", "skill/minion/SKILL.md", "mods/stark-progress/README.md"]) {
-    const text = fs.readFileSync(path.join(REPO_ROOT, ...file.split("/")), "utf8");
-    assert.ok(text.includes("worker-spine.md#progress-file"), `${file} no longer points at the spine's progress-file rule`);
-  }
-});
-
-// All three workers title their own tab by the spine's one step: cmux first,
-// then tmux (the Linux devbox has no cmux), so neither path can drop out of
-// the step the skills anchor. A tmux window is the worker's own tab only when
-// it holds one pane, so the pane count is read before the rename. Claude's
-// worktree guard refuses a `muxctl` or `tmux` line carrying a variable, so no
-// line of the step may hold a `$`. Each skill's `#title-your-tab` link alone proves nothing: every launcher
-// paragraph cites the anchor for the guard measurement, so the step itself is
-// pinned (Gru's own line; Minion and Agnes run the spine whole).
-test("skill smoke: standards — the spine titles a cmux tab, else a tmux window", () => {
-  const spine = fs.readFileSync(path.join(REPO_ROOT, "standards", "worker-spine.md"), "utf8");
-  assert.match(spine, /^### Title your tab$/m, "worker-spine.md lost its Title your tab heading, which the worker skills anchor");
-  const section = /^### Title your tab\n([\s\S]*?)^### /m.exec(spine)?.[1] ?? "";
-  const lines = section.split("\n").map((line) => line.trim());
-  const cmux = lines.indexOf(`muxctl rename <surface UUID> "<ROLE> (<n>)"`);
-  const panes = lines.indexOf(`tmux display -p -t <pane id> '#{window_panes}'`);
-  const tmux = lines.indexOf(`tmux rename-window -t <pane id> "<ROLE> (<n>)"`);
-  assert.ok(cmux >= 0, "worker-spine.md's Title your tab lost its cmux rename");
-  assert.ok(panes >= 0, "worker-spine.md's Title your tab lost its tmux pane count");
-  assert.ok(tmux >= 0, "worker-spine.md's Title your tab lost its tmux rename");
-  assert.ok(cmux < panes && panes < tmux, "worker-spine.md's Title your tab must try cmux, then count the tmux window's panes, then rename it");
-  for (const line of lines.filter((l) => l.startsWith("muxctl ") || l.startsWith("hermod ") || l.startsWith("tmux "))) {
-    assert.ok(!line.includes("$"), `worker-spine.md's Title your tab line carries a variable, which Claude's worktree guard refuses: ${line}`);
-  }
-  const step: Record<string, string> = {
-    agnes: "Run [the worker spine](../../standards/worker-spine.md) — bind and read",
-    gru: "**Title your tab**, if you are in cmux or tmux — the mechanics are [the worker spine's](../../standards/worker-spine.md#title-your-tab)",
-    minion: "Run [the worker spine](../../standards/worker-spine.md) — bind and read",
-  };
-  for (const [skill, phrase] of Object.entries(step)) {
-    const text = fs.readFileSync(path.join(skillDir(skill), "SKILL.md"), "utf8").replace(/\s+/g, " ");
-    assert.ok(text.includes(phrase), `${skill} no longer titles its tab by the spine's step: ${phrase}`);
-  }
 });
 
 /** `<repo-relative file>:<line>` of each match of `re` in `files`; a match may span lines. */
@@ -921,43 +662,12 @@ function filesUnder(dirs: string[]): string[] {
   );
 }
 
-// STARK-13523 retired Kevin, the request desk for one repo. A worker runs its
-// own repo's release chain by the spine's §8. A need in another repo goes to
-// a worker there (STARK-13637): a Minion reports it `blocked` and Gru files the
-// sub-ticket, launches its Minion and sends `unblocked`; Agnes, with no
-// leader, files the sub-ticket and launches its Agnes herself. Gru carries
-// none of the gates STARK-13637 removed. In a no-queue repo whose done is
-// *released*, Gru's merge hold lasts until the previous `done`, so two release
-// chains never run there at once. No skill, shared doc, config or agent doc
-// names the retired desk again: a substring match, as the ticket's acceptance
-// grep is, so `kevin_idle` counts.
-test("skill smoke: §8 — a worker releases its own repo and routes another repo's need", () => {
-  const spine = fs.readFileSync(path.join(REPO_ROOT, "standards", "worker-spine.md"), "utf8");
-  const section = /^## 8\. Releases and other repos\n([\s\S]*)/m.exec(spine)?.[1] ?? "";
-  assert.ok(section.includes("**A release of your own repo is yours.**"), "worker-spine.md §8 no longer gives a worker its own release");
-  assert.ok(section.includes("**A need in another repo is a `blocked`.**"), "worker-spine.md §8 no longer makes another repo's need a `blocked`");
-  const flat = section.replace(/\s+/g, " ");
-  assert.ok(flat.includes("**With a leader** (`/minion`): report it to your leader"), "worker-spine.md §8 no longer has a led worker report it");
-  assert.ok(flat.includes("**With no leader** (`/agnes`): comment it on your ticket"), "worker-spine.md §8 no longer has Agnes stop on it");
-  for (const step of ["alfred task new --on-repo", "valkyrie agnes STARK-m"]) {
-    assert.ok(!flat.includes(step), `worker-spine.md §8 has a worker file or launch work in another repo again: ${step}`);
-  }
-  const gaps = (/^## 6\. Gaps\n([\s\S]*?)^## /m.exec(spine)?.[1] ?? "").replace(/\s+/g, " ");
-  assert.ok(gaps.includes("only when the gap clears the root rules' ticket bar"), "worker-spine.md §6 no longer limits a follow-up to the ticket bar");
-  assert.ok(!gaps.includes("fits the sitting"), "worker-spine.md §6 fixes side work again");
-  const gru = fs.readFileSync(path.join(skillDir("gru"), "SKILL.md"), "utf8").replace(/\s+/g, " ");
-  assert.ok(
-    gru.includes("hold its merge until the previous `done` is confirmed. In a repo whose done is *released*, that `done` comes after the release"),
-    "gru lifts a no-queue repo's merge hold before the previous release ends",
-  );
-  assert.ok(gru.includes("send that Minion `unblocked <what cleared it>`"), "gru no longer sends a cleared Minion `unblocked`");
-  assert.doesNotMatch(
-    gru,
-    /operator did not name|the operator decides whether|operator's call, not yours|operator's to sweep|registry is the operator's|run by the operator|ask the operator nothing/,
-    "gru gives a step back to the operator",
-  );
-  const minion = fs.readFileSync(path.join(skillDir("minion"), "SKILL.md"), "utf8");
-  assert.ok(minion.includes("**`unblocked` resumes you.**"), "minion lost its `unblocked` resume");
+// STARK-13523 retired Kevin, the request desk for one repo. No skill, shared
+// doc, config or agent doc names the retired desk again: a substring match, as
+// the ticket's acceptance grep is, so `kevin_idle` counts. The spine's §8, which
+// routes a worker's release and another repo's need, is pinned on the
+// stark-factory copy below.
+test("skill smoke: no skill, shared doc, config or agent doc names the retired Kevin desk", () => {
   const hits = [
     ...filesUnder(["skill", "standards", "plugins", "global"]),
     ...["CLAUDE.md", "AGENTS.md", "README.md"].map((name) => path.join(REPO_ROOT, name)),
@@ -967,8 +677,8 @@ test("skill smoke: §8 — a worker releases its own repo and routes another rep
   assert.deepEqual(hits, [], "a skill, shared doc, config or agent doc names the retired Kevin desk");
 });
 
-// STARK-12113: cloud dispatch is deprecated (no cloud seats), so Gru works
-// every ticket with a Minion, and /stark-ticket writes no routing verdict.
+// STARK-12113: cloud dispatch is deprecated (no cloud seats), so a leader works
+// every ticket with a worker, and /stark-ticket writes no routing verdict.
 // This is that ticket's acceptance grep, over the same trees, plus the marker
 // it misses: the old `merge <PR> for STARK-n` request carries no "cloud"
 // word, and "cloud routing" / "cloud-routed" end past `route`. So no one
@@ -984,64 +694,29 @@ test("skill smoke: skills, standards and agent docs carry no cloud route", () =>
   assert.deepEqual(matchLines(files, CLOUD_ROUTE_RE), [], "the cloud route is back (STARK-12113 removed it)");
 });
 
-// STARK-10523: a Minion whose brief reads `leader operator` reports in its own
-// tab, and `--new-tab --leader operator` is a launch shape of its own. The
-// two-shape count ("no third shape") must not come back, while the rule that
-// some shape always receives the report stays. Its wait for the operator's
-// `stand down` is a stand-down term, so the shared contract carries it.
-test("skill smoke: minion — the operator-leader shape", () => {
-  const minion = fs.readFileSync(path.join(skillDir("minion"), "SKILL.md"), "utf8");
-  const standDown = fs.readFileSync(path.join(REPO_ROOT, "standards", "stand-down.md"), "utf8");
-  const launch = fs.readFileSync(LAUNCH_DOC, "utf8").replace(/\s+/g, " ");
-  const fence = fencedLaunchLines(LAUNCH_DOC, /^\s*valkyrie minion\b/);
-  assert.ok(fence.some((line) => /--leader <peer>\|operator\b/.test(line)), "the valkyrie minion line no longer passes --leader operator through");
-  assert.ok(minion.includes("**`leader operator`:**"), "minion's Reporting lost the operator route");
-  assert.ok(launch.includes("**Minion, `leader operator`:**"), "the launch doc lost the operator-leader shape");
-  assert.ok(!launch.includes("no third shape"), "the launch doc still counts two launch shapes");
-  assert.ok(launch.includes("no launch in which nobody receives a Minion's report"), "the launch doc lost the rule that some launch receives the report");
-  assert.ok(standDown.includes("brief reads `leader operator` waits for one word"), "stand-down.md lost the operator-led Minion's wait");
-});
-
-// Gru stands down at the end of a finished run, but only in the worktree
-// valkyrie made for its launch id: any other path is a session that is not
-// Gru's to close. Its branch was never pushed, so the contract carries Gru's
-// own unpushed check, and Gru deletes the branch that no cleanup reaches.
-test("skill smoke: gru — stands down only in its own worktree, after a finished run", () => {
-  const gru = fs.readFileSync(path.join(skillDir("gru"), "SKILL.md"), "utf8");
-  const standDown = fs.readFileSync(path.join(REPO_ROOT, "standards", "stand-down.md"), "utf8").replace(/\s+/g, " ");
-  const terms = fs.readFileSync(path.join(skillDir("gru"), "references", "stand-down.md"), "utf8").replace(/\s+/g, " ");
-  const section = (gru.split("\n## Stand down\n")[1] ?? "").split("\n## ")[0].replace(/\s+/g, " ");
-  assert.ok(section.includes("](../../standards/stand-down.md)"), "gru's Stand down no longer runs the shared contract");
-  assert.ok(section.includes("](references/stand-down.md)"), "gru's Stand down no longer points at its terms");
-  for (const text of [section, terms]) {
-    assert.ok(text.includes("names no blocked or held ticket and no open question"), "gru stands down with a ticket still blocked, held or open");
-  }
-  assert.ok(section.includes("only in the worktree valkyrie made for your launch id"), "gru's Stand down lost its own-worktree rule");
-  assert.ok(terms.includes("Its last path segment must be your launch id"), "gru stands down outside its own worktree again");
-  assert.ok(terms.includes("`muxctl poison-pill --delete-branch --json`"), "gru's stand-down no longer deletes its branch");
-  assert.ok(gru.replace(/\s+/g, " ").includes("Then [stand down](#stand-down)."), "gru's step 6 no longer ends in the stand-down");
-  assert.ok(standDown.includes("`git -C <that path> log --oneline HEAD --not --remotes`"), "stand-down.md lost Gru's unpushed check");
-  assert.ok(standDown.includes("`/gru` at the end of a finished run"), "stand-down.md no longer names /gru as a caller");
-});
-
 // ---------------------------------------------------------------------------
-// 4b. The stark-factory copies (STARK-20823). `orchestrator`, `executor` and
-//     `solo-agent` copy `gru`, `minion` and `agnes` under new names, and
-//     `plugins/stark-factory/docs/` copies their three shared docs. Each case above that
-//     names an original file has its copy here, on the copied files. The link
-//     check reaches `plugins/stark-factory/docs/` through
-//     SHARED_DOC_DIRS.
+// 4b. The worker family: stark-factory (STARK-20823). `orchestrator`,
+//     `executor`, `solo-agent` and `supervisor` live in
+//     `plugins/stark-factory/skills/`, and their three shared docs (the spine,
+//     the stand-down and the launch doc) in `plugins/stark-factory/docs/`. The
+//     link check reaches those docs through SHARED_DOC_DIRS.
 // ---------------------------------------------------------------------------
 
 const FACTORY_DOCS = path.join(PLUGINS_ROOT, "stark-factory", "docs");
 const FACTORY_LAUNCH_DOC = path.join(FACTORY_DOCS, "launch.md");
 const FACTORY_WORKERS = ["solo-agent", "orchestrator", "executor"];
 
+// The Orchestrator's launch line (STARK-7122, STARK-7540, STARK-10154). The
+// rule a tidy-up can drop without anything else going red: the Orchestrator is
+// never launched on the id of a ticket it will work. The id names its own
+// worktree, and its step 2 reads a live peer whose cwd ends in a ticket id as
+// the Executor that owns it — so it would read ITSELF as that ticket's
+// Executor and never launch it.
 test("skill smoke: plugins/stark-factory/docs/launch.md — Orchestrator is never launched on a ticket it works", () => {
   const lines = fencedLaunchLines(FACTORY_LAUNCH_DOC, /^\s*valkyrie launch orchestrator\b/);
   assert.equal(lines.length, 1, "expected exactly one fenced `valkyrie launch orchestrator` launch form");
   for (const line of lines) {
-    for (const operand of gruLaunchOperands(line, "launch orchestrator")) {
+    for (const operand of launchOperands(line, "launch orchestrator")) {
       assert.match(
         operand,
         /^(<epic>|--tickets\s+\S+)$/,
@@ -1054,6 +729,8 @@ test("skill smoke: plugins/stark-factory/docs/launch.md — Orchestrator is neve
   assert.match(fs.readFileSync(FACTORY_LAUNCH_DOC, "utf8"), /Never the id of a ticket Orchestrator will work/);
 });
 
+// The three worker skills keep one launcher block: the shared launch doc. A
+// skill that grows its own copy again drifts from it.
 test("skill smoke: the stark-factory worker skills point --new-tab at their one launch doc", () => {
   for (const name of FACTORY_WORKERS) {
     const text = fs.readFileSync(path.join(skillDir(name), "SKILL.md"), "utf8");
@@ -1066,6 +743,11 @@ test("skill smoke: the stark-factory worker skills point --new-tab at their one 
   }
 });
 
+// The worker launchers moved from `muxctl ticket` (then `hermod ticket`) to
+// idun (STARK-10154), then to valkyrie (STARK-13714). A fenced `muxctl ticket`
+// line, or one under its old name `hermod`, left in any of the worker skills
+// would launch on a mux-control path that bypasses valkyrie's exit-code
+// contract and idun's managed Codex account.
 for (const file of ["plugins/stark-factory/skills/solo-agent/SKILL.md", "plugins/stark-factory/skills/orchestrator/SKILL.md", "plugins/stark-factory/skills/executor/SKILL.md", "plugins/stark-factory/docs/launch.md"]) {
   test(`skill smoke: ${file} — no fenced \`muxctl ticket\` launch line`, () => {
     const lines = fencedLaunchLines(path.join(REPO_ROOT, ...file.split("/")), /^\s*(muxctl|hermod) ticket\b/);
@@ -1108,6 +790,9 @@ test("skill smoke: plugins/stark-factory/docs — the stand-down keeps only the 
   assert.ok(standDown.includes("**Never from a subagent.**") && standDown.includes("`$TMUX_PANE`"), "stand-down.md lost its subagent hard stop");
 });
 
+// The worker skills point at the spine's §3 for the standing GO instead of
+// restating it, and check 6b reads only a link's file half, so the heading
+// those anchors land on and the rule under it are pinned here.
 test("skill smoke: plugins/stark-factory/docs — the standing GO lives in the spine's §3", () => {
   const spine = fs.readFileSync(path.join(FACTORY_DOCS, "worker-spine.md"), "utf8");
   assert.match(spine, /^## 3\. Verify live$/m, "worker-spine.md lost §3's heading, which the worker skills anchor");
@@ -1119,6 +804,11 @@ test("skill smoke: plugins/stark-factory/docs — the standing GO lives in the s
   }
 });
 
+// The workers point at the spine's §5 for the scope of the re-run after
+// `--fix` instead of restating it, and check 6b reads only a link's file half,
+// so the heading that anchor lands on and the scoped rule under it are pinned
+// here, as is §3's one start of the surface for each round. Whitespace is
+// collapsed so a reflowed paragraph neither breaks a pin nor hides the old rule.
 test("skill smoke: plugins/stark-factory/docs — the scoped re-run after --fix lives in the spine's §5", () => {
   const spine = fs.readFileSync(path.join(FACTORY_DOCS, "worker-spine.md"), "utf8");
   const heading = "## 5. Re-verify after `--fix`, and post the runs on the PR";
@@ -1140,6 +830,11 @@ test("skill smoke: plugins/stark-factory/docs — the scoped re-run after --fix 
   }
 });
 
+// The workers' stamps write a ticket's progress file by the spine's one
+// command instead of restating it, and check 6b reads only a link's file half,
+// so the heading those anchors land on and the atomic, guard-safe command under
+// it are pinned here. Claude's worktree guard refuses a command carrying a
+// backslash, so the quoting rule must not be `'\''`.
 test("skill smoke: plugins/stark-factory/docs — the progress-file rule lives in the spine", () => {
   const spine = fs.readFileSync(path.join(FACTORY_DOCS, "worker-spine.md"), "utf8");
   assert.match(spine, /^### Progress file$/m, "worker-spine.md lost its Progress file heading, which the worker skills anchor");
@@ -1169,6 +864,13 @@ test("skill smoke: plugins/stark-factory/docs — the launch titles the tab, and
   }
 });
 
+// A worker runs its own repo's release chain by the spine's §8. A need in
+// another repo goes to a worker there (STARK-13637): an Executor reports it
+// `blocked` and the Orchestrator files the sub-ticket, launches its Executor
+// and sends `unblocked`; a Solo agent, with no leader, comments it on its
+// ticket and stops. In a no-queue repo whose done is *released*, the
+// Orchestrator's merge hold lasts until the previous `done`, so two release
+// chains never run there at once.
 test("skill smoke: plugins/stark-factory/docs §8 — a worker releases its own repo and routes another repo's need", () => {
   const spine = fs.readFileSync(path.join(FACTORY_DOCS, "worker-spine.md"), "utf8");
   const section = /^## 8\. Releases and other repos\n([\s\S]*)/m.exec(spine)?.[1] ?? "";
@@ -1198,6 +900,11 @@ test("skill smoke: plugins/stark-factory/docs §8 — a worker releases its own 
   assert.ok(executor.includes("**`unblocked` resumes you.**"), "executor lost its `unblocked` resume");
 });
 
+// STARK-10523: an Executor whose brief reads `leader operator` reports in
+// its own tab, and `--leader operator` is a launch shape of its own. The
+// two-shape count ("no third shape") must not come back, while the rule that
+// some shape always receives the report stays. Its wait for the operator's
+// `stand down` is a stand-down term, so the shared contract carries it.
 test("skill smoke: executor — the operator-leader shape", () => {
   const executor = fs.readFileSync(path.join(skillDir("executor"), "SKILL.md"), "utf8");
   const standDown = fs.readFileSync(path.join(FACTORY_DOCS, "stand-down.md"), "utf8");
@@ -1211,6 +918,9 @@ test("skill smoke: executor — the operator-leader shape", () => {
   assert.ok(standDown.includes("brief reads `leader operator` waits for one word"), "stand-down.md lost the operator-led Executor's wait");
 });
 
+// The Orchestrator stands down at the end of a finished run, but only in the
+// worktree valkyrie made for its launch id: any other path is a session that
+// is not its to close. `valkyrie stop` removes that worktree and its branch.
 test("skill smoke: orchestrator — stands down only in its own worktree, after a finished run", () => {
   const orchestrator = fs.readFileSync(path.join(skillDir("orchestrator"), "SKILL.md"), "utf8");
   const standDown = fs.readFileSync(path.join(FACTORY_DOCS, "stand-down.md"), "utf8").replace(/\s+/g, " ");

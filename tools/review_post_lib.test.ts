@@ -140,11 +140,11 @@ test("buildReviewBody: generated-path findings do not sit under the out-of-diff 
   // thread because its path is generated, filed under a heading that says it
   // was outside the diff — which reads as "out of scope".
   const body = buildReviewBody("MARKER", "summary", [
-    makeFinding({ title: "gru drift", file: "vendor/stark-skills/tools/gru.ts", line: 11, body_reason: "generated_path" }),
+    makeFinding({ title: "session drift", file: "vendor/stark-skills/tools/stark_session.ts", line: 11, body_reason: "generated_path" }),
   ]);
   assert.doesNotMatch(body, /out-of-diff/);
   assert.match(body, /## Findings on generated paths — withheld from inline threads/);
-  assert.match(body, /vendor\/stark-skills\/tools\/gru\.ts:11/);
+  assert.match(body, /vendor\/stark-skills\/tools\/stark_session\.ts:11/);
 });
 
 test("buildReviewBody: the generated heading claims neither in-diff nor out-of-diff", () => {

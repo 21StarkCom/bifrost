@@ -1,10 +1,10 @@
 # Bifröst
 
-Thirty-nine skills and the TypeScript tools they call, served straight from this tree as an eight-plugin Claude Code marketplace. There is no build step: `skill/<name>/SKILL.md` is the artifact, and it ships when its PR merges.
+Thirty-six skills and the TypeScript tools they call, served straight from this tree as an eight-plugin Claude Code marketplace. There is no build step: `skill/<name>/SKILL.md` is the artifact, and it ships when its PR merges.
 
 **Status:** a public repo and a one-user personal playground. It is not production, and nothing here promises support to anyone but its author.
 
-It exists so that one operator's way of working (how a ticket is written, a spec gated, a PR reviewed and merged, a session opened and handed over) lives in one place as skills any agent can run. Claude Code is the only install target. The skills are runtime-neutral, except /stark-memory, which tidies Claude Code's own auto-memory: Codex runs the same `skill/` + `tools/` trees (`/agnes` is `$agnes` on Codex), and Codex and Gemini are also dispatched as review agents.
+It exists so that one operator's way of working (how a ticket is written, a spec gated, a PR reviewed and merged, a session opened and handed over) lives in one place as skills any agent can run. Claude Code is the only install target. The skills are runtime-neutral, except /stark-memory, which tidies Claude Code's own auto-memory: Codex runs the same `skill/` + `tools/` trees (`/stark-session` is `$stark-session` on Codex), and Codex and Gemini are also dispatched as review agents.
 
 It absorbed the stark-skills repo, which is archived.
 
@@ -12,9 +12,9 @@ It absorbed the stark-skills repo, which is archived.
 
 *The Rainbow Road Between Source and Session*
 
-**The name.** Bifröst (Bilröst in Grímnismál) is the burning, three-coloured rainbow bridge that joins Midgard, the world of humans, to Asgard. Heimdall guards it from Himinbjörg, the gods ride over it daily to hold court at the Well of Urðr, and it is fated to shatter at Ragnarök when the sons of Muspell ride across (Gylfaginning). Its skills /gru, /minion and /agnes come from Despicable Me (2010): Gru the supervillain, his yellow Minions, and Agnes, the youngest of the girls he adopts.
+**The name.** Bifröst (Bilröst in Grímnismál) is the burning, three-coloured rainbow bridge that joins Midgard, the world of humans, to Asgard. Heimdall guards it from Himinbjörg, the gods ride over it daily to hold court at the Well of Urðr, and it is fated to shatter at Ragnarök when the sons of Muspell ride across (Gylfaginning).
 
-The rainbow bridge is how the gods reach the world, and bifrost is how the operator's craft reaches every agent. One public source tree holds thirty-nine skills and the tools they call, served straight from the tree as an eight-plugin Claude Code marketplace, with no build step. Cross the bridge and you meet a crew out of Despicable Me. `/gru` takes an epic and drives it with one Minion per ticket. `/minion` owns a single ticket through the whole spine. `/agnes`, named for the youngest girl Gru adopts and never one of his Minions, carries a ticket alone with no Gru at all. Their board is [alfred](https://github.com/21StarkCom/alfred), their horses are [mux-control](https://github.com/21StarkCom/mux-control)'s tabs, valkyrie, from [idun](https://github.com/21StarkCom/idun), launches them, their PRs pass through ghx, and [frigg](https://github.com/21StarkCom/frigg) tells them where each repo lives. Beyond them wait a spec-to-code pipeline, a jury of Claude, Codex and Gemini, and a review poster that never posts the same review twice. When code must die, `/stark-bury` carries it down to [nastrond](https://github.com/21StarkCom/nastrond). The quest stepped onto the bridge. Gru called a Minion, and muxctl saddled up.
+The rainbow bridge is how the gods reach the world, and bifrost is how the operator's craft reaches every agent. One public source tree holds thirty-six skills and the tools they call, served straight from the tree as an eight-plugin Claude Code marketplace, with no build step. Cross the bridge and you meet the stark-factory crew. `/orchestrator` takes an epic and drives it with one Executor per ticket. `/executor` owns a single ticket through the whole spine. `/solo-agent` carries a ticket alone, with no Orchestrator at all, and `/supervisor` rides ahead of a column of epics, one Orchestrator for each. Their tickets wait in Jira or ClickUp behind ticketctl, their horses are [mux-control](https://github.com/21StarkCom/mux-control)'s tabs, valkyrie, from [idun](https://github.com/21StarkCom/idun), launches them, and their PRs pass through gh or ghx. Beyond them wait a spec-to-code pipeline, a jury of Claude, Codex and Gemini, and a review poster that never posts the same review twice. When code must die, `/stark-bury` carries it down to [nastrond](https://github.com/21StarkCom/nastrond). The quest stepped onto the bridge. The Orchestrator called an Executor, and valkyrie saddled up.
 
 **Supporting cast.** Every crossing passes a sentry: [.github](https://github.com/21StarkCom/.github), the org's public front door and home of this saga, hosts the one reusable gitleaks workflow that more than forty fleet repos pin by SHA, scanning only the commits a change brings.
 
@@ -76,16 +76,19 @@ stark-factory is a self-contained plugin in `plugins/stark-factory/`. One instal
    ```
 
 2. Answer the options dialog: the Executors an Orchestrator keeps alive (3), the GitHub CLI (`gh` or `ghx`), and the Slack List switch (off). `/plugin configure stark-factory@bifrost` changes them later. The skills read them on Claude and on Codex through the plugin's `tools/factory_options.ts`: [the options doc](plugins/stark-factory/docs/options.md) says what each one changes.
-3. Install the CLIs from the GetEvinced tap, then write the ticketctl config:
+3. Sign in to GitHub first: the GetEvinced tap is a private repo, so `brew tap` clones it with your GitHub login. Then install the CLIs from the tap, and write the ticketctl config:
 
    ```
+   brew install gh
+   gh auth login
+   gh auth setup-git
    brew tap getevinced/tap
-   brew install gh jq node GetEvinced/tap/ticketctl GetEvinced/tap/valkyrie GetEvinced/tap/muxctl GetEvinced/tap/ghx
+   brew install jq node GetEvinced/tap/ticketctl GetEvinced/tap/valkyrie GetEvinced/tap/muxctl GetEvinced/tap/ghx
    ticketctl config init
    ```
 
    With the GitHub CLI option at `gh`, `ghx` is optional: without it, an Orchestrator skips the branch cleanup at the end of its run. Add `GetEvinced/tap/slackctl` for the Slack List. A formula of the same name from `21StarkCom/tap` blocks its install: run `brew uninstall <formula>` first.
-4. Run the doctor in the checkout of a repo that you will work in: `/stark-factory:stark-factory-doctor` (`$stark-factory-doctor` on Codex). Its tool, `tools/factory_doctor.ts`, prints one line for each check and the fix of each red one, and exits 1 on a red line.
+4. Run the doctor in the checkout of a repo that you will work in: `/stark-factory:stark-factory-doctor` (`$stark-factory-doctor` on Codex). Its tool, `tools/factory_doctor.ts`, prints one line for each check and the fix of each red one, and exits 1 on a red line. On Codex, when `~/.agents/skills` lacks a factory skill, its `codex:` line prints the command that links it.
 
 On Claude, a factory worker asks the operator its questions in the Interview pane (its `ask` tool) and keeps working; on Codex, or with no pane, it ends its message on a `Needs you` line. [The charter](plugins/stark-factory/docs/charter.md#ask) holds the rule.
 
@@ -110,7 +113,7 @@ Codex reads the same skills from a clone: idavoll links them in at session start
 
 ## Skills
 
-39 skills in eight plugins. Each skill's `SKILL.md` is its own documentation.
+36 skills in eight plugins. Each skill's `SKILL.md` is its own documentation.
 
 ### stark-plan: spec and ticket authoring
 
@@ -137,7 +140,7 @@ The pipeline has two stages: you gate the spec at `/stark-author`, and checks ga
 | [`/stark-logging`](skill/stark-logging/SKILL.md) | Guidance for adding, changing or reviewing application logging: levels, structure, what a useful line carries. |
 | [`/stark-fresh-eyes`](skill/stark-fresh-eyes/SKILL.md) | One zero-context subagent re-verifies a doc's claims by a different method and reports defects only. Never a second round. |
 
-### stark-ops: sessions, releases and workers
+### stark-ops: sessions, releases and operations
 
 | Skill | What it does |
 |---|---|
@@ -147,15 +150,8 @@ The pipeline has two stages: you gate the spec at `/stark-author`, and checks ga
 | [`/stark-gha-cost`](skill/stark-gha-cost/SKILL.md) | Diagnoses and cuts GitHub Actions and Advanced Security billing for an org or enterprise. |
 | [`/stark-bury`](skill/stark-bury/SKILL.md) | Retires code into the nastrond graveyard: bury before delete, and every step that cannot be undone waits for the operator. |
 | [`/stark-memory`](skill/stark-memory/SKILL.md) | Audits and tidies Claude Code auto-memory under its load and recall caps. Dry-run by default; `--apply` writes. |
-| [`/gru`](skill/gru/SKILL.md) | Drives an epic or a list of tickets to done, one Minion per ticket, and confirms each `done` from the merged PR and the board. A Gru launched with a muninn leader reports to odin's chief in place of the operator. |
-| [`/super-gru`](skill/super-gru/SKILL.md) | Drives a list of epics to done with one Gru for each epic, one after another or a few at once, as the muninn leader of each Gru. |
-| [`/minion`](skill/minion/SKILL.md) | Owns one ticket for Gru through ticket → PR → review → merge → close, and reports through native messaging when available or the `muxctl msg` fallback. |
-| [`/agnes`](skill/agnes/SKILL.md) | Carries one ticket alone and unattended, with no Gru: confirms its own merge and close, then stands down. |
-| [`/stark-run-list`](skill/stark-run-list/SKILL.md) | Makes a Slack List that mirrors a Gru or Super-Gru run, one row for each epic and each ticket, and keeps it current until the run ends. |
 | [`/stark-rich-text`](skill/stark-rich-text/SKILL.md) | Names the command for rich text: Markdown through `frigg slack send` for Slack and `frigg atlassian issue` for Jira, and Markdown as it is for GitHub. No code that builds Block Kit or ADF. Loads on its own before an agent writes such text. |
 | [`/stark-office`](skill/stark-office/SKILL.md) | Sends Office and PDF work to the plume tools: the `plume-xlsx` recipes to read, edit, prove and make a workbook, and `--help` for `plume-docx`, `plume-pptx`, `plume-pdf` and `plume-font`. No Python. Loads on its own when a task has such a file. |
-
-/minion and /agnes run the same two shared docs, so their review gate and merge path cannot drift: [standards/worker-spine.md](standards/worker-spine.md) (bind → implement → verify live → PR → review by what it changes → merge → close) and [standards/stand-down.md](standards/stand-down.md) (the tab teardown after a `done`). A worker runs its own repo's release chain, and sends a need in another repo to a worker there, both by the spine's §8: a Minion reports it `blocked` for Gru to file and launch, and Agnes files and launches it herself.
 
 stark-ops also ships three hooks, all declared on the stark-ops entry of the manifest, so they install and update with that plugin:
 
@@ -208,9 +204,11 @@ The weekly agent-doc sweep runs on the devbox, not as a Mac job. It triages the 
 | [`/stark-factory-doctor`](plugins/stark-factory/skills/stark-factory-doctor/SKILL.md) | Checks each part the factory needs on this machine (Claude Code, the Interview mod, Node, the plugin's options, `gh`, ticketctl and the repo's map, valkyrie's host contract, `ghx`, `slackctl` when the Slack List is on, `jq`, cmux or tmux, the Codex links) and prints the fix of each part that fails. |
 | [stark-factory-progress mod](mods/stark-factory-progress/README.md) | Shows a live pane of each Orchestrator, Executor and Solo agent run beside the chat: where each ticket is, and whether its worker makes progress. |
 
+/executor and /solo-agent run the same two shared docs, so their review gate and merge path cannot drift: [the worker spine](plugins/stark-factory/docs/worker-spine.md) (bind → implement → verify live → PR → review by what it changes → merge → close) and [the stand-down contract](plugins/stark-factory/docs/stand-down.md) (`valkyrie stop` after a `done`). A worker runs its own repo's release chain, and reports a need in another repo, both by the spine's §8: an Executor reports it `blocked` to its leader, and a Solo agent comments it on its ticket and stops.
+
 ## Architecture
 
-A skill is either protocol-only or a front end to a tool. Most are protocol-only: the SKILL.md carries the whole procedure, and the worker family (/gru, /super-gru, /minion, /agnes) drives fleet CLIs such as alfred, muxctl and valkyrie from it. Some call a single-purpose tool in `tools/` (`memory_tidy.ts`, `rules_audit.ts`, `stark_session.ts`, …). The multi-agent skills call a TypeScript dispatcher, which resolves the enabled agents from config, spawns each as a headless subprocess with a credential-scrubbed env, parses the structured output, and merges the results:
+A skill is either protocol-only or a front end to a tool. Most are protocol-only: the SKILL.md carries the whole procedure, and stark-factory's worker family (/orchestrator, /supervisor, /executor, /solo-agent) drives fleet CLIs such as ticketctl and valkyrie from it. Some call a single-purpose tool in `tools/` (`memory_tidy.ts`, `rules_audit.ts`, `stark_session.ts`, …). The multi-agent skills call a TypeScript dispatcher, which resolves the enabled agents from config, spawns each as a headless subprocess with a credential-scrubbed env, parses the structured output, and merges the results:
 
 ```
 /stark-terraform-review ─┐
@@ -229,10 +227,10 @@ Immutable assets (tools, prompts, config) resolve through `tools/asset_root_lib.
 
 ```
 bifrost/
-├── skill/                        ← one dir per skill (34 × SKILL.md)
+├── skill/                        ← one dir per skill (29 × SKILL.md)
 ├── tools/                        ← TypeScript dispatchers, agent CLIs, meta-tooling, tests
 ├── global/                       ← config.json, config-reference.md, prompts/{iac-review,refactor-planner}/
-├── standards/                    ← shared worker protocols, doc templates, workflow guidance
+├── standards/                    ← shared protocols (help, preflight), doc templates, workflow guidance
 ├── scripts/                      ← healer_patterns.json
 ├── data/persona/                 ← the persona roster
 ├── docs/operations/              ← branch-protection.md (what `main` gates on) and
@@ -268,13 +266,13 @@ Repos can override the enabled agents and nothing else: the walk above lives onl
 - `jq` for /stark-build's path-protection hook and /stark-author's ticket stamp
 - `python3` for /stark-gha-cost, and for /stark-refactor-plan's JSON check (which falls back to `jq` or `node`)
 - The fleet CLIs, each for the skills that call it:
-  - `alfred`: /stark-ticket, /stark-author, /stark-build, /stark-bury, /stark-rules-optimizer, /gru, /minion, /agnes
+  - `alfred`: /stark-ticket, /stark-author, /stark-build, /stark-bury, /stark-rules-optimizer
   - `ticketctl` 0.102.0 or later (`ticketctl providers`, `task use`, `start`, `new`, `comment`, `move`, `show`, `find`, `edit`, `set-dates`, `link`, `children`, `user me`, `user find`, for Jira and ClickUp tickets): /supervisor, /orchestrator, /executor, /solo-agent, /stark-factory-ticket, /stark-factory-run-list
   - `slackctl` 0.1.0 or later (`slackctl auth test`, `list create`, `list item create`, `list items update`, `list access set`): /stark-factory-run-list
-  - `muxctl` from mux-control (`hermod`, its old name, before 0.53.0): /gru, /super-gru, /minion, /agnes, and the tab buttons of the stark-progress and stark-factory-progress mods. Valkyrie's host verbs run through `muxctl`.
-  - `valkyrie` 0.1.1 or later (`valkyrie gru`, `valkyrie minion`, `valkyrie agnes`) for /gru, /super-gru, /minion and /agnes. /orchestrator, /executor, /solo-agent and /supervisor need 0.28.0 or later with host contract 1 (`launch`, `list`, `watch`, `send`, `status`, `read`, `stop` and `notify`). A Codex worker, or any worker under a Codex leader, needs 0.29.0 or later inside tmux on macOS.
-  - `ghx` (`ghx pr-open`, `pr-merge`): /gru, /minion, /agnes, /stark-bury, /stark-rules-optimizer; for /orchestrator, /executor and /solo-agent only when stark-factory's `code_host_cli` option is `ghx`, and for the cleanup at the end of an /orchestrator run
-  - `frigg`: /gru, /minion, /agnes, to find a ticket's repo and to read a Jira ticket's status and comments; /stark-rich-text, to send Slack and Jira text (0.80.0 or later, for the Jira Markdown flags)
+  - `muxctl` from mux-control (`hermod`, its old name, before 0.53.0): the tab buttons of the stark-factory-progress mod. Valkyrie's host verbs run through `muxctl`.
+  - `valkyrie` 0.28.0 or later with host contract 1 (`launch`, `list`, `watch`, `send`, `status`, `read`, `stop` and `notify`): /orchestrator, /executor, /solo-agent and /supervisor. A Codex worker, or any worker under a Codex leader, needs 0.29.0 or later inside tmux on macOS.
+  - `ghx` (`ghx pr-open`, `pr-merge`): /stark-bury, /stark-rules-optimizer; for /orchestrator, /executor and /solo-agent only when stark-factory's `code_host_cli` option is `ghx`, and for the cleanup at the end of an /orchestrator run
+  - `frigg`: /stark-rich-text, to send Slack and Jira text (0.80.0 or later, for the Jira Markdown flags)
   - `plume` 0.10.0 or later (`plume-xlsx read --cells`, `set`, `diff`, `check`): /stark-office
   - atlas's `brain`: /stark-adr
 - stark-factory's CLIs come from the GetEvinced tap: see [stark-factory](#stark-factory), whose doctor checks them.
@@ -283,10 +281,10 @@ Repos can override the enabled agents and nothing else: the walk above lives onl
 
 bifrost is the skills layer of the 21StarkCom fleet. The rest of the fleet, by name and role:
 
-- **alfred**: the ticket board every worker binds to.
+- **alfred**: the STARK ticket board that /stark-ticket and /stark-rules-optimizer write to.
 - **ticketctl**: the ticket CLI for Jira and ClickUp that the stark-factory workers bind to and write with.
 - **mux-control** (`muxctl`): places the agents' tabs, carries their messages and tears them down.
-- **valkyrie** (in idun): launches the Gru, Minion and Agnes workers.
+- **valkyrie** (in idun): launches the stark-factory workers, and watches, messages and stops them by its host contract.
 - **ghx**: opens and merges PRs.
 - **slackctl**: the Slack Lists CLI that /stark-factory-run-list writes the List of a run with.
 - **frigg**: the repo registry.
