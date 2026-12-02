@@ -62,7 +62,7 @@ import { REPO_ROOT, blankWholeLineComments, readRepoFile } from "./repo_files_li
 //
 //   resolves  — every claimed skill dir exists and holds a SKILL.md, so no plugin
 //               ships a dangling entry;
-//   total     — the union of the eight `skills:` lists is EVERY skill on disk, so
+//   total     — the union of the seven `skills:` lists is EVERY skill on disk, so
 //               a new skill dir cannot land unclaimed (the failure `agnes` shipped
 //               with at v0.31.2, STARK-6249, when the old repo's coverage gate ran
 //               on only one of the two publish paths);
@@ -74,12 +74,18 @@ import { REPO_ROOT, blankWholeLineComments, readRepoFile } from "./repo_files_li
 // The one exception is a mod: a Claude Code plugin of function hooks, which carries
 // its own `.claude-plugin/plugin.json` and `hooks/` and so cannot share the root.
 // Each sits under `mods/<name>/`, is its own entry sourced from there, and is named
-// in MOD_SOURCES; it claims no skill and declares no inline hooks. Any other
-// non-"./" entry still fails.
+// in MOD_SOURCES; it claims no skill and declares no inline hooks.
+//
+// The other exception is a self-contained skill plugin: its own folder under
+// `plugins/<name>/`, with its own `.claude-plugin/plugin.json` (for
+// `dependencies` and `userConfig`, which a `"./"` entry cannot carry), `skills/`,
+// `docs/` and `tools/`. Its entry is sourced from that folder, named in
+// PLUGIN_SOURCES, lists no `skills:` (the plugin finds its own `skills/`) and
+// declares no inline hooks. Any other non-"./" entry still fails.
 
 const MARKETPLACE_REL = ".claude-plugin/marketplace.json";
 const SKILL_ROOT_REL = "skill";
-const EXPECTED_PLUGIN_COUNT = 8;
+const EXPECTED_PLUGIN_COUNT = 7;
 const MOD_SOURCES: Record<string, string> = {
   "stark-progress": "./mods/stark-progress",
   "stark-factory-progress": "./mods/stark-factory-progress",
@@ -87,6 +93,20 @@ const MOD_SOURCES: Record<string, string> = {
   "needs-you": "./mods/needs-you",
   interview: "./mods/interview",
 };
+const PLUGIN_SOURCES: Record<string, string> = {
+  "stark-factory": "./plugins/stark-factory",
+};
+
+/** Each skill folder of each self-contained plugin, as `{ plugin, name, rel }`. */
+function pluginFolderSkills(): { plugin: string; name: string; rel: string }[] {
+  return Object.entries(PLUGIN_SOURCES).flatMap(([plugin, source]) => {
+    const rel = `${source.slice(2)}/skills`;
+    return fs
+      .readdirSync(path.join(REPO_ROOT, rel), { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => ({ plugin, name: e.name, rel: `${rel}/${e.name}` }));
+  });
+}
 
 interface Plugin {
   name: string;
@@ -118,60 +138,65 @@ function readMarketplace(): Plugin[] {
   const plugins = (parsed as { plugins?: unknown }).plugins;
   assert.ok(Array.isArray(plugins), `${MARKETPLACE_REL}: \`plugins\` is missing or not an array`);
 
-  const isMod = (entry: unknown): boolean => {
+  // A mod and a self-contained plugin each live in their own folder, with their
+  // own manifest. Both kinds are checked the same way, then left out.
+  const folderKinds = [
+    { kind: "mod", dir: "mods", sources: MOD_SOURCES, why: "A mod ships its own hooks/ and no skill." },
+    {
+      kind: "plugin folder",
+      dir: "plugins",
+      sources: PLUGIN_SOURCES,
+      why: "A plugin folder finds its own skills/ and declares its hooks in its own folder.",
+    },
+  ];
+  const inFolder = (entry: unknown): boolean => {
     const name = (entry as { name?: unknown }).name;
-    return typeof name === "string" && Object.hasOwn(MOD_SOURCES, name);
+    return typeof name === "string" && folderKinds.some((k) => Object.hasOwn(k.sources, name));
   };
-  const mods = plugins.filter(isMod) as {
-    name: string;
-    version?: unknown;
-    source?: unknown;
-    skills?: unknown;
-    hooks?: unknown;
-  }[];
-  assert.deepEqual(
-    mods.map((m) => m.name).sort(),
-    Object.keys(MOD_SOURCES).sort(),
-    `${MARKETPLACE_REL}: every mod in MOD_SOURCES needs exactly one entry`,
-  );
-  const modDirs = fs
-    .readdirSync(path.join(REPO_ROOT, "mods"), { withFileTypes: true })
-    .filter((e) => e.isDirectory())
-    .map((e) => e.name)
-    .sort();
-  assert.deepEqual(
-    modDirs,
-    Object.keys(MOD_SOURCES).sort(),
-    `mods/ and MOD_SOURCES disagree: a mod folder with no entry ships to nobody, and an entry with no ` +
-      `folder installs nothing.`,
-  );
-  for (const m of mods) {
-    assert.equal(
-      m.source,
-      MOD_SOURCES[m.name],
-      `${MARKETPLACE_REL}: mod \`${m.name}\` must be sourced from ${MOD_SOURCES[m.name]}`,
-    );
-    assert.ok(
-      m.skills === undefined && m.hooks === undefined,
-      `${MARKETPLACE_REL}: mod \`${m.name}\` claims skills or inline hooks. A mod ships its own hooks/ ` +
-        `and no skill; skills stay in the eight bundles.`,
-    );
-    // A mod states its version twice, and an install keys its cache by one of
-    // them: a bump in one place alone may never reach the machine.
-    const manifestRel = `${(MOD_SOURCES[m.name] as string).slice(2)}/.claude-plugin/plugin.json`;
-    const manifest = JSON.parse(readRepoFile(manifestRel, `It is mod \`${m.name}\`'s own manifest.`)) as {
-      name?: unknown;
-      version?: unknown;
-    };
+  for (const { kind, dir, sources, why } of folderKinds) {
+    const entries = plugins.filter((entry) => {
+      const name = (entry as { name?: unknown }).name;
+      return typeof name === "string" && Object.hasOwn(sources, name);
+    }) as { name: string; version?: unknown; source?: unknown; skills?: unknown; hooks?: unknown }[];
     assert.deepEqual(
-      { name: manifest.name, version: manifest.version },
-      { name: m.name, version: m.version },
-      `${manifestRel} and mod \`${m.name}\`'s ${MARKETPLACE_REL} entry disagree on name or version; ` +
-        `bump both in the same change.`,
+      entries.map((m) => m.name).sort(),
+      Object.keys(sources).sort(),
+      `${MARKETPLACE_REL}: every ${kind} in its sources map needs exactly one entry`,
     );
+    const dirs = fs
+      .readdirSync(path.join(REPO_ROOT, dir), { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name)
+      .sort();
+    assert.deepEqual(
+      dirs,
+      Object.keys(sources).sort(),
+      `${dir}/ and its sources map disagree: a ${kind} with no entry ships to nobody, and an entry with no ` +
+        `folder installs nothing.`,
+    );
+    for (const m of entries) {
+      assert.equal(m.source, sources[m.name], `${MARKETPLACE_REL}: ${kind} \`${m.name}\` must be sourced from ${sources[m.name]}`);
+      assert.ok(
+        m.skills === undefined && m.hooks === undefined,
+        `${MARKETPLACE_REL}: ${kind} \`${m.name}\` lists skills or inline hooks on its entry. ${why}`,
+      );
+      // It states its version twice, and an install keys its cache by one of
+      // them: a bump in one place alone may never reach the machine.
+      const manifestRel = `${(sources[m.name] as string).slice(2)}/.claude-plugin/plugin.json`;
+      const manifest = JSON.parse(readRepoFile(manifestRel, `It is ${kind} \`${m.name}\`'s own manifest.`)) as {
+        name?: unknown;
+        version?: unknown;
+      };
+      assert.deepEqual(
+        { name: manifest.name, version: manifest.version },
+        { name: m.name, version: m.version },
+        `${manifestRel} and ${kind} \`${m.name}\`'s ${MARKETPLACE_REL} entry disagree on name or version; ` +
+          `bump both in the same change.`,
+      );
+    }
   }
 
-  return plugins.flatMap((entry, i) => (isMod(entry) ? [] : [{ entry, i }])).map(({ entry, i }) => {
+  return plugins.flatMap((entry, i) => (inFolder(entry) ? [] : [{ entry, i }])).map(({ entry, i }) => {
     const p = entry as { name?: unknown; source?: unknown; skills?: unknown; hooks?: unknown };
     assert.equal(typeof p.name, "string", `${MARKETPLACE_REL}: plugins[${i}] has no string \`name\``);
     assert.equal(
@@ -217,7 +242,7 @@ function skillDirsOnDisk(): string[] {
   return dirs;
 }
 
-test("marketplace.json declares exactly the eight bundles, each served from this checkout", () => {
+test("marketplace.json declares exactly the seven root bundles, each served from this checkout", () => {
   const plugins = readMarketplace();
   assert.equal(
     plugins.length,
@@ -265,7 +290,7 @@ test("every skill a bundle claims exists on disk with a SKILL.md", () => {
   }
 });
 
-test("the eight skills: lists partition the skill/ tree — no unclaimed skill, no skill claimed twice", () => {
+test("the seven bundles' skills: lists partition the skill/ tree — no unclaimed skill, no skill claimed twice", () => {
   const plugins = readMarketplace();
 
   // DISJOINT. Compared as a multiset against its own set, so the message can name
@@ -313,9 +338,67 @@ test("the eight skills: lists partition the skill/ tree — no unclaimed skill, 
   );
 });
 
-// Every plugin's source is "./", so any component Claude Code auto-discovers at a
-// plugin root loads into all eight plugins at once: a `hooks/hooks.json` fires
-// eight times per event, a `skills/` dir defeats the `skills:` restriction above,
+// A plugin folder's skills sit outside `skill/`. Each needs a SKILL.md, and a skill
+// name lives in one folder only: Codex links each skill folder into one flat
+// `~/.agents/skills` by its name, so a second folder of the same name shadows the first.
+test("each plugin folder holds skills, and no skill name is in two folders", () => {
+  const folderSkills = pluginFolderSkills();
+  for (const plugin of Object.keys(PLUGIN_SOURCES)) {
+    assert.ok(
+      folderSkills.some((s) => s.plugin === plugin),
+      `plugin folder \`${plugin}\` holds no skills/ folder — it would install an empty plugin`,
+    );
+  }
+  for (const s of folderSkills) {
+    assert.ok(fs.existsSync(path.join(REPO_ROOT, s.rel, "SKILL.md")), `${s.rel}/ has no SKILL.md`);
+  }
+  const names = [...skillDirsOnDisk(), ...folderSkills.map((s) => s.name)];
+  const twice = names.filter((n, i) => names.indexOf(n) !== i);
+  assert.deepEqual(twice, [], `a skill name is in two folders: ${twice.join(", ")}`);
+});
+
+// A plugin folder leaves this repo by one move, and its tools run from its
+// install, so each tool imports only `node:` builtins and its own siblings.
+// The libs it shares with `tools/` are copies, held byte for byte to their source.
+const PLUGIN_COPIES: [source: string, copy: string][] = [
+  ["tools/cli_args_lib.ts", "plugins/stark-factory/tools/cli_args_lib.ts"],
+  ["tools/main_module_lib.ts", "plugins/stark-factory/tools/main_module_lib.ts"],
+  ["tools/asset_root_lib.ts", "plugins/stark-factory/tools/asset_root_lib.ts"],
+  ["standards/help.md", "plugins/stark-factory/docs/help.md"],
+];
+
+test("each copy in a plugin folder is byte for byte its source", () => {
+  for (const [source, copy] of PLUGIN_COPIES) {
+    assert.ok(
+      readRepoFile(copy, `It is a copy of ${source}.`) === readRepoFile(source, `It is the source of ${copy}.`),
+      `${copy} differs from ${source}. Change the source, then copy it over the copy in the same change.`,
+    );
+  }
+});
+
+test("a plugin folder's tools import only node builtins and their siblings", () => {
+  for (const source of Object.values(PLUGIN_SOURCES)) {
+    const toolsRel = `${source.slice(2)}/tools`;
+    const files = fs.readdirSync(path.join(REPO_ROOT, toolsRel)).filter((f) => f.endsWith(".ts"));
+    assert.ok(files.length > 0, `${toolsRel}/ holds no .ts file — this gate would pass vacuously`);
+    for (const file of files) {
+      const text = readRepoFile(`${toolsRel}/${file}`, "It is a plugin tool.");
+      for (const m of text.matchAll(/^\s*(?:import|export)\b[^;]*?\bfrom\s+["']([^"']+)["']/gm)) {
+        const spec = m[1]!;
+        const sibling = /^\.\/([^/]+\.ts)$/.exec(spec);
+        assert.ok(
+          spec.startsWith("node:") || (sibling && fs.existsSync(path.join(REPO_ROOT, toolsRel, sibling[1]!))),
+          `${toolsRel}/${file} imports "${spec}". A plugin tool imports only node: builtins and the .ts files ` +
+            `beside it; copy a shared lib into ${toolsRel}/ and add it to PLUGIN_COPIES.`,
+        );
+      }
+    }
+  }
+});
+
+// Every root plugin's source is "./", so any component Claude Code auto-discovers at a
+// plugin root loads into all seven root plugins at once: a `hooks/hooks.json` fires
+// seven times per event, a `skills/` dir defeats the `skills:` restriction above,
 // and a `.claude-plugin/plugin.json` redefines every entry. None may exist here.
 // The list is the plugin loader's own component set as of claude 2.1.283.
 const SHARED_ROOT_AUTO_DISCOVERED = [
@@ -337,7 +420,7 @@ test("nothing Claude Code auto-discovers sits at the shared plugin root", () => 
   for (const rel of SHARED_ROOT_AUTO_DISCOVERED) {
     assert.ok(
       !fs.existsSync(path.join(REPO_ROOT, rel)),
-      `${rel} exists at the repo root. Every plugin's source is "./", so all eight would load it; ` +
+      `${rel} exists at the repo root. Every root plugin's source is "./", so all seven would load it; ` +
         `declare the component on its owning entry in ${MARKETPLACE_REL} instead.`,
     );
   }
@@ -421,16 +504,9 @@ test("plugin hooks are declared inline on stark-ops alone and run tools from thi
 
 // The stark-factory copies serve EI epics in Jira only. They call ticketctl for
 // each Jira job and slackctl for the Slack List of a run, so no file of theirs
-// names frigg or alfred: the skills of the stark-factory entry, plus the paths below.
+// names frigg or alfred: the stark-factory plugin folder, plus its pane mod.
 const FACTORY_PLUGIN = "stark-factory";
-const FACTORY_EXTRA_PATHS = [
-  "standards/factory",
-  "mods/stark-factory-progress",
-  "tools/factory_run_list.ts",
-  "tools/factory_run_list_lib.ts",
-  "tools/factory_run_list.test.ts",
-  "tools/factory_run_list_lib.test.ts",
-];
+const FACTORY_EXTRA_PATHS = ["mods/stark-factory-progress"];
 const FACTORY_BANNED_TOOLS = /frigg|alfred/i;
 
 /** Each file at or under a repo path. A missing path fails: a gate over a deleted folder passes over nothing. */
@@ -453,10 +529,14 @@ function repoFilesUnder(rel: string): string[] {
 }
 
 test("no file of the stark-factory copies names frigg or alfred", () => {
-  const factory = readMarketplace().find((p) => p.name === FACTORY_PLUGIN);
-  assert.ok(factory, `${MARKETPLACE_REL}: no ${FACTORY_PLUGIN} entry`);
-  assert.ok(factory.skills.length > 0, `${MARKETPLACE_REL}: ${FACTORY_PLUGIN} lists no skills — this gate would pass vacuously`);
-  const roots = [...factory.skills.map((s) => s.replace(/^\.\//, "")), ...FACTORY_EXTRA_PATHS];
+  readMarketplace(); // fails unless the stark-factory entry is sourced from its folder
+  const source = PLUGIN_SOURCES[FACTORY_PLUGIN];
+  assert.ok(source, `PLUGIN_SOURCES has no ${FACTORY_PLUGIN} folder`);
+  assert.ok(
+    pluginFolderSkills().some((s) => s.plugin === FACTORY_PLUGIN),
+    `${FACTORY_PLUGIN} holds no skills — this gate would pass vacuously`,
+  );
+  const roots = [source.slice(2), ...FACTORY_EXTRA_PATHS];
   const hits: string[] = [];
   for (const root of roots) {
     for (const rel of repoFilesUnder(root)) {

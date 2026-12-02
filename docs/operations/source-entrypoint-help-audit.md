@@ -69,7 +69,8 @@ as unknown before the real parser ever sees it.
 Every row below is source-owned. `tools/source_help.test.ts` is the executable
 route inventory and runs under the existing `tools/*.test.ts` CI gate. It also
 checks the source tree for added entrypoints absent from its inventory — the
-TypeScript CLIs under `tools/`, and every non-test `.sh` anywhere in the tree,
+TypeScript CLIs under `tools/` and under each plugin folder's `tools/`
+(`plugins/<name>/tools/`), and every non-test `.sh` anywhere in the tree,
 so neither hand-written list can silently go stale. A third list, for the
 executable Codex overrides, went with the tree it indexed.
 For each listed route the sweep runs bare help, both flag aliases, flags before
@@ -88,7 +89,6 @@ argument: …" — wording alone cannot tell a working help from a broken one.
 | `context_compactor.ts` | default, session-id, JSON |
 | `copilot_land.ts` | branch-name, prepare-branch, land |
 | `fact_routing_hook.ts` | PostToolUse stdin protocol; argv help exits first |
-| `factory_run_list.ts` | start, sync, watch, stop; help before the run file, the state, slackctl or ticketctl |
 | `failure_classifier.ts` | stderr-file, JSON |
 | `findings_review_post.ts` | findings-file/stdin, dry-run, generated-path options |
 | `github_projects.ts` | find-project, add-issue, get-field-ids, get-items, get-item-fields, set-field, set-fields, find-item, get-issue-node-id, transition-status, is-legal-transition, check-spec-completeness, load-config |
@@ -118,6 +118,10 @@ argument: …" — wording alone cannot tell a working help from a broken one.
 | `stark_session.ts` | start, end |
 | `tell_on_stop_hook.ts` | Stop stdin protocol; argv help exits first |
 | `validation_gate.ts` | configured validation, repo-root, timeout |
+
+| Source under a plugin folder's `tools/` | Routes / selectors |
+| --- | --- |
+| `plugins/stark-factory/tools/factory_run_list.ts` | start, sync, watch, stop; help before the run file, the state, slackctl or ticketctl |
 
 | Shell / other executable | Boundary |
 | --- | --- |

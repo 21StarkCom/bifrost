@@ -8,11 +8,14 @@ import { parseCli, hasCliHelp } from "./cli_args_lib.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 // One row per executable; every dispatched route is exercised independently.
+// A bare key is `tools/<key>.ts`; a key with a `/` is a repo path less `.ts`,
+// for a tool in a plugin folder (`plugins/<name>/tools/`).
 const routes: Record<string, string[]> = {
   alert_delivery: [""], approach_contract: [""], ask_guard_metric: [""],
   asset_links: [""], context_compactor: [""],
   copilot_land: ["", "branch-name", "prepare-branch", "land"],
-  fact_routing_hook: [""], factory_run_list: ["", "start", "sync", "watch", "stop"], failure_classifier: [""],
+  fact_routing_hook: [""], failure_classifier: [""],
+  "plugins/stark-factory/tools/factory_run_list": ["", "start", "sync", "watch", "stop"],
   findings_review_post: [""],
   github_projects: ["", "find-project", "add-issue", "get-field-ids", "get-items", "get-item-fields", "set-field", "set-fields", "find-item", "get-issue-node-id", "transition-status", "is-legal-transition", "check-spec-completeness", "load-config"],
   healer_canary: ["", "--status", "--check", "--promote audit", "--demote audit", "--explain audit", "--close-circuit audit"],
@@ -26,6 +29,7 @@ const routes: Record<string, string[]> = {
   stark_persona: ["", "select", "deactivate", "rate", "survey", "survey-answer", "add", "stats", "history", "print-roster", "print-weights", "session-end"],
   stark_session: ["", "start", "end"], tell_on_stop_hook: [""], validation_gate: [""],
 };
+const routeFile = (key: string) => path.join(root, key.includes("/") ? key + ".ts" : `tools/${key}.ts`);
 const shells = [
   "tools/check-rest-only.sh",
   "skill/stark-gha-cost/scripts/gha-cost-breakdown.sh", "skill/stark-gha-cost/scripts/gha-repo-actions-drill.sh",
@@ -84,7 +88,7 @@ test("tripwires actually deny process, network, writes and credential/config rea
 test("every source CLI route exits help or precisely refuses before backend effects", () => {
   const f = fixture(); let count = 0;
   try {
-    const entries: [string, string[]][] = Object.entries(routes).map(([name, commands]) => [path.join(root, "tools", name + ".ts"), commands]);
+    const entries: [string, string[]][] = Object.entries(routes).map(([name, commands]) => [routeFile(name), commands]);
     for (const [file, commands] of entries) for (const command of commands) {
       const prefix = command ? command.split(" ") : [];
       for (const suffix of [["help"], ["--help"], ["-h"], ["--json", "help"], ["help", "--json"], ["--invalid-audit-flag", "help"], ["help", "--invalid-audit-flag"]]) {
@@ -194,10 +198,17 @@ test("gha-cost-breakdown refuses a bad month or a second scope before the token 
 });
 
 test("operational entrypoint inventory cannot silently omit new source CLIs", () => {
-  const found = fs.readdirSync(path.join(root, "tools"))
+  const cliIn = (dir: string, key: (name: string) => string) => fs.readdirSync(path.join(root, dir))
     .filter(name => name.endsWith(".ts") && !name.endsWith(".test.ts") && name !== "main_module_lib.ts")
-    .filter(name => /process\.argv|^#!/m.test(fs.readFileSync(path.join(root, "tools", name), "utf8")))
-    .map(name => name.slice(0, -3)).sort();
+    .filter(name => /process\.argv|^#!/m.test(fs.readFileSync(path.join(root, dir, name), "utf8")))
+    .map(name => key(name.slice(0, -3)));
+  const pluginTools = fs.readdirSync(path.join(root, "plugins"))
+    .map(p => `plugins/${p}/tools`)
+    .filter(dir => fs.existsSync(path.join(root, dir)));
+  const found = [
+    ...cliIn("tools", name => name),
+    ...pluginTools.flatMap(dir => cliIn(dir, name => `${dir}/${name}`)),
+  ].sort();
   assert.deepEqual(found, Object.keys(routes).sort());
 });
 

@@ -17,6 +17,7 @@ Keep both files consistent, in the same PR, and limited to current structure, co
 | `global/` | Default JSON configuration, configuration reference, and dispatcher prompts. |
 | `standards/` | Shared worker protocols, document templates, and workflow guidance. |
 | `mods/` | Claude Code mods, one folder each; each mod's `README.md` holds its behavior. |
+| `plugins/` | Self-contained skill plugins, one folder each (today `stark-factory`), each with its own `.claude-plugin/plugin.json`, `skills/`, `docs/` and `tools/`. |
 | `docs/operations/` | Branch protection and the source entrypoint help audit. |
 | `docs/specs/` | This repo's own specs, each with its plan and a plain-English `.human.md` brief. |
 | `.claude-plugin/marketplace.json` | Hand-maintained marketplace manifest. |
@@ -35,26 +36,27 @@ Keep both files consistent, in the same PR, and limited to current structure, co
 
 ## Skills and plugins
 
-- Edit the canonical `skill/` and `tools/` trees; never write a Codex-specific copy. Claude Code is the only install target, and Codex runs the same trees. Keep shared instructions runtime-neutral. A Claude skill invocation such as `/agnes` is `$agnes` on Codex.
-- The manifest stays at the repo root. Every skill plugin uses `"source": "./"` and an explicit `skills` list; the eight lists partition the skills. Keep the directory named `skill/` so discovery follows those lists.
+- Edit the canonical `skill/`, `plugins/` and `tools/` trees; never write a Codex-specific copy. Claude Code is the only install target, and Codex runs the same trees. Keep shared instructions runtime-neutral. A Claude skill invocation such as `/agnes` is `$agnes` on Codex.
+- The manifest stays at the repo root. Every root skill plugin uses `"source": "./"` and an explicit `skills` list; the seven lists partition `skill/`. Keep the directory named `skill/` so discovery follows those lists.
 - A hook that serves a skill ships as an inline `hooks` object on its one plugin entry, running `node "${CLAUDE_PLUGIN_ROOT}/tools/<tool>.ts"` (today: stark-ops' PostToolUse fact-routing hook, PreToolUse agent-doc gate and Stop tell-on-stop hook).
   - An edit to that tool or its imports bumps the owning plugin's version, like a skill edit.
-- Never add a root `hooks/`, `skills/`, `commands/`, `agents/`, `output-styles/`, `themes/`, `workflows/`, `monitors/`, `.mcp.json`, `.lsp.json`, `settings.json` or `.claude-plugin/plugin.json`; all eight skill plugins would load it.
-- The one entry not sourced from `./` is a mod: a Claude Code plugin of function hooks under `mods/<name>/` with its own entry (`"source": "./mods/<name>"`, no skills, no inline hooks). `tools/repo_contracts.test.ts` (`MOD_SOURCES`) refuses any other non-`./` entry or `mods/` folder, and a mod's `plugin.json` version that differs from its entry's; bump both together.
+- Never add a root `hooks/`, `skills/`, `commands/`, `agents/`, `output-styles/`, `themes/`, `workflows/`, `monitors/`, `.mcp.json`, `.lsp.json`, `settings.json` or `.claude-plugin/plugin.json`; all seven root skill plugins would load it.
+- Two kinds of entry are not sourced from `./`. A mod is a Claude Code plugin of function hooks under `mods/<name>/` (`"source": "./mods/<name>"`, no skills, no inline hooks). A self-contained plugin is a skill plugin under `plugins/<name>/`, with its own `plugin.json` for `dependencies` and `userConfig` (`"source": "./plugins/<name>"`, no `skills` list, no inline hooks). `tools/repo_contracts.test.ts` (`MOD_SOURCES`, `PLUGIN_SOURCES`) refuses any other non-`./` entry or folder, and a `plugin.json` version that differs from its entry's; bump both together.
+- An install copies only a plugin folder, so its files link and import only inside it. A tool there imports its siblings. A lib or doc it shares with the root is a copy that `PLUGIN_COPIES` holds byte for byte: change the source, then copy it. A skill there finds its tools from its base directory (`<base directory>/../../tools`).
 - Read a mod's `README.md` before you change it; `mods/stark-progress/README.md` holds the `~/.cache/stark-progress/` state contract the worker skills write.
 - When changing a skill, bump every owning plugin's manifest version **in the same PR**. Installed plugins use versioned caches: bump → merge → `/plugin update`. Direct checkout invocations read edits immediately.
-- Resolve shipped assets through `tools/asset_root_lib.ts` (`assetRoot()`); keep mutable state under `stateRoot()`. Skills use `${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/code-review}`. Do not hardcode asset subdirectories under the home fallback.
+- Resolve shipped assets through `tools/asset_root_lib.ts` (`assetRoot()`); keep mutable state under `stateRoot()`. Skills under `skill/` use `${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/code-review}`. Do not hardcode asset subdirectories under the home fallback.
 - `tools/asset_links.ts` owns the five code-review asset links declared in `tools/asset_links_lib.ts`.
 - Machine settings, machine hooks, and generated GCP scope belong to the idavoll repo (`21StarkCom/idavoll`); only plugin-shipped hooks live here. Leave idavoll's `.envrc` block and `.worktreeinclude` entry to that provisioner.
 - Never add credential files or broad globs to `.worktreeinclude`. Claude- and Codex-managed worktrees copy its entries; a plain `git worktree add` does not, so a helper that creates one copies the named files itself.
 - bifrost and idun share no code: skills call the CLIs of idun, valkyrie and `ghx`, but neither repo imports, vendors or generates code from the other, so refuse a design that would link them.
 - Read a skill's own `SKILL.md` for its arguments and workflow. [README.md](README.md#skills) maps plugins to skills.
-- Shared worker rules for Gru, Minion and Agnes live in [worker-spine.md](standards/worker-spine.md), [stand-down.md](standards/stand-down.md) and [launch.md](standards/launch.md) (the `--new-tab` launcher block), and their stark-factory copies for Orchestrator, Executor and Solo agent live in `standards/factory/`, beside `charter.md`, the factory's own policy, which a factory file cites instead of a rule file outside the factory; change shared rules there, never in one skill.
+- Shared worker rules for Gru, Minion and Agnes live in [worker-spine.md](standards/worker-spine.md), [stand-down.md](standards/stand-down.md) and [launch.md](standards/launch.md) (the `--new-tab` launcher block), and their stark-factory copies for Orchestrator, Executor and Solo agent live in `plugins/stark-factory/docs/`, beside `charter.md`, the factory's own policy, which a factory file cites instead of a rule file outside the factory; change shared rules there, never in one skill.
 
 ## Tool and documentation contracts
 
-- Help is side-effect-free. Skills follow [standards/help.md](standards/help.md); tools use `tools/cli_args_lib.ts` and reject unsupported arguments or missing values without swallowing safety flags.
-- When adding, moving, or removing an entrypoint, update both inventory tables in [the help audit](docs/operations/source-entrypoint-help-audit.md).
+- Help is side-effect-free. Skills follow [standards/help.md](standards/help.md), and a plugin folder's skills its copy in `docs/help.md`; tools use `tools/cli_args_lib.ts` and reject unsupported arguments or missing values without swallowing safety flags.
+- When adding, moving, or removing an entrypoint, update the inventory tables in [the help audit](docs/operations/source-entrypoint-help-audit.md).
 - Use `tools/main_module_lib.ts::isMainModule(import.meta.url)` for run-as-main detection.
 - Config is JSON; prompts are Markdown. Config sections are read from the global `global/config.json` only; the org → repo `.code-review/config.json` walk (`discoverConfig`) feeds preflight's `agents` and nothing else, so a per-repo override of any other section is ignored.
 - Keep dispatch credentials filtered through the shared environment helpers.

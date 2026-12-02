@@ -80,7 +80,7 @@ jobs:
           printf '%s\n' "$files"
           workflows=false; tools=false
           if grep -qE '^\.github/workflows/' <<<"$files"; then workflows=true; fi
-          if grep -qE '^(tools/|\.github/workflows/ci\.yml$)' <<<"$files"; then tools=true; fi
+          if grep -qE '^(tools/|plugins/[^/]+/tools/|\.github/workflows/ci\.yml$)' <<<"$files"; then tools=true; fi
           echo "workflows=$workflows tools=$tools"
           { echo "workflows=$workflows"; echo "tools=$tools"; } >> "$GITHUB_OUTPUT"
 
@@ -225,7 +225,7 @@ jobs:
   # and renders it identically to a pass, and only a new commit clears it. That is
   # how stark-skills#877 merged with its suite never having executed. The one
   # exception is `typecheck`'s fail-closed `changes` gate: `tsc` reads only
-  # `tools/`, so a skip there skips a check whose inputs did not change.
+  # `tools/` and each `plugins/<name>/tools/`, so a skip there skips a check whose inputs did not change.
   # `tools/workflow_shape.test.ts` pins that gate's exact shape.
   test:
     runs-on: ubuntu-latest
@@ -241,7 +241,7 @@ jobs:
           node-version: '24'
       # No `npm ci` on this path: every import in the suite is a `node:` builtin.
       # tools/'s only devDependencies (typescript, @types/node) belong to the
-      # typecheck job below. `npm test` = ./check-rest-only.sh && node --test *.test.ts.
+      # typecheck job below. `npm test` = ./check-rest-only.sh && node --test *.test.ts ../plugins/*/tools/*.test.ts.
       - name: npm test (tools/)
         working-directory: tools
         run: npm test
