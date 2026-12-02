@@ -1,8 +1,10 @@
 # Changelog
 
-All notable changes to `bifrost`. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/spec/v2.0.0.html). There is no repo-level version any more: `VERSION` and `sign-manifest.yml` are gone, nothing cuts a tag or a release, and the release chain ended at **v0.32.3** — so everything under `## [Unreleased]` stays unreleased. The versions that still move are the eight per-plugin `version` fields in `.claude-plugin/marketplace.json`, which is what a Claude Code install keys its re-fetch on.
+All notable changes to `bifrost`. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/spec/v2.0.0.html). `ghx pr-merge` adds each merged PR's line under `## [Unreleased]`. A repo tag is cut by hand when the operator asks for a release: the `## [Unreleased]` lines become the new version's section, and that section is the body of its GitHub release. The tag line paused at **v0.32.3** and went on at **v0.33.0**; `VERSION` and `sign-manifest.yml` stay gone. A plugin still ships when its own `version` field in `.claude-plugin/marketplace.json` moves and merges: that field, not the repo tag, is what a Claude Code install keys its re-fetch on.
 
 ## [Unreleased]
+
+## [0.33.0] - 2026-12-02
 
 ### Removed
 <!-- idun:pr-merge pr=493 runId=493 sha=bb4934ef -->
@@ -1179,7 +1181,8 @@ First tagged release. Spec slices 1–8 complete (catalog → engine → web →
 - Cosign-keyless signed build manifest via GitHub OIDC → Fulcio + Rekor.
 - Top-level docs: `CLAUDE.md`, `AGENTS.md`, `README.md`, `CONTRIBUTING.md`, `docs/SECURITY.md`, `docs/native-install-loop.md`, `docs/web-hosting.md`.
 
-[Unreleased]: https://github.com/21StarkCom/bifrost/compare/v0.32.3...HEAD
+[Unreleased]: https://github.com/21StarkCom/bifrost/compare/v0.33.0...HEAD
+[0.33.0]: https://github.com/21StarkCom/bifrost/compare/v0.32.3...v0.33.0
 [0.1.6]: https://github.com/21StarkCom/bifrost/releases/tag/v0.1.6
 [0.1.5]: https://github.com/21StarkCom/bifrost/releases/tag/v0.1.5
 [0.1.4]: https://github.com/21StarkCom/bifrost/releases/tag/v0.1.4
