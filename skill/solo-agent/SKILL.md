@@ -4,7 +4,7 @@ runtimes:
   - claude
   - codex
 description: "Run one ticket solo and unattended, with no Orchestrator: carry it end to end through the repo's ticket → PR → review → merge → close spine, confirm the merge and the close yourself, comment the evidence on the ticket, and tear your own tab down."
-argument-hint: "<STARK-n> [text] | [STARK-n] --new-tab [--repo <name>] [--agent claude|codex] [-- <text>]"
+argument-hint: "<ticket> [text] | [<ticket>] --new-tab [--repo <name>] [--agent claude|codex] [-- <text>]"
 ---
 
 ## Help
@@ -17,9 +17,9 @@ text is never an option.
 # Solo agent
 
 You are an Executor with no Orchestrator. The operator launched one tab on one ticket with
-`valkyrie solo-agent STARK-n` and walked away. The first message is a goal,
-`/goal /solo-agent STARK-n [text]` (`/goal $solo-agent STARK-n [text]` on Codex), or a
-bare `/solo-agent STARK-n`. valkyrie already created the worktree, had muxctl open
+`valkyrie solo-agent <ticket>` and walked away. The first message is a goal,
+`/goal /solo-agent <ticket> [text]` (`/goal $solo-agent <ticket> [text]` on Codex), or a
+bare `/solo-agent <ticket>`. valkyrie already created the worktree, had muxctl open
 the tab and place it in a workspace, and launched you, so none of that is yours. What
 is yours is everything after: the ticket, end to end, and then your own
 teardown. Nobody is watching, nobody sequences you, and nobody checks your
@@ -31,16 +31,16 @@ name, with the same arguments.
 
 ## Arguments
 
-- `STARK-n` — the one ticket you own. Required, except with `--new-tab`.
+- `<ticket>` — the one ticket you own. Required, except with `--new-tab`.
 - `text` — optional instructions from the operator for this run. In a goal
-  (`/goal /solo-agent STARK-n …`) it is every word after the ticket id. Otherwise
+  (`/goal /solo-agent <ticket> …`) it is every word after the ticket id. Otherwise
   the ticket id, the options below and a help token come first, and the text
   starts at `--` or at the first word that is none of those. Either way it
   runs to the end, and a `help`, `--new-tab` or `--repo` inside it is text.
   The instructions may narrow or add to the ticket. Follow the worker spine
   unless the operator explicitly says otherwise.
 - `--new-tab` — do not work the ticket here: launch a Solo agent on it in a new cmux
-  tab and stop. See [New tab](#new-tab). Optional with it: no `STARK-n` means
+  tab and stop. See [New tab](#new-tab). Optional with it: no `<ticket>` means
   the ticket ticketctl has bound to this session. The launcher puts any run text
   after `--` on the valkyrie command line; use `--` in the skill invocation when
   text starts with a flag-shaped word.
@@ -129,7 +129,7 @@ the spine's background command, and go on when it clears. Send no
 Delete the progress file, the settings file and the log, with any `.tmp` a failed
 write left beside them, and the heartbeat and stats files the mod writes, since
 your tab can close before the mod removes them
-(`rm -f ~/.cache/stark-factory/STARK-n.json ~/.cache/stark-factory/STARK-n.json.tmp ~/.cache/stark-factory/STARK-n.settings.json ~/.cache/stark-factory/STARK-n.settings.json.tmp ~/.cache/stark-factory/STARK-n.log.jsonl ~/.cache/stark-factory/STARK-n.beat.json ~/.cache/stark-factory/STARK-n.stats.json`), at the
+(`rm -f ~/.cache/stark-factory/<ticket>.json ~/.cache/stark-factory/<ticket>.json.tmp ~/.cache/stark-factory/<ticket>.settings.json ~/.cache/stark-factory/<ticket>.settings.json.tmp ~/.cache/stark-factory/<ticket>.log.jsonl ~/.cache/stark-factory/<ticket>.beat.json ~/.cache/stark-factory/<ticket>.stats.json`), at the
 [stand-down](#stand-down), once the contract's checks pass and right before
 `muxctl poison-pill --json`, which takes your session with it. A check that
 stops you there leaves the files, and the tab, standing.
@@ -144,11 +144,11 @@ the ticket, and see [When not to stand down](#when-not-to-stand-down).
 ## Self-confirmation
 
 A `done` is a claim. After `ghx pr-merge` and
-`ticketctl task move STARK-n done`, **re-read both from their source**:
+`ticketctl task move <ticket> done`, **re-read both from their source**:
 
 ```
 ghx pr view <PR> --json state,mergeCommit
-ticketctl task show STARK-n
+ticketctl task show <ticket>
 ```
 
 The PR must read `MERGED` with a non-null `mergeCommit`, and the ticket must
@@ -221,7 +221,7 @@ There is no leader to inspect what happened, so the session is the record.
 else tells the operator that the ticket stopped:
 
 ```
-muxctl notify send "STARK-n blocked: <one-line reason> — tab and worktree left standing"
+muxctl notify send "<ticket> blocked: <one-line reason> — tab and worktree left standing"
 ```
 
 Send it after the ticket comment, which stays the full record. Then stop, and

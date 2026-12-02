@@ -40,4 +40,4 @@ ticket. Either way, do not assume its worktree is gone. The reaper removes it
 only *after* it has closed the tab, and a `partial` can leave it standing:
 a dead Claude Executor's relaunch re-enters it, so check the path before you
 relaunch. A dead Codex Executor stays step 4's blocker even once its worktree
-is gone, because its branch `STARK-n` outlives it.
+is gone, because its branch `<ticket>` outlives it.

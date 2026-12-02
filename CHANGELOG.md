@@ -4,6 +4,10 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+### Added
+<!-- idun:pr-merge pr=573 runId=573 sha=9d47d094 -->
+- stark-factory 0.5.0 ships its own charter (`standards/factory/charter.md`): GO list, how to ask, live proof, review and ticket rules, so it works without the operator's root rules.
+
 ## [0.33.0] - 2026-12-02
 
 ### Removed

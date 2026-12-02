@@ -44,8 +44,8 @@ Write the sub-ticket with `/stark-factory-ticket` (`$stark-factory-ticket` on Co
 to the sub-ticket's project, by
 [the spine's Jira section](../../../standards/factory/worker-spine.md#a-jira-ticket).
 Then comment on the ticket with
-`ticketctl task comment --body-file <file> STARK-n`, the file opening
-`Orchestrator: split — <the half that moved> moved to STARK-m`, since the ticket's
+`ticketctl task comment --body-file <file> <ticket>`, the file opening
+`Orchestrator: split — <the half that moved> moved to <new ticket>`, since the ticket's
 Executor reads its comments. A sub-ticket the operator already filed for
 that half takes the same comment, naming theirs, and no second filing.
 A half that needs the other merged first says so in

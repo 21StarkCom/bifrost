@@ -73,7 +73,9 @@ holds the field ids, the parent Epic rule and the workflow steps.
      no text that gives a step or a choice to the operator, in any words
      ("needs a GO", "with a GO", "the operator's call", "the operator's
      word", "ask each run"), and no hold or soak step that the request does
-     not name. Write each step as a step; the root rules decide who takes it.
+     not name. Write each step as a step;
+     [the charter](../../standards/factory/charter.md#what-the-request-approves)
+     decides who takes it.
    - **Unmerged work** it needs: `Blocked by EI-n`, then
      `ticketctl task link` both.
    - **An epic's sweep:** the Verification of a slice of an epic checks live

@@ -1010,7 +1010,7 @@ test("skill smoke: standards/factory/launch.md — Orchestrator is never launche
     for (const operand of gruLaunchOperands(line, "orchestrator")) {
       assert.match(
         operand,
-        /^(STARK-<epic>|--tickets\s+\S+)$/,
+        /^(<epic>|--tickets\s+\S+)$/,
         `Orchestrator launched on something other than the epic or --tickets: ${line.trim()}`,
       );
     }
@@ -1088,7 +1088,7 @@ test("skill smoke: standards/factory — the progress-file rule lives in the spi
   const section = /^### Progress file\n([\s\S]*?)^## /m.exec(spine)?.[1] ?? "";
   assert.match(
     section,
-    /^mkdir -p ~\/\.cache\/stark-factory && jq -n .* > ~\/\.cache\/stark-factory\/STARK-n\.json\.tmp && mv ~\/\.cache\/stark-factory\/STARK-n\.json\.tmp ~\/\.cache\/stark-factory\/STARK-n\.json$/m,
+    /^mkdir -p ~\/\.cache\/stark-factory && jq -n .* > ~\/\.cache\/stark-factory\/<ticket>\.json\.tmp && mv ~\/\.cache\/stark-factory\/<ticket>\.json\.tmp ~\/\.cache\/stark-factory\/<ticket>\.json$/m,
     "worker-spine.md's Progress file no longer writes a .tmp and renames it over the file",
   );
   assert.ok(section.includes(`'"'"'`), "worker-spine.md's Progress file no longer quotes a ' as '\"'\"'");
@@ -1133,11 +1133,11 @@ test("skill smoke: standards/factory §8 — a worker releases its own repo and 
   const flat = section.replace(/\s+/g, " ");
   assert.ok(flat.includes("**With a leader** (`/executor`): report it to your leader"), "worker-spine.md §8 no longer has a led worker report it");
   assert.ok(flat.includes("**With no leader** (`/solo-agent`): comment it on your ticket"), "worker-spine.md §8 no longer has a Solo agent stop on it");
-  for (const step of ["ticketctl task new --on-repo", "valkyrie solo-agent STARK-m"]) {
+  for (const step of ["ticketctl task new --on-repo", "valkyrie solo-agent"]) {
     assert.ok(!flat.includes(step), `worker-spine.md §8 has a worker file or launch work in another repo again: ${step}`);
   }
   const gaps = (/^## 6\. Gaps\n([\s\S]*?)^## /m.exec(spine)?.[1] ?? "").replace(/\s+/g, " ");
-  assert.ok(gaps.includes("only when the gap clears the root rules' ticket bar"), "worker-spine.md §6 no longer limits a follow-up to the ticket bar");
+  assert.ok(gaps.includes("only when the gap clears [the charter's ticket bar](charter.md#ticket-bar)"), "worker-spine.md §6 no longer limits a follow-up to the ticket bar");
   assert.ok(!gaps.includes("fits the sitting"), "worker-spine.md §6 fixes side work again");
   const orchestrator = fs.readFileSync(path.join(SKILLS_ROOT, "orchestrator", "SKILL.md"), "utf8").replace(/\s+/g, " ");
   assert.ok(
