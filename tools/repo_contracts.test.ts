@@ -385,10 +385,12 @@ test("a plugin skill resolves each path from its base directory through realpath
   for (const s of folderSkills) {
     const rel = `${s.rel}/SKILL.md`;
     for (const [i, line] of readRepoFile(rel, "It is a plugin skill.").split("\n").entries()) {
-      for (const m of line.matchAll(/"<base directory>/g)) {
+      // A path is `<base directory>/…`, in any quotes or none; prose names `<base directory>` alone.
+      for (const m of line.matchAll(/<base directory>\//g)) {
         uses++;
-        assert.ok(
-          line.slice(0, m.index).endsWith('realpath '),
+        assert.match(
+          line.slice(0, m.index),
+          /\brealpath(?: -{1,2}[\w-]+)* ["']?$/,
           `${rel}:${i + 1} builds a path from "<base directory>" with no realpath in front:\n  ${line.trim()}`,
         );
       }
