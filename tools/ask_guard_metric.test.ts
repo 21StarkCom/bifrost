@@ -249,6 +249,7 @@ test("readTranscript keeps each AskUserQuestion call and its first question; a t
     asst("b1", "m4", toolUse),
     asst("x1", "m5", { type: "tool_use", id: "toolu_bad", name: "AskUserQuestion", input: {} }),
     asst("x2", "m6", ask("toolu_nots", "No time?"), "not a time"),
+    asst("x3", "m7", ask("toolu_blank", " ", "Second one?")),
     user("p2", "next"),
   ];
   const { ends, asks } = readTranscript(lines);
@@ -258,6 +259,7 @@ test("readTranscript keeps each AskUserQuestion call and its first question; a t
     { id: "toolu_ask1", ts: Date.parse(T), cwd: "/Users/x/Code/21Stark/bifrost", sessionId: "s1", question: "Which name?" },
     { id: "toolu_ask2", ts: at(2026, 10, 25), cwd: "/Users/x/Code/21Stark/bifrost", sessionId: "s1", question: "Which repo first?" },
     { id: "toolu_bad", ts: Date.parse(T), cwd: "/Users/x/Code/21Stark/bifrost", sessionId: "s1", question: "" },
+    { id: "toolu_blank", ts: Date.parse(T), cwd: "/Users/x/Code/21Stark/bifrost", sessionId: "s1", question: "Second one?" },
   ]);
 });
 
@@ -350,6 +352,9 @@ test("the report counts the AskUserQuestion calls apart and lists the 10 newest"
   const body = notifyBody(r).split("\n");
   assert.equal(body[1], "Questions: 0 tagged (GO 0, Yours 0, Your hands 0, Design approval 0), 1 untagged, 12 AskUserQuestion.");
   assert.equal(body.length, 3);
+
+  q.asks.push({ id: "toolu_empty", ts: at(2026, 10, 25), cwd: "/w/e", sessionId: "e", question: "" });
+  assert.match(render(result(w, p, p, q)), /2026-10-25 {2}e {2}e\n {6}\(no question\)\n/);
 });
 
 test("the coverage names the days counted when the transcripts start after the week's first day", () => {

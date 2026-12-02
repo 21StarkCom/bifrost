@@ -172,10 +172,14 @@ export interface AskCall {
   question: string;
 }
 
-/** The first question of an `AskUserQuestion` input, on one line, or "" when it has none. */
+/** The first non-empty question of an `AskUserQuestion` input, on one line, or "" when it has none. */
 function firstQuestion(input: any): string {
-  const q = Array.isArray(input?.questions) ? input.questions[0]?.question : undefined;
-  return typeof q === "string" ? q.replace(/\s+/g, " ").trim() : "";
+  if (!Array.isArray(input?.questions)) return "";
+  for (const item of input.questions) {
+    const q = typeof item?.question === "string" ? item.question.replace(/\s+/g, " ").trim() : "";
+    if (q) return q;
+  }
+  return "";
 }
 
 /** The turn ends and the `AskUserQuestion` calls of one transcript, in file order.
@@ -469,7 +473,7 @@ export function render(r: Result): string {
     ...(q.newest_ask_user_question.length
       ? [
           `  ${ASK_TOOL} calls, newest first (${q.newest_ask_user_question.length} of ${n(q.ask_user_question)}):`,
-          ...q.newest_ask_user_question.flatMap((a) => [`    ${[a.date, a.folder, a.session].filter(Boolean).join("  ")}`, `      ${a.question}`]),
+          ...q.newest_ask_user_question.flatMap((a) => [`    ${[a.date, a.folder, a.session].filter(Boolean).join("  ")}`, `      ${a.question || "(no question)"}`]),
         ]
       : []),
   ].join("\n");
