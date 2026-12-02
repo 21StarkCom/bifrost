@@ -32,7 +32,7 @@ line as `hermod`, its old name.
 
 - `start EPIC-a,EPIC-b,...`: the epics, in the order to start them.
 - `--max-workers N`: Executors alive at once in each Orchestrator, 1 to 8
-  (default 4).
+  (default: the `max_workers` [option](#options), 3 when it is unset).
 - `--parallel N`: Orchestrators alive at once (default 1).
 - `--executor-agent claude|codex`: the agent of each Executor (default
   claude).
@@ -49,7 +49,20 @@ end.
 
 When the operator asks for a Slack List of the run, follow
 [`/stark-factory-run-list`](../stark-factory-run-list/SKILL.md) with the launch
-id `SUPERVISOR-<n>`.
+id `SUPERVISOR-<n>`. With the `slack_list` [option](#options) on, start it at
+step 1 with no request, once the run file exists. Its List holds the tickets
+of each epic, so each Orchestrator you launch starts none.
+
+## Options
+
+Read the plugin's options once, before step 1, by
+[the options doc](../../docs/options.md#read-them). Keep the values for the
+run:
+
+- `max_workers` is your `--max-workers` when the `start` names none.
+- `code_host_cli` picks the CLI of each `gh` command here, by
+  [the code host](../../docs/options.md#the-code-host).
+- `slack_list` starts the run's Slack List at step 1.
 
 ## The route
 
@@ -102,7 +115,11 @@ rules for a line. A write that fails costs one line and never holds the run.
    each epic with `ticketctl task children --json <epic>`. Note the repo of
    each epic. Note each known shared block: an open ticket that children of
    more than one epic wait on. The launch id is `SUPERVISOR-<n>`, `<n>` the
-   first epic's number. Write the run file with each epic `queued`. On each
+   first epic's number. Write the run file with each epic `queued`. With the
+   `slack_list` [option](#options) on, start the run's Slack List now, by
+   [`/stark-factory-run-list`](../stark-factory-run-list/SKILL.md) with
+   `SUPERVISOR-<n>`; a List that fails to start costs one line in step 8's
+   report, and never holds the run. On each
    Jira epic, comment at steps 1, 6 and 8, by
    [the spine's Jira progress comments](../../docs/worker-spine.md#jira-progress-comments).
 2. **Arm the timer.** Arm one 10-minute timer: a Bash `sleep 600 && echo tick`
@@ -176,7 +193,7 @@ rules for a line. A write that fails costs one line and never holds the run.
      down. Part 1 of the tick, which ran before you act on this wake, finds
      the free slot.
 6. **Relay a cleared shared block.** When a shared-block ticket reaches done,
-   confirm its PR is `MERGED` (`ghx pr view <url> --json state`). Then tell
+   confirm its PR is `MERGED` (`gh pr view <url> --json state`). Then tell
    each Orchestrator that waits on it, by [the route](#the-route), to rerun
    its `start`.
 7. **Fill a free slot.** A slot is free when an Orchestrator deletes its run

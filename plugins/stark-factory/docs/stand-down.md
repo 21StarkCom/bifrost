@@ -46,7 +46,7 @@ leader launched you or a hand did — with no leader peer to report to, your
 report is the one your skill names (a ticket comment, for a Solo agent; a line in its
 own tab, for an Executor led by the operator) rather than a line to a leader, and
 nothing else changes but the one wait below. What is not negotiable is the scope:
-**only after `ghx pr-merge` and the ticket close, only your own tab, never
+**only after [`pr-merge`](options.md#pr-merge) and the ticket close, only your own tab, never
 on `blocked` or `follow-up … stopping`, and never on any other trigger.** Orchestrator
 merges and closes nothing itself: for Orchestrator, the merge and the close are the
 end of a finished run, in its own worktree, as
@@ -98,7 +98,7 @@ which is the report-and-stop in
 - **Report first, then poison-pill**, so your report is a completed act and
   never a race against the reaper's quit, which reaches you moments after the
   arm.
-- **Strictly after `ghx pr-merge` and the ticket close** (for Orchestrator, after
+- **Strictly after `pr-merge` and the ticket close** (for Orchestrator, after
   its finished run, as its skill defines it). Poison-pill
   deliberately skips the dirty/unpushed safety gate — the tab chose to die —
   which is safe only because everything you did is pushed and merged by then. It
@@ -116,7 +116,7 @@ which is the report-and-stop in
   *squash*-merges, so your commits are never ancestors of main's squash and
   `origin/main..HEAD` stays non-empty forever after a perfectly good merge —
   a gate that can never go green is a gate that gets ignored. After a real
-  `ghx pr-merge` both checks are empty, which is why they are cheap, and why
+  `pr-merge` both checks are empty, which is why they are cheap, and why
   a non-empty one means something went wrong upstream rather than that the gate
   is noise. Fix that first. **Orchestrator's branch was never pushed**, so
   `origin/<branch>` does not exist and that check fails with
@@ -282,14 +282,14 @@ with it, the reported path is the one you named.
 Run it with no behavior-changing flags. `--json` is not one of them — it only
 selects the output shape, and it is the sole way to read `armed:true` (below),
 so it is part of the command, not an embellishment. No `--delete-branch`: the
-branch is merged and harmless, and `ghx cleanup --pr <n>` deletes it later
+branch is merged and harmless, and [`cleanup`](options.md#cleanup) deletes it later
 (Orchestrator's step 6). The worktree is the one thing that is genuinely yours — your
 disk, your session, and you are the one who knows you are finished — so it goes
 with you.
 
 Orchestrator is the one exception, and passes `--delete-branch`:
 `muxctl poison-pill --delete-branch --json`. Its branch has no PR, so no
-`ghx cleanup` deletes it, and on Codex a leftover branch refuses the next
+`cleanup` deletes it, and on Codex a leftover branch refuses the next
 Orchestrator on the same launch id. Orchestrator's form of the unpushed check proves first that
 the branch holds no commit a remote does not have.
 
@@ -343,7 +343,7 @@ stop and leave everything in place. If it arms and the teardown comes back
   server's last pane, the close takes the server down too, and the teardown
   still comes back `completed`, with the worktree removed.
 
-A `partial` does not heal itself. `ghx cleanup --pr <n>` (Orchestrator's step 6)
+A `partial` does not heal itself. `cleanup` (Orchestrator's step 6)
 removes the worktree it left, once no session stands in it. Orchestrator's own
 `partial` has no later step 6: [the launch doc](launch.md#6-after-the-launch)
 removes the worktree and the branch it left before the next Orchestrator on the same

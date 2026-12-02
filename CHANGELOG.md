@@ -13,6 +13,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - stark-factory now ships as its own plugin (0.6.0) with dependencies on its progress pane and Interview mod, three user options, and a `/stark-factory-doctor` setup check.
 
 ### Added
+<!-- idun:pr-merge pr=576 runId=576 sha=144955ee -->
+- stark-factory 0.7.0: the `max_workers`, `code_host_cli` and `slack_list` options now change the Orchestrator, Supervisor and doctor on Claude and Codex.
 <!-- idun:pr-merge pr=573 runId=573 sha=9d47d094 -->
 - stark-factory 0.5.0 ships its own charter (`standards/factory/charter.md`): GO list, how to ask, live proof, review and ticket rules, so it works without the operator's root rules.
 

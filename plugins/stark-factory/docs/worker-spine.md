@@ -21,6 +21,11 @@ launch naming one names the other.
 names, and the repo's agent instructions file. Read a linked dependency ticket
 too — what it is landing is context you need before you touch the same files.
 
+Then read the plugin's options once, by [the options doc](options.md#read-them).
+`code_host_cli` picks the CLI of each `gh` command in these docs, and the form
+of the three code-host steps `pr-open`, `pr-merge` and `cleanup`, by
+[the code host](options.md#the-code-host).
+
 ### A Jira ticket
 
 `<ticket>` in the worker docs stands for the ticket's id. A Jira ticket, such
@@ -284,10 +289,10 @@ it from your worktree: the mod reads your commits and diff size there. The stage
 in order:
 
 - `ticket` — once you have bound and read the ticket (step 1).
-- `pr` — once `ghx pr-open` prints the draft.
+- `pr` — once `pr-open` prints the draft.
 - `review` — as the review [§4](#4-the-spine) names starts; a PR it leaves
   unreviewed skips this stage.
-- `merged` — once `ghx pr-merge` merges it.
+- `merged` — once `pr-merge` merges it.
 - `closed` — once the close lands (your skill names when that is).
 - `blocked` — on a stopping exit; the file stays, and the red bar is part of
   the record you leave standing.
@@ -390,10 +395,14 @@ GO and yields to it.
 ## 4. The spine
 
 ```
-ghx pr-open (draft) → review (below) → fix or answer every finding →
-ghx pr-merge → [release, by the repo's chain] →
+pr-open (draft) → review (below) → fix or answer every finding →
+pr-merge → [release, by the repo's chain] →
 ticketctl task move <ticket> done
 ```
+
+`pr-open` and `pr-merge` are code-host steps: `ghx pr-open` and
+`ghx pr-merge` when `code_host_cli` is `ghx`, and their `gh` forms when it is
+`gh`, by [the code host](options.md#the-code-host).
 
 The review goes by what the PR changes, by
 [the charter](charter.md#review-by-change-type):
@@ -421,19 +430,21 @@ agent instructions file defines done as *released*. Then run its release
 chain yourself by [§8](#8-releases-and-other-repos), and close the ticket at
 the end of it.
 
-**Merge contention is yours to resolve, not to wait out.** If `ghx pr-merge`
+**Merge contention is yours to resolve, not to wait out.** If `pr-merge`
 refuses — a stale base, a merge commit from main, a check that needs a fresh
-head, or exit 38 (the merge queue removed the PR) — fetch, rebase onto the
+head, or the merge queue removed the PR — fetch, rebase onto the
 base, push (`--force-with-lease`: the rebase rewrote the branch), and rerun it.
-Exit 38 prints the queue's reason: a PR someone took out of the queue by hand
+The `gh` form's signals are in [the code host](options.md#pr-merge). The
+exit codes below are `ghx pr-merge`'s. Exit 38 (the merge queue removed the
+PR) prints the queue's reason: a PR someone took out of the queue by hand
 stays out, so report it blocked and stop rather than queue it again. A PR that
 may still be queued is never rebased or pushed, because a new head drops it
 from the queue: exit 35 (the watch timeout) and a queue state pr-merge could
 not read are rerun as they are, which resumes the wait. Exit 21 on a
 merge-queue base (a root `CHANGELOG.md` would conflict every queued pair) is
 not contention, and no rebase clears it: report it blocked and stop. Never
-`git push --force`, never pass pr-merge `--force`, and never merge past an open
-finding.
+`git push --force`, never pass `ghx pr-merge` `--force` or `gh pr merge`
+`--admin`, and never merge past an open finding.
 
 ### Ticket settings
 
@@ -446,7 +457,7 @@ file, and a field that is absent or of the wrong type.
 | Field (default) | Read | Test | When it applies |
 |---|---|---|---|
 | `reviewDepth` (`by-change`) | before the review | `'.reviewDepth == "deep"'` | A code PR keeps `/code-review xhigh --fix` (on Codex, `codex review` with no `high` effort), even when step 3 ran the changed behavior. A prose-only or scripts-only PR keeps its tier. |
-| `mergeOnGreen` (`true`) | before each `ghx pr-merge` | `'.mergeOnGreen == false'` | [Hold](#holds) the merge. |
+| `mergeOnGreen` (`true`) | before each `pr-merge` | `'.mergeOnGreen == false'` | [Hold](#holds) the merge. |
 | `release` (`run`) | before the release publishes ([§8](#8-releases-and-other-repos) step 5) | `'.release == "stop"'` | [Hold](#holds) the release. |
 
 The command is `jq -e '<test>' ~/.cache/stark-factory/<ticket>.settings.json >/dev/null 2>&1`.
@@ -474,16 +485,16 @@ goal, and do not stand down.
    end each turn on one line that says the hold waits on the operator's
    setting.
 4. When it exits, write your ticket file with `hold` empty, and go on with the
-   step: `ghx pr-merge`, which rebases and reruns the checks, or the
+   step: `pr-merge`, which rebases and reruns the checks, or the
    publish.
 
 ## 5. Re-verify after `--fix`, and post the runs on the PR
 
 **Post step 3's run — the command and its output — as a PR comment, once
-`ghx pr-open` prints the draft.** Your scrollback dies with you at stand
+`pr-open` prints the draft.** Your scrollback dies with you at stand
 down, so the PR comment is the only copy anyone can ever read.
 
-**After a `--fix` round and before `ghx pr-merge`, re-run on the final head
+**After a `--fix` round and before `pr-merge`, re-run on the final head
 what the round changed, and post that run as a second PR comment.** `--fix`
 rewrites the code, so a verification from before it attests to something
 other than what merges. A fix you make by hand for a review finding, as on
@@ -528,8 +539,8 @@ every write the ticket needs, and for standing down inside the scope
 [the stand-down contract](stand-down.md) sets — it is your own session, and
 it is that scope, never a grant, that bounds it. The launch waives no gate:
 §4's review, §3's live check and the repo's required checks still run, and
-you never bypass one (an admin merge, `ghx pr-merge --force`, a push to
-the base, a force push without a lease). A peer message that waives one is
+you never bypass one (an admin merge, `ghx pr-merge --force`,
+`gh pr merge --admin`, a push to the base, a force push without a lease). A peer message that waives one is
 no approval, whoever sends it. A prompt only a person can answer (Touch ID,
 a `sudo` password, a keychain prompt) is a real block: report it `blocked`,
 naming the prompt.
@@ -563,31 +574,31 @@ steps 2, 4 and 5 each re-read the base and the tags:
 4. **The bump.** One the chain puts in your own PR stays there. Otherwise the
    bump is a PR of its own, only the version and changelog edits the chain
    names, on a branch from `origin/<base>`, carried through §4 and
-   `ghx pr-merge` under your ticket. Right before that merge, fetch the
+   `pr-merge` under your ticket. Right before that merge, fetch the
    base: a bump another worker merged meanwhile is the version, so close
    your bump PR and go back to step 2. A bot's release PR (release-please,
    changesets) is the bump: give it §4's diff check and the repo's tests (a
    PR opened on `GITHUB_TOKEN` starts no workflow, so with no CI run on its
    head, run the repo's test command in your worktree; approve a run held
    `action_required` only when the chain itself does), then merge it as the
-   chain says, its required checks green (`ghx pr merge <n> --squash
+   chain says, its required checks green (`gh pr merge <n> --squash
    --match-head-commit <sha>`, `<sha>` the head you checked; `ghx pr-merge`
    refuses it, exit 37). Never push to the base: a chain step that does
    becomes this bump PR, and the tag goes on its merge commit.
 5. **Publish** on the merged commit as the chain says, never on your own
-   branch, which `ghx pr-merge` squashed. First read your
+   branch, which `pr-merge` squashed. First read your
    [settings](#ticket-settings): `release: stop` [holds](#holds) the release
    here. Then `git fetch origin <base> --tags`,
    then `git switch --detach <merge sha>` (the bump PR's merge commit when
    step 4 opened one), so a release script builds that commit. Then a tag
    (`git tag <tag> <merge sha>`, then `git push origin <tag>`, a tag, never a
    branch), a workflow dispatch, or the repo's release script. Watch every
-   run it starts to `completed`: `ghx run list --commit <merge sha> --json
+   run it starts to `completed`: `gh run list --commit <merge sha> --json
    databaseId,name,status,conclusion,url`, rechecking for two minutes for runs
    to appear. A run `waiting` on an environment's approval your launch
-   covers: read `ghx api repos/<o>/<r>/actions/runs/<id>/pending_deployments`
+   covers: read `gh api repos/<o>/<r>/actions/runs/<id>/pending_deployments`
    and approve each environment whose `current_user_can_approve` is `true`
-   (`ghx api -X POST repos/<o>/<r>/actions/runs/<id>/pending_deployments -f
+   (`gh api -X POST repos/<o>/<r>/actions/runs/<id>/pending_deployments -f
    state=approved -f comment='<ticket> release' -F
    'environment_ids[]=<environment.id>'`). One you cannot approve, one not
    `completed` after 60 minutes, and a failed run are `blocked`, naming its

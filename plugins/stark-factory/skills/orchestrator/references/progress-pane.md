@@ -20,7 +20,9 @@ does for a ticket's file; append to the log, and never rewrite it.
   where `titles` holds each ticket's title as `ticketctl task show` gives it,
   so the pane names a ticket before its worker writes a file, and
   `maxWorkers` and `executorAgent` are your `--max-workers` and
-  `--agent` (default 3 and `claude`).
+  `--agent`. With no `--max-workers`, `maxWorkers` is the `max_workers`
+  option, by [the skill's options](../SKILL.md#options); `--agent` defaults
+  to `claude`.
   Your session id is `echo "$CLAUDE_CODE_SESSION_ID"` (`$CODEX_THREAD_ID` on
   Codex), run as its own command and pasted in. Write it with this one
   command, each ticket's id and then its title after `--args --`, in run order,
