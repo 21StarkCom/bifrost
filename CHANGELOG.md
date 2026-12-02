@@ -5,6 +5,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 ## [Unreleased]
 
 ### Fixed
+<!-- idun:pr-merge pr=581 runId=581 sha=512ad3c2 -->
+- `/stark-rules-optimizer --apply` now has `/stark-ticket` write its ticket description, so the ticket has a Scope and alfred accepts it (stark-constitution 0.12.2).
 - stark-factory 0.8.1: the Jira reference says that EI's "PR merged → Done" rule closes a ticket up to 30 minutes after the merge, so a worker moves it to done one time and then waits.
 <!-- idun:pr-merge pr=575 runId=575 sha=f6732f76 -->
 - stark-factory 0.6.1: plugin skills resolve their base directory through `realpath`, so the run-list and doctor skills work through Codex's skill links.
