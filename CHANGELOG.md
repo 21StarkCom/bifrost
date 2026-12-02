@@ -4,6 +4,10 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+### Changed
+<!-- idun:pr-merge pr=574 runId=574 sha=e64a27b8 -->
+- stark-factory now ships as its own plugin (0.6.0) with dependencies on its progress pane and Interview mod, three user options, and a `/stark-factory-doctor` setup check.
+
 ### Added
 <!-- idun:pr-merge pr=573 runId=573 sha=9d47d094 -->
 - stark-factory 0.5.0 ships its own charter (`standards/factory/charter.md`): GO list, how to ask, live proof, review and ticket rules, so it works without the operator's root rules.
