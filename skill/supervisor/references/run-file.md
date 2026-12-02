@@ -25,10 +25,10 @@ Example:
 ```json
 {
   "session": "6f1c2a9e-0b7d-4c55-9e1a-3d2f8a7b4c10",
-  "epics": ["STARK-100", "STARK-200"],
+  "epics": ["EI-100", "EI-200"],
   "orchestrators": {
-    "STARK-100": {"launch": "STARK-100", "session": "a3e9d0f2-55c1-4b8e-8f2a-1c7d9e6b3a44", "state": "live"},
-    "STARK-200": {"launch": null, "session": null, "state": "queued"}
+    "EI-100": {"launch": "EI-100", "session": "a3e9d0f2-55c1-4b8e-8f2a-1c7d9e6b3a44", "state": "live"},
+    "EI-200": {"launch": null, "session": null, "state": "queued"}
   },
   "settings": {"maxWorkers": 4, "parallel": 1, "executorAgent": "claude", "followUps": true, "decideForMe": true}
 }
@@ -43,7 +43,7 @@ never sees half a file. Quote each value by
 The first write, at step 1, with each epic `queued`:
 
 ```
-mkdir -p ~/.cache/stark-factory && jq -n --arg session '<your session id>' --argjson maxWorkers 4 --argjson parallel 1 --arg executorAgent 'claude' '$ARGS.positional as $e | {session: $session, epics: $e, orchestrators: ($e | map({key: ., value: {launch: null, session: null, state: "queued"}}) | from_entries), settings: {maxWorkers: $maxWorkers, parallel: $parallel, executorAgent: $executorAgent, followUps: true, decideForMe: true}}' --args -- 'STARK-100' 'STARK-200' > ~/.cache/stark-factory/supervisor-SUPERVISOR-100.json.tmp && mv ~/.cache/stark-factory/supervisor-SUPERVISOR-100.json.tmp ~/.cache/stark-factory/supervisor-SUPERVISOR-100.json
+mkdir -p ~/.cache/stark-factory && jq -n --arg session '<your session id>' --argjson maxWorkers 4 --argjson parallel 1 --arg executorAgent 'claude' '$ARGS.positional as $e | {session: $session, epics: $e, orchestrators: ($e | map({key: ., value: {launch: null, session: null, state: "queued"}}) | from_entries), settings: {maxWorkers: $maxWorkers, parallel: $parallel, executorAgent: $executorAgent, followUps: true, decideForMe: true}}' --args -- 'EI-100' 'EI-200' > ~/.cache/stark-factory/supervisor-SUPERVISOR-100.json.tmp && mv ~/.cache/stark-factory/supervisor-SUPERVISOR-100.json.tmp ~/.cache/stark-factory/supervisor-SUPERVISOR-100.json
 ```
 
 Your session id is `echo "$CLAUDE_CODE_SESSION_ID"`, run as its own command
@@ -52,7 +52,7 @@ and pasted in.
 A change of one Orchestrator's entry, from the file you read:
 
 ```
-jq --arg e 'STARK-100' --arg s '<Orchestrator session id>' --arg st 'live' '.orchestrators[$e] = {launch: $e, session: $s, state: $st}' ~/.cache/stark-factory/supervisor-SUPERVISOR-100.json > ~/.cache/stark-factory/supervisor-SUPERVISOR-100.json.tmp && mv ~/.cache/stark-factory/supervisor-SUPERVISOR-100.json.tmp ~/.cache/stark-factory/supervisor-SUPERVISOR-100.json
+jq --arg e 'EI-100' --arg s '<Orchestrator session id>' --arg st 'live' '.orchestrators[$e] = {launch: $e, session: $s, state: $st}' ~/.cache/stark-factory/supervisor-SUPERVISOR-100.json > ~/.cache/stark-factory/supervisor-SUPERVISOR-100.json.tmp && mv ~/.cache/stark-factory/supervisor-SUPERVISOR-100.json.tmp ~/.cache/stark-factory/supervisor-SUPERVISOR-100.json
 ```
 
 A rerun of `start` in a new session, from the file you read, before any
@@ -71,7 +71,7 @@ in `maxWorkers`, `followUps`, `decideForMe` and `executorAgent` as the skill's
 step 3 read them:
 
 ```
-jq -n --argjson maxWorkers 4 --argjson followUps true --argjson decideForMe true --arg executorAgent 'claude' '{maxWorkers: $maxWorkers, followUps: $followUps, decideForMe: $decideForMe, executorAgent: $executorAgent}' > ~/.cache/stark-factory/run-STARK-100.settings.json.tmp && mv ~/.cache/stark-factory/run-STARK-100.settings.json.tmp ~/.cache/stark-factory/run-STARK-100.settings.json
+jq -n --argjson maxWorkers 4 --argjson followUps true --argjson decideForMe true --arg executorAgent 'claude' '{maxWorkers: $maxWorkers, followUps: $followUps, decideForMe: $decideForMe, executorAgent: $executorAgent}' > ~/.cache/stark-factory/run-EI-100.settings.json.tmp && mv ~/.cache/stark-factory/run-EI-100.settings.json.tmp ~/.cache/stark-factory/run-EI-100.settings.json
 ```
 
 ## The log file

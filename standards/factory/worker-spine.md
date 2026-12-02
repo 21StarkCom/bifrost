@@ -17,18 +17,17 @@ launch naming one names the other.
 
 ## 1. Bind and read
 
-`ticketctl task use STARK-n`, then read the ticket, its comments, the spec it
+`ticketctl task use <ticket>`, then read the ticket, its comments, the spec it
 names, and the repo's agent instructions file. Read a linked dependency ticket
 too — what it is landing is context you need before you touch the same files.
 
 ### A Jira ticket
 
-`STARK-n` in the worker docs stands for the ticket's id. A Jira ticket, such
+`<ticket>` in the worker docs stands for the ticket's id. A Jira ticket, such
 as `EI-n`, takes the same commands, with these changes:
 
 - ticketctl reads and writes Jira only. It reads a ticket from any folder, a
-  folder outside git too, and answers a ClickUp id, such as `STARK-20823`,
-  with `ticketctl: STARK-20823 not found`.
+  folder outside git too, and answers a ClickUp id with `not found`.
 - Its `task start`, `task new` and `task find` refuse outside a checkout of a
   repo that `[jira.repos]` of `~/.config/ticketctl/config.toml` maps to the
   project.
@@ -213,7 +212,7 @@ Run notes (ORCHESTRATOR-20279)
 - A note names a secret by its name, never by its value.
 - Run notes go on STARK tickets only. A report or a comment on a Jira ticket
   or a Jira epic has no Run notes block.
-- Post it with `ticketctl task comment --body-file <file> STARK-n`, the file
+- Post it with `ticketctl task comment --body-file <file> <ticket>`, the file
   under `mktemp -d`, outside your worktree. A comment that fails costs one
   line in your report, and never holds the ticket.
 
@@ -256,13 +255,13 @@ syntax.
 3. **Neither** prints anything: skip this.
 
 `<ROLE>` is your skill's name in capitals and `<n>` is the ticket number without
-its project prefix (`STARK-`, `EI-`): `EXECUTOR (1234)`, `SOLO-AGENT (1234)`. Your own tab only, never
+its project prefix (such as `EI-`): `EXECUTOR (1234)`, `SOLO-AGENT (1234)`. Your own tab only, never
 another's. The title is cosmetic: a rename that fails costs one line saying so
 and never holds the ticket.
 
 ### Progress file
 
-Keep `~/.cache/stark-factory/<STARK-n>.json`, the
+Keep `~/.cache/stark-factory/<ticket>.json`, the
 [stark-factory-progress contract](../../mods/stark-factory-progress/README.md#the-state-contract)'s
 ticket file, current at each stage change, on either runtime and whether or
 not the mod is installed. Write it with this one command, which writes a temp
@@ -270,7 +269,7 @@ file and renames it over the old one, so the mod never reads a half-written
 file:
 
 ```
-mkdir -p ~/.cache/stark-factory && jq -n --arg title '<ticket title>' --arg stage '<stage>' --arg pr '<PR url, or empty>' --arg hold '<merge or release, or empty>' '{id: "STARK-n", title: $title, stage: $stage, pr: ($pr | select(. != "") // null), hold: ($hold | select(. != "") // null), updated: (now | todate), worktree: $ENV.PWD}' > ~/.cache/stark-factory/STARK-n.json.tmp && mv ~/.cache/stark-factory/STARK-n.json.tmp ~/.cache/stark-factory/STARK-n.json
+mkdir -p ~/.cache/stark-factory && jq -n --arg title '<ticket title>' --arg stage '<stage>' --arg pr '<PR url, or empty>' --arg hold '<merge or release, or empty>' '{id: "<ticket>", title: $title, stage: $stage, pr: ($pr | select(. != "") // null), hold: ($hold | select(. != "") // null), updated: (now | todate), worktree: $ENV.PWD}' > ~/.cache/stark-factory/<ticket>.json.tmp && mv ~/.cache/stark-factory/<ticket>.json.tmp ~/.cache/stark-factory/<ticket>.json
 ```
 
 Single-quote each value, with every `'` inside it written `'"'"'` and any
@@ -297,7 +296,7 @@ A [hold](#holds) keeps the stage and sets `hold`. A relaunch that finds its PR
 open already, or a resume after a `blocked` stop, writes the stage it picks up
 at, never `ticket` or a stale `blocked`.
 
-Beside it, `~/.cache/stark-factory/<STARK-n>.settings.json` is the
+Beside it, `~/.cache/stark-factory/<ticket>.settings.json` is the
 operator's: the ticket pane's Settings tab writes it, and you never do.
 [§4](#ticket-settings) names the three points that read it. Your skill
 deletes it when you close the ticket.
@@ -309,7 +308,7 @@ holds the ticket; never ask for an approval to make it.
 
 ### Log file
 
-Append one line to `~/.cache/stark-factory/<STARK-n>.log.jsonl` at each big
+Append one line to `~/.cache/stark-factory/<ticket>.log.jsonl` at each big
 step, for the Log tab of the
 [stark-factory-progress](../../mods/stark-factory-progress/README.md#the-state-contract) panes.
 The big steps are each [progress file](#progress-file) write (a hold and its
@@ -318,7 +317,7 @@ fixes, and a release by [§8](#8-releases-and-other-repos). Append the line
 right after the step, with this one command:
 
 ```
-mkdir -p ~/.cache/stark-factory && jq -nc --arg text '<the step, in plain words>' '{at: (now | todate), text: $text}' >> ~/.cache/stark-factory/STARK-n.log.jsonl
+mkdir -p ~/.cache/stark-factory && jq -nc --arg text '<the step, in plain words>' '{at: (now | todate), text: $text}' >> ~/.cache/stark-factory/<ticket>.log.jsonl
 ```
 
 Write the line so that a five-year-old can follow it:
@@ -373,7 +372,8 @@ variant that it reads at launch, such as an environment variable.
 Your launch is the operator's standing GO for all of your ticket's work, not
 for this step alone: the operator launched you to do it. Ask for no GO, on
 the ticket or in your tab, and never stop for one. It covers every write the
-work needs, the items of the root list "These still need a GO" included: the live writes your
+work needs, the items of [the charter's GO list](charter.md#these-still-need-a-go)
+included: the live writes your
 Verification names and their setup and cleanup, a write you cannot undo, a
 `terraform apply` by hand or by a merged PR's CI, and secret values (a mimir
 write, a Secret Manager version, a key file), and publishing your repo's
@@ -392,15 +392,17 @@ GO and yields to it.
 ```
 ghx pr-open (draft) → review (below) → fix or answer every finding →
 ghx pr-merge → [release, by the repo's chain] →
-ticketctl task move STARK-n done
+ticketctl task move <ticket> done
 ```
 
-The review goes by what the PR changes:
+The review goes by what the PR changes, by
+[the charter](charter.md#review-by-change-type):
 
 - **Prose only** (docs, changelogs): no review.
 - **Agent instruction files** (the repo's agent instructions file, a
-  `.claude/rules` file, a SKILL.md): triage them with bifrost's
-  `tools/rules_audit.ts --playbook`; a RED blocks the merge.
+  `.claude/rules` file, a SKILL.md): reread your own diff once. When the
+  stark-constitution plugin is installed, also run its triage, the playbook
+  pass of its `stark-agent-docs` skill; a RED blocks the merge.
 - **Scripts and config** (shell, YAML, JSON, TOML) and no code: reread your
   own diff once before merging, looking for typos, wrong paths and leftover
   debug.
@@ -436,7 +438,7 @@ finding.
 ### Ticket settings
 
 The operator can change three steps of your work in the ticket pane, which
-writes `~/.cache/stark-factory/STARK-n.settings.json`. Read the file at each
+writes `~/.cache/stark-factory/<ticket>.settings.json`. Read the file at each
 of these three points with the `jq -e` test named there. Exit 0 means the
 setting applies. Any other exit means the default: a missing or unparsable
 file, and a field that is absent or of the wrong type.
@@ -447,7 +449,7 @@ file, and a field that is absent or of the wrong type.
 | `mergeOnGreen` (`true`) | before each `ghx pr-merge` | `'.mergeOnGreen == false'` | [Hold](#holds) the merge. |
 | `release` (`run`) | before the release publishes ([§8](#8-releases-and-other-repos) step 5) | `'.release == "stop"'` | [Hold](#holds) the release. |
 
-The command is `jq -e '<test>' ~/.cache/stark-factory/STARK-n.settings.json >/dev/null 2>&1`.
+The command is `jq -e '<test>' ~/.cache/stark-factory/<ticket>.settings.json >/dev/null 2>&1`.
 
 ### Holds
 
@@ -465,7 +467,7 @@ goal, and do not stand down.
    unparsable file clears the hold.
 
    ```
-   until ! jq -e '.mergeOnGreen == false' ~/.cache/stark-factory/STARK-n.settings.json >/dev/null 2>&1; do sleep 30; done
+   until ! jq -e '.mergeOnGreen == false' ~/.cache/stark-factory/<ticket>.settings.json >/dev/null 2>&1; do sleep 30; done
    ```
 
    For the release, the test is `'.release == "stop"'`. With a goal active,
@@ -506,9 +508,9 @@ A PR whose code did not change after step 3's run posts its step 3 run only.
 A gap is anything you find missing, broken or wrong while you work the ticket.
 
 - Fix a gap in the same PR.
-- File a follow-up instead only when the gap clears the root rules' ticket
-  bar: a feature, a bug someone hit, work that spans PRs or sessions, or a
-  decision. Write it with the `stark-factory-ticket` skill (`/stark-factory-ticket` on Claude
+- File a follow-up instead only when the gap clears
+  [the charter's ticket bar](charter.md#ticket-bar): a feature, a bug
+  someone hit, work that spans PRs or sessions, or a decision. Write it with the `stark-factory-ticket` skill (`/stark-factory-ticket` on Claude
   Code, `$stark-factory-ticket` on Codex), file it with `ticketctl task new` (unbound;
   `task start` would bind your session to it), and comment its link on your
   ticket. `task new` checks only the headings, so the skill is the only check
@@ -586,7 +588,7 @@ steps 2, 4 and 5 each re-read the base and the tags:
    covers: read `ghx api repos/<o>/<r>/actions/runs/<id>/pending_deployments`
    and approve each environment whose `current_user_can_approve` is `true`
    (`ghx api -X POST repos/<o>/<r>/actions/runs/<id>/pending_deployments -f
-   state=approved -f comment='STARK-n release' -F
+   state=approved -f comment='<ticket> release' -F
    'environment_ids[]=<environment.id>'`). One you cannot approve, one not
    `completed` after 60 minutes, and a failed run are `blocked`, naming its
    URL. A tag the remote refuses because it exists is another worker's

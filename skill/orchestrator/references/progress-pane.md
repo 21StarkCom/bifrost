@@ -16,7 +16,7 @@ does for a ticket's file; append to the log, and never rewrite it.
 
 - **The run file**, `~/.cache/stark-factory/run-<launch id>.json`, the launch
   id being the epic's or valkyrie's `ORCHESTRATOR-<n>`:
-  `{"epic":"<STARK-epic, or the first ticket>","session":"<your session id>","tickets":["STARK-a",…],"titles":{"STARK-a":"<its title>",…},"maxWorkers":<N>,"executorAgent":"<agent>"}`,
+  `{"epic":"<epic, or the first ticket>","session":"<your session id>","tickets":["EI-a",…],"titles":{"EI-a":"<its title>",…},"maxWorkers":<N>,"executorAgent":"<agent>"}`,
   where `titles` holds each ticket's title as `ticketctl task show` gives it,
   so the pane names a ticket before its worker writes a file, and
   `maxWorkers` and `executorAgent` are your `--max-workers` and
@@ -28,7 +28,7 @@ does for a ticket's file; append to the log, and never rewrite it.
   [the spine's quoting rule](../../../standards/factory/worker-spine.md#progress-file):
 
   ```
-  mkdir -p ~/.cache/stark-factory && jq -n --arg epic '<STARK-epic, or the first ticket>' --arg session '<your session id>' --argjson maxWorkers <N> --arg executorAgent '<agent>' '($ARGS.positional | [range(0; length; 2) as $i | {key: .[$i], value: .[$i + 1]}]) as $t | {epic: $epic, session: $session, tickets: ($t | map(.key)), titles: ($t | from_entries), maxWorkers: $maxWorkers, executorAgent: $executorAgent}' --args -- 'STARK-a' '<title of STARK-a>' 'STARK-b' '<title of STARK-b>' > ~/.cache/stark-factory/run-<launch id>.json.tmp && mv ~/.cache/stark-factory/run-<launch id>.json.tmp ~/.cache/stark-factory/run-<launch id>.json
+  mkdir -p ~/.cache/stark-factory && jq -n --arg epic '<epic, or the first ticket>' --arg session '<your session id>' --argjson maxWorkers <N> --arg executorAgent '<agent>' '($ARGS.positional | [range(0; length; 2) as $i | {key: .[$i], value: .[$i + 1]}]) as $t | {epic: $epic, session: $session, tickets: ($t | map(.key)), titles: ($t | from_entries), maxWorkers: $maxWorkers, executorAgent: $executorAgent}' --args -- 'EI-a' '<title of EI-a>' 'EI-b' '<title of EI-b>' > ~/.cache/stark-factory/run-<launch id>.json.tmp && mv ~/.cache/stark-factory/run-<launch id>.json.tmp ~/.cache/stark-factory/run-<launch id>.json
   ```
 
   Step 1 writes it, a split rewrites it, and step 6 deletes it.
@@ -51,7 +51,7 @@ does for a ticket's file; append to the log, and never rewrite it.
     the choice as step 1 says.
 
   Step 6 deletes it with the run file.
-- **A ticket's file**, `~/.cache/stark-factory/<STARK-n>.json`, is its
+- **A ticket's file**, `~/.cache/stark-factory/<ticket>.json`, is its
   worker's to write, with two stamps of yours, each the ticket's title and PR
   url (`pr` empty while it has none) written by
   [the spine's command](../../../standards/factory/worker-spine.md#progress-file) under
@@ -76,7 +76,7 @@ does for a ticket's file; append to the log, and never rewrite it.
   Name a ticket by what it does: "Sent a helper to make the board show each
   step." Your stamps on a ticket's file append nothing to that ticket's log.
   Step 6 deletes the run's log with the run file.
-- **A ticket's settings file**, `~/.cache/stark-factory/<STARK-n>.settings.json`,
+- **A ticket's settings file**, `~/.cache/stark-factory/<ticket>.settings.json`,
   is the operator's, written in the ticket pane of the Executor's tab. Its
   Executor reads it ([the spine's ticket settings](../../../standards/factory/worker-spine.md#ticket-settings))
   and deletes it at the close; you never write it, and step 6 deletes what

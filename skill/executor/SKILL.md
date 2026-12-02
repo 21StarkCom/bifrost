@@ -4,7 +4,7 @@ runtimes:
   - claude
   - codex
 description: "Act as an Executor launched by Orchestrator or the operator: own one ticket, carry it through the repo's ticket → PR → review → merge → close spine, and report the outcome to its leader: a peer such as Orchestrator through native messaging when available, or, under `leader operator`, the operator in its own tab."
-argument-hint: "<brief: ticket id + leader peer id or leader operator> | [STARK-n] --new-tab [--leader <peer>|operator] [--repo <name>] [--agent claude|codex]"
+argument-hint: "<brief: ticket id + leader peer id or leader operator> | [<ticket>] --new-tab [--leader <peer>|operator] [--repo <name>] [--agent claude|codex]"
 ---
 
 ## Help
@@ -25,7 +25,7 @@ tab. You never wait on your leader for anything.
 - `<brief>` — the ticket id and your leader, as the launch wrote them: a
   leader peer, or `leader operator`. Required, except with `--new-tab`.
 - `--new-tab` — do not work the ticket here: launch an Executor on it in a new cmux
-  tab. See [New tab](#new-tab). Optional with it: a `STARK-n` (none means the
+  tab. See [New tab](#new-tab). Optional with it: a `<ticket>` (none means the
   ticket ticketctl has bound to this session).
 - `--leader <peer>|operator` — with `--new-tab` only: who the Executor reports
   to. A peer as `muxctl msg peers` prints its `id` (`claude:<session-id>`,
@@ -64,7 +64,7 @@ sets, is `EXECUTOR (<n>)`. Five things are yours on top of it:
   [the spine's §5](../../standards/factory/worker-spine.md#5-re-verify-after---fix-and-post-the-runs-on-the-pr):
   your leader reads those comments to confirm your `done`.
 - **Keep your ticket's progress file current** by [the spine's rule](../../standards/factory/worker-spine.md#progress-file):
-  `closed` once `ticketctl task move STARK-n done` lands, `blocked` when you stop
+  `closed` once `ticketctl task move <ticket> done` lands, `blocked` when you stop
   on a `blocked` or `follow-up … stopping` report. Append each big step to
   its log by [the spine's log file](../../standards/factory/worker-spine.md#log-file).
   On a Jira ticket, also move its status by
@@ -73,7 +73,7 @@ sets, is `EXECUTOR (<n>)`. Five things are yours on top of it:
   [the spine's Jira progress comments](../../standards/factory/worker-spine.md#jira-progress-comments).
   Leave the log in place at the close: Orchestrator's pane shows it. Once the close lands, also
   delete your ticket's settings file:
-  `rm -f ~/.cache/stark-factory/STARK-n.settings.json ~/.cache/stark-factory/STARK-n.settings.json.tmp`.
+  `rm -f ~/.cache/stark-factory/<ticket>.settings.json ~/.cache/stark-factory/<ticket>.settings.json.tmp`.
 - **Post your Run notes** on a STARK ticket at each exit, before your report,
   by [the spine's rule](../../standards/factory/worker-spine.md#run-notes).
 
@@ -83,14 +83,14 @@ Then report to your leader and stand down — both below.
 
 [The spine's §6](../../standards/factory/worker-spine.md#6-gaps) decides them. Then
 report `done` if the ticket still finished, or
-`follow-up STARK-m filed, stopping` if it could not.
+`follow-up <new ticket> filed, stopping` if it could not.
 
 ## Reporting
 
 Send one line to your leader, never into another terminal.
 
 - **`leader operator`:** each report — progress, `done`, `blocked`,
-  `follow-up` — is one line, `STARK-n <report>`, printed as your own reply
+  `follow-up` — is one line, `<ticket> <report>`, printed as your own reply
   in your own tab. That is the whole route: no `SendMessage`, no
   `muxctl msg send`, and no muxctl fallback, since the operator is no peer.
   Text typed into your tab with no cross-session wrapper is the
@@ -104,7 +104,7 @@ Send one line to your leader, never into another terminal.
 For a peer leader, the leader's
 provider (the prefix of the leader peer in the brief) and yours determine the
 route. **The muxctl form** is
-`muxctl msg send --to <leader-peer> --kind progress -- "STARK-n <report>"`,
+`muxctl msg send --to <leader-peer> --kind progress -- "<ticket> <report>"`,
 `<leader-peer>` being the brief's peer; it is the fallback on every route.
 `muxctl` is mux-control's command. On a host whose install predates
 mux-control 0.53.0, run each `muxctl` line of this skill as `hermod`, its old
@@ -153,7 +153,7 @@ authorization. The `<report>` is one of:
   ([the spine's §8](../../standards/factory/worker-spine.md#8-releases-and-other-repos)):
   name the repo and the PR, run or step. Your own repo's release is not a
   block: run it by §8.
-- `follow-up STARK-m filed, stopping`.
+- `follow-up <new ticket> filed, stopping`.
 - `held: <merge or release> by the ticket's settings` — the operator's ticket
   settings hold your merge or your release
   ([the spine's holds](../../standards/factory/worker-spine.md#holds)). It is not a

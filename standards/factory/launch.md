@@ -14,7 +14,7 @@ mux-control 0.53.0, run its line as `hermod`, its old name.
 
 ## 1. Name the id
 
-- **Executor and a Solo agent:** the `STARK-n` given, else the `ticket` field of
+- **Executor and a Solo agent:** the `<ticket>` given, else the `ticket` field of
   `ticketctl repo info --json`. With neither, stop and say so. Put the id on the
   launch line either way: `valkyrie executor` takes it as its first word, and any
   other first word starts a persona dev worker, not a ticket Executor.
@@ -28,7 +28,7 @@ mux-control 0.53.0, run its line as `hermod`, its old name.
 
 - With `--repo <name>`, pass it through.
 - **Executor and a Solo agent** without `--repo`: read the ticket first
-  (`ticketctl task show STARK-n`). A ticket of another repo launches with
+  (`ticketctl task show <ticket>`). A ticket of another repo launches with
   `--repo <that repo>`. Trap: valkyrie exits 0 on a launch into the wrong repo,
   and the worker works the ticket in the wrong codebase. A ticket that names no
   repo is this repo's.
@@ -56,9 +56,9 @@ Use valkyrie 0.1.1 or later (`valkyrie --version`). With no valkyrie, or an
 older one, stop and say so.
 
 ```
-valkyrie executor STARK-n [--leader <peer>|operator] (--repo <name> | --cwd <main checkout>) [--agent <agent>] --json
-valkyrie solo-agent STARK-n (--repo <name> | --cwd <main checkout>) [--agent <agent>] --json [-- <text>]
-valkyrie orchestrator (STARK-<epic> | --tickets STARK-n,…) [--executor-agent <agent>] [--max-workers N] (--repo <name> | --cwd <main checkout>) [--agent <agent>] --json
+valkyrie executor <ticket> [--leader <peer>|operator] (--repo <name> | --cwd <main checkout>) [--agent <agent>] --json
+valkyrie solo-agent <ticket> (--repo <name> | --cwd <main checkout>) [--agent <agent>] --json [-- <text>]
+valkyrie orchestrator (<epic> | --tickets <ticket>,…) [--executor-agent <agent>] [--max-workers N] (--repo <name> | --cwd <main checkout>) [--agent <agent>] --json
 ```
 
 A flag you omit falls to idun's config, which valkyrie reads
@@ -85,10 +85,10 @@ around it.
 
 - **0** with `verified: true`: launched. The ack's `prompt` must read as you
   meant. On Codex the skill's `/` is `$`; `/goal` stays as it is:
-  - `/executor STARK-n`, naming your leader. For a peer leader, `coordination`
+  - `/executor <ticket>`, naming your leader. For a peer leader, `coordination`
     names the route (`SendMessage` or `hermod-msg`). An operator leader's ack
     carries `leader: "operator"` and no `coordination`.
-  - `/goal /solo-agent STARK-n [text]` (`/goal $solo-agent STARK-n [text]` on Codex).
+  - `/goal /solo-agent <ticket> [text]` (`/goal $solo-agent <ticket> [text]` on Codex).
   - the `/orchestrator start …` line you meant.
 - **1**: something started and did not come up, and valkyrie's stderr names
   what it left standing. Trap: when the tab opened, stdout under `--json` still

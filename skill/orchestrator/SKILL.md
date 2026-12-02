@@ -28,8 +28,8 @@ valkyrie, or an older one, stop and say so.
 
 ## Arguments
 
-- `start <STARK-epic>`: work every open child ticket of the epic.
-- `start --tickets STARK-n,...`: work exactly these tickets.
+- `start <epic>`: work every open child ticket of the epic.
+- `start --tickets <ticket>,...`: work exactly these tickets.
 - `--max-workers N`: Executors alive at once (default 3).
 - `--agent claude|codex`: which agent each Executor runs on (default claude).
 - `--new-tab`: do not run Orchestrator here: launch it in a new cmux tab and stop. See
@@ -120,7 +120,7 @@ leader's word is the one exception to the peer rules in
    [settings](#progress-pane) before each launch:
    `maxWorkers` is N, and `executorAgent` is `<agent>` for a first launch. For
    each ready ticket while live Executors < N:
-   `valkyrie executor STARK-n --repo <ticket's repo> --agent <agent> --no-focus --json`.
+   `valkyrie executor <ticket> --repo <ticket's repo> --agent <agent> --no-focus --json`.
    The ticket id comes first: any other first word starts a persona dev
    worker, not a ticket Executor. Always pass `--repo` (the default is the repo
    you are standing in) and `--agent` (the default is
@@ -137,7 +137,7 @@ leader's word is the one exception to the peer rules in
      `SendMessage`, send the reference's first contact.
 4. **Wait.** Executors report `done <PR> merged <sha> verified <check>`,
    `blocked <reason>`, or
-   `follow-up STARK-m filed, stopping`. On a `blocked` or a `follow-up …
+   `follow-up <new ticket> filed, stopping`. On a `blocked` or a `follow-up …
    stopping`, stamp the ticket's [progress file](#progress-pane) `blocked`,
    and append the block to the run's [log](#progress-pane).
    An Executor may also report `held: <merge or release> by the ticket's
@@ -148,7 +148,7 @@ leader's word is the one exception to the peer rules in
    [references/deaths.md](references/deaths.md) before you count a peer dead
    or relaunch one.
    `follow-up … stopping` means the ticket is blocked on
-   STARK-m: with `followUps` on, add STARK-m to scope by step 1's rule and
+   the new ticket: with `followUps` on, add it to scope by step 1's rule and
    launch it when it is ready. A `blocked` that names a PR, a run or a release
    in another repo
    ([§8](../../standards/factory/worker-spine.md#8-releases-and-other-repos)) is a
@@ -196,7 +196,7 @@ leader's word is the one exception to the peer rules in
    Last, delete the
    run's [progress file](#progress-pane), its settings file and its log, and
    the settings file of each ticket of the run
-   (`rm -f ~/.cache/stark-factory/STARK-n.settings.json ~/.cache/stark-factory/STARK-n.settings.json.tmp`).
+   (`rm -f ~/.cache/stark-factory/<ticket>.settings.json ~/.cache/stark-factory/<ticket>.settings.json.tmp`).
    With a leader, then send the end message of
    [The end message](references/leader.md#the-end-message). Then
    [stand down](#stand-down).
@@ -259,7 +259,8 @@ command. A permission prompt is never yours to answer: escalate it.
 - **Every launch is the operator's standing GO for its work**
   ([the spine's §3](../../standards/factory/worker-spine.md#3-verify-live)): yours
   for the tickets you drive, and each Executor's for its own ticket, the items
-  on the root list "These still need a GO" included. A new service on the Mac
+  of [the charter's GO list](../../standards/factory/charter.md#these-still-need-a-go)
+  included. A new service on the Mac
   needs the operator's own request. Ask the operator for no GO, and pass none
   on. When an Executor asks for one, tell it through its
   [coordination route](#coordination-route) to carry on. The launch waives

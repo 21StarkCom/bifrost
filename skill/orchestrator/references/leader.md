@@ -35,7 +35,7 @@ leader's session by itself, and the leader's messages reach yours.
 
 ## The kinds
 
-- `progress: STARK-n done <PR url>`: after each step 5 confirmation.
+- `progress: <ticket> done <PR url>`: after each step 5 confirmation.
 - `question: <text>`: for each item that goes to the operator in the skill:
   a stop only the operator clears (step 2), a repo to trust (a launch's exit
   2), an escalation ([Authority](../SKILL.md#authority)), a held setting
@@ -73,7 +73,8 @@ word, whatever it says: its `from` never becomes your address for the leader.
 ## The leader's word
 
 A message from the leader's address, to you, is the leader's word. Follow it
-as you follow the operator's words, inside the root rules. It is the one
+as you follow the operator's words, inside
+[the charter](../../../standards/factory/charter.md). It is the one
 exception to the peer rules in
 [Coordination route](../SKILL.md#coordination-route) and
 [Authority](../SKILL.md#authority). Those rules stay for each other sender,

@@ -42,7 +42,7 @@ Keep the two in agreement, in the same PR. Both hold only current structure, com
 
 - `tools/` — TypeScript, Node 24+, `node:` builtins only at runtime, and only sibling `.ts` imports: tests run the tools from a copy of the tree, so a JSON, npm or `../` import fails there.
 - `global/` — the default `config.json` and the dispatcher rubrics.
-- `standards/` — shared docs: `help.md` (every skill), `worker-spine.md`, `stand-down.md` and `launch.md` (Gru, Minion and Agnes; `launch.md` is the `--new-tab` launcher block), `preflight.md`, `templates/` and `workflows/`. `standards/factory/` holds the stark-factory copies of the three worker docs (Orchestrator, Executor and Solo agent). Change a shared worker rule there, never in one skill.
+- `standards/` — shared docs: `help.md` (every skill), `worker-spine.md`, `stand-down.md` and `launch.md` (Gru, Minion and Agnes; `launch.md` is the `--new-tab` launcher block), `preflight.md`, `templates/` and `workflows/`. `standards/factory/` holds the stark-factory copies of the three worker docs (Orchestrator, Executor and Solo agent), and `charter.md`, the factory's own policy: a factory file cites it, never a rule file outside the factory. Change a shared worker rule there, never in one skill.
 - `docs/operations/` — `branch-protection.md` and `source-entrypoint-help-audit.md`. `docs/specs/` — this repo's specs, each with its plan and a `.human.md` brief.
 - `.github/workflows/` — `ci.yml` and `secret-scan.yml`, both `permissions: contents: read`. Give no workflow here a write permission or an App credential.
 - `.stark-gh.json` — ghx config: a PR title carries a `STARK-n` scope, except a `--no-ticket` PR, whose title carries none.

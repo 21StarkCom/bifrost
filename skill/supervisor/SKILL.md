@@ -164,13 +164,12 @@ rules for a line. A write that fails costs one line and never holds the run.
    kind:
    - `progress: <ticket> done <PR url>`: check the shared blocks by step 6.
    - `question:`: answer it with `answer:`, by [the route](#the-route), when
-     the operator's defaults answer it: the settings of step 3, the root
-     rules, the repo's rules. Put each other question on one
-     `Needs you (<tag>): …` line, with the root tag that fits it
-     (`Your hands` for a trust or a permission prompt, `Yours` for scope or
-     taste) and your recommendation. Batch them by the root rules' "Ask once,
-     in one batch", which caps a message at three lines. Keep the other
-     Orchestrators moving.
+     the operator's defaults answer it: the settings of step 3,
+     [the charter](../../standards/factory/charter.md), the repo's rules. Put each
+     other question to the operator by [the charter's Ask](../../standards/factory/charter.md#ask),
+     with the tag that fits it (`Your hands` for a trust or a permission
+     prompt, `Yours` for scope or taste) and your recommendation, in one
+     batch. Keep the other Orchestrators moving.
    - `report:`: the Orchestrator's run ended. Set the epic `reported`, unless
      part 1 of the tick set it `ended` already.
    - `ended: <launch id>`: the Orchestrator deleted its files and stands
@@ -194,12 +193,8 @@ rules for a line. A write that fails costs one line and never holds the run.
       headed `Run notes (SUPERVISOR-<n>)`, in the spine's line format of a
       kind, a colon and the cause. A wait for a free slot is a `wait` line,
       an Orchestrator death or relaunch is a `retry` line, and a shared block
-      is a `block` line. A run with none of these is `- none`. Comment the
-      report on the run's first STARK epic
-      (`TYR_JIRA_ISSUE_WRITES_ENABLE=1 ticketctl task comment --body-file <file> STARK-n`,
-      the file under `mktemp -d`). A run with no STARK epic posts no such
-      comment, and each Jira epic gets its step-8 comment by the spine's
-      table, with no Run notes block.
+      is a `block` line. A run with none of these is `- none`. Each Jira epic
+      gets its step-8 comment by the spine's table, with no Run notes block.
    4. Append the last log line. Then, in a later command, delete the run
       file, its settings file
       `~/.cache/stark-factory/supervisor-<launch id>.settings.json` and its log

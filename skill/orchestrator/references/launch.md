@@ -64,7 +64,7 @@ knowing what the board cannot show: `done` closes the ticket and a
 follow-up comments on it, but `blocked` leaves no mark on either, so that
 Executor's peer going idle with its ticket still open is your only sign — ask
 it what happened through [Coordination route](../SKILL.md#coordination-route):
-`STARK-n: report your status to me.` Its answer reaches you whatever its
+`<ticket>: report your status to me.` Its answer reaches you whatever its
 brief said — `muxctl msg reply` goes to the sender, and a native answer
 goes to your `from`. Count the ticket blocked, not owned, until it
 answers.
@@ -83,7 +83,7 @@ Executor's tab, name what stays in your report, and never relaunch over it. **2*
 created — a bad argument, a repo that does not resolve, a `--cwd` outside
 any git checkout, both or neither session stamps without `--leader`, an
 existing worktree for the id on a Codex launch (a Claude one re-enters it,
-saying so on stderr), a leftover branch `STARK-n` on a Codex launch, or a
+saying so on stderr), a leftover branch `<ticket>` on a Codex launch, or a
 main checkout Codex does not trust, which the operator trusts once. The
 ticket is blocked: escalate it with what valkyrie printed and keep the other
 tickets moving. **4**: a live agent or tab holds the id, and valkyrie's stderr

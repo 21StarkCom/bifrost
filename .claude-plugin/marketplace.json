@@ -87,7 +87,7 @@
       "name": "stark-factory",
       "source": "./",
       "description": "The ticket worker family for Jira tickets, run with ticketctl: the Orchestrator drives an epic or a list of tickets to done with one Executor per ticket, the Supervisor drives a list of epics with one Orchestrator for each, a Solo agent runs one ticket alone and unattended, stark-factory-ticket writes the tickets, and stark-factory-run-list mirrors an Orchestrator or Supervisor run in a Slack List. Install it beside stark-ops, which keeps its hooks and its other skills.",
-      "version": "0.4.2",
+      "version": "0.5.0",
       "author": {
         "name": "21 Stark AI",
         "email": "engineering@21stark.com"

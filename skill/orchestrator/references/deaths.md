@@ -21,7 +21,7 @@ included whatever `executorAgent` says now, which re-enters its
 worktree; the relaunch is a new session with no
 `from` address, so make step 3's first contact again after its ack. A dead
 Codex Executor is a blocker: `valkyrie executor` refuses its existing worktree, and
-the branch `STARK-n` that outlives one, with exit 2; report the path. A second
+the branch `<ticket>` that outlives one, with exit 2; report the path. A second
 death is a blocker.
 
 ## Reap a dead Executor's tab

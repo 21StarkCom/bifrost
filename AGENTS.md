@@ -49,7 +49,7 @@ Keep both files consistent, in the same PR, and limited to current structure, co
 - Never add credential files or broad globs to `.worktreeinclude`. Claude- and Codex-managed worktrees copy its entries; a plain `git worktree add` does not, so a helper that creates one copies the named files itself.
 - bifrost and idun share no code: skills call the CLIs of idun, valkyrie and `ghx`, but neither repo imports, vendors or generates code from the other, so refuse a design that would link them.
 - Read a skill's own `SKILL.md` for its arguments and workflow. [README.md](README.md#skills) maps plugins to skills.
-- Shared worker rules for Gru, Minion and Agnes live in [worker-spine.md](standards/worker-spine.md), [stand-down.md](standards/stand-down.md) and [launch.md](standards/launch.md) (the `--new-tab` launcher block), and their stark-factory copies for Orchestrator, Executor and Solo agent live in `standards/factory/`; change shared rules there, never in one skill.
+- Shared worker rules for Gru, Minion and Agnes live in [worker-spine.md](standards/worker-spine.md), [stand-down.md](standards/stand-down.md) and [launch.md](standards/launch.md) (the `--new-tab` launcher block), and their stark-factory copies for Orchestrator, Executor and Solo agent live in `standards/factory/`, beside `charter.md`, the factory's own policy, which a factory file cites instead of a rule file outside the factory; change shared rules there, never in one skill.
 
 ## Tool and documentation contracts
 
