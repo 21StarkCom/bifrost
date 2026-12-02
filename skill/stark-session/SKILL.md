@@ -165,8 +165,8 @@ On failure, fix it in this session when you can. Otherwise, skip Phase 2's merge
 ### Phase 2 — Merge open PRs
 
 ```bash
-gh auth status   # skip with warning if fails
-gh pr list --head "$(git branch --show-current)" --json number,title,state
+ghx auth status   # skip with warning if fails
+ghx pr list --head "$(git branch --show-current)" --json number,title,state
 ```
 
 Carry each open PR of this branch through the spine: the review its change needs, a fix or an answer for each finding, then `ghx pr-merge`. When a merge fails, report why and go on. Use the existing `gh` login as `aryeh-stark`.
@@ -260,7 +260,7 @@ node --no-warnings \
 
 | Failure | Recovery |
 |---------|----------|
-| `STATE_JSON` empty / `{}` | CLI crashed: run `session start …` again without `2>/dev/null` to read the error, then use `git status` and `gh pr list` |
+| `STATE_JSON` empty / `{}` | CLI crashed: run `session start …` again without `2>/dev/null` to read the error, then use `git status` and `ghx pr list` |
 | Specific slot is `null` | Note in `errors[]`; omit that section from briefing |
 | `gh` auth fails | `prs` slot null, skip PR sections |
 | Not a git repo | `git` and `prs` slots null |

@@ -6,7 +6,7 @@ This reference is for that case.
 
 ## Quantify first — one thing usually dominates
 
-Pull **real per-job timings**, not vibes: `gh run view <run-id>` (and per job).
+Pull **real per-job timings**, not vibes: `ghx run view <run-id>` (and per job).
 Almost always one workflow/matrix is ~80–98% of the bill and everything else is
 rounding error. A real example: 660 billed min/run where the integration matrix
 was **98%** (649 min across 90 jobs) — trimming web-ci/security/eval would have

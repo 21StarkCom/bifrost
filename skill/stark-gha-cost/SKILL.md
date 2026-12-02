@@ -34,7 +34,7 @@ Self-hosted runners cut only Actions minutes, never the seat bill.
 ### 0. Check repo visibility FIRST — public Actions are free
 
 Public repos get free GitHub-hosted Actions minutes and storage, so check
-visibility first: `gh api repos/OWNER/REPO --jq .visibility`. When a public
+visibility first: `ghx api repos/OWNER/REPO --jq .visibility`. When a public
 repo's bill still looks high, chase the resource (step 2).
 
 ### 1. Diagnose — find where the money actually goes
@@ -71,7 +71,7 @@ This classifies the driver: high run **volume**, matrix **fan-out** (jobs ≫ 1)
 a few **long** runs, or **none of the above**. The script prints how to read it.
 
 One workflow or matrix is usually 80–98% of the bill. Find it with per-job
-timings from `gh run view <run-id>`, and spend the effort there.
+timings from `ghx run view <run-id>`, and spend the effort there.
 
 When the driver is a test matrix, read `references/matrix-runners.md` first:
 the cost is per-job setup (token mint, dependency download, cold compilation,

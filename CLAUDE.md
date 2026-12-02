@@ -49,7 +49,7 @@ Keep the two in agreement, in the same PR. Both hold only current structure, com
 
 ## Shipping
 
-- **PRs open as drafts** (`ghx pr-open`; skills pass `--draft`). A merge path un-drafts first (`gh pr ready`), which fires CI, then waits for green. Merge once green: no soak, canary or rollout.
+- **PRs open as drafts** (`ghx pr-open`; skills pass `--draft`). A merge path un-drafts first (`ghx pr ready`), which fires CI, then waits for green. Merge once green: no soak, canary or rollout.
 - **The admin's token can push to `main`.** Classic protection binds everyone but the admin, so the root rule, not branch protection, keeps an agent off `main`.
 - **Every PR action uses `gh` as `aryeh-stark`**, review posting included. Review text names the model.
 - **No skill or hook runs an identity swap:** `ghx fallback on` or `export GH_TOKEN=$(ghx user --swap)`.

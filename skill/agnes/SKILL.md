@@ -147,7 +147,7 @@ A `done` is a claim. After `ghx pr-merge` and
 `alfred task move STARK-n done`, **re-read both from their source**:
 
 ```
-gh pr view <PR> --json state,mergeCommit
+ghx pr view <PR> --json state,mergeCommit
 alfred task show STARK-n
 ```
 

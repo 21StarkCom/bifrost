@@ -156,7 +156,7 @@ holds the run.
    - `report:`: the Gru's run ended. Set the epic `reported`, unless part 1
      of the tick set it `ended` already.
 6. **Relay a cleared shared block.** When a shared-block ticket reaches done,
-   confirm its PR is `MERGED` (`gh pr view <url> --json state`). Then tell
+   confirm its PR is `MERGED` (`ghx pr view <url> --json state`). Then tell
    each Gru that waits on it, by muninn, to rerun its `start`.
 7. **Fill a free slot.** A slot is free when a Gru deletes its run file
    `~/.cache/stark-progress/run-<epic>.json` and its settings file; part 1

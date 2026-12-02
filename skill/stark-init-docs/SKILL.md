@@ -99,7 +99,7 @@ Execute the full `--template` mode first to ensure the directory structure exist
 git log --oneline --all -200 > /tmp/init-docs-commits.txt
 
 # Merged PRs (requires gh CLI)
-gh pr list --state merged --limit 50 --json number,title,body,mergedAt > /tmp/init-docs-prs.json 2>/dev/null
+ghx pr list --state merged --limit 50 --json number,title,body,mergedAt > /tmp/init-docs-prs.json 2>/dev/null
 ```
 
 If `gh` is not available or fails, warn "Could not fetch PR history, generating docs from commits and codebase only" and continue.
