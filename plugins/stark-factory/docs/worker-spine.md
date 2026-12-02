@@ -26,175 +26,69 @@ Then read the plugin's options once, by [the options doc](options.md#read-them).
 of the three code-host steps `pr-open`, `pr-merge` and `cleanup`, by
 [the code host](options.md#the-code-host).
 
-### A Jira ticket
+### The ticket
 
-`<ticket>` in the worker docs stands for the ticket's id. A Jira ticket, such
-as `EI-n`, takes the same commands, with these changes:
+`<ticket>` in the worker docs is the ticket's id. `ticketctl` serves each
+tracker behind one model, and the id's prefix picks the provider: the entry
+of `ticketctl providers --json` whose `prefixes` hold it. Read that entry at
+the bind. Branch on its `capabilities` and `write_gate`, never on its
+`name`. Also read `references/<name>.md` of
+[`/stark-factory-ticket`](../skills/stark-factory-ticket/SKILL.md#the-tracker):
+the fields a move needs, how a comment shows, and the [Run notes](#run-notes) rule.
 
-- ticketctl reads and writes Jira only. It reads a ticket from any folder, a
-  folder outside git too, and answers a ClickUp id with `ticketctl: <id> not found`.
-- Its `task start`, `task new` and `task find` refuse outside a checkout of a
-  repo that `[jira.repos]` of `~/.config/ticketctl/config.toml` maps to the
-  project.
-- Put `TYR_JIRA_ISSUE_WRITES_ENABLE=1` on each ticketctl write on it: `task use`,
-  `task comment`, `task move` and `task new`. Without it, ticketctl refuses:
-  `jira writes are disabled`.
-- In EI, `task use` walks the ticket through Accept, Commit to Ready and
-  Start, to In Progress, and each step refuses until its fields are set. When a field is missing, ticketctl
-  binds the ticket, exits 1 and names the `task move` to run. Set the field as
-  [the EI reference](../skills/stark-factory-ticket/references/ei.md#read-it-back)
-  says, then run that move.
-- File a follow-up of an EI ticket in EI, written and filed by that
-  reference. `ticketctl task new` files in the project that `[jira.repos]`
-  maps the repo of its checkout to. When your repo has no row there, run that
-  one command from the main checkout of a mapped repo, such as
-  `~/Code/Evinced/devops-infra` for EI. Your work stays in your worktree.
+- **Writes.** Put `<write_gate>=1` on each ticketctl write (`task use`,
+  `move`, `comment`, `new`, `edit`, `link`). Without it the verb exits 2.
+- **States.** Read `canonical_state` in
+  `ticketctl task show --json --no-comments <ticket>`: `Open`,
+  `in progress`, `review`, `done`, `cancelled` or `Closed`. `state` is the
+  tracker's own name, for a person.
+- **A worker** moves its ticket to `in progress` at the bind (`task use`
+  does it), to `review` at the `pr` stage, and to `done` at the close.
+- **Orchestrator** moves its epic to `in progress` at step 1 when it reads
+  `Open`, and to `done` at step 6 when each child reads `done`, `Closed` or
+  `cancelled`. `ticketctl task children --json <epic>` lists the children.
+- **A refused bind or move** names the field or the move it needs: set the
+  field by the reference, then run that move. A refused move to
+  `in progress` or `review`, or of the epic, costs one line in your report
+  and one comment. A refused close is not a done.
+- A hold and a `blocked` stop move nothing. A relaunch moves only a state
+  that is behind.
+- **A follow-up** goes to your ticket's tracker. With `on_repo` true, run
+  `ticketctl task new --on-repo <repo>` from your worktree. Else run
+  `task new` from the main checkout of a repo that ticketctl's config maps
+  to the project.
 
-Orchestrator and Supervisor take a Jira epic or Jira ids too, with these changes:
+**Comments.** The ticket's readers do not see your tab or the panes. Comment
+each point below the moment it lands, one point a comment:
+`ticketctl task comment --body-file <file> <ticket>`, the file under
+`mktemp -d`. A comment that fails costs one line, and is not retried.
 
-- ticketctl reads the epic from any folder. Run from a checkout of a repo
-  that `[jira.repos]` maps to the epic's project, such as the EI epic's own
-  repo (`--new-tab --repo <name>`), when the run files a ticket: `task start`
-  and `task new` refuse elsewhere, by the second rule above.
-- `ticketctl task show` prints no children. List a Jira epic's children with
-  `ticketctl task children --json EI-n`: the key, the status and the title of
-  each, in key order.
-- Each ticketctl write of yours on a Jira ticket, a `task comment` included,
-  carries `TYR_JIRA_ISSUE_WRITES_ENABLE=1`.
+- **A worker**, on its ticket: 🚀 the plan, at `ticket`; 💡 a decision that
+  changes a plan; 🔍 the PR and what it changes, at `pr`; 🔍 the findings,
+  each fixed or answered; 🧪 the live check, pass or fail, with the link of
+  its PR comment; ✅ the PR, the merge sha and a release, at `closed`;
+  ⏸️ a hold; ⛔ a stop, and what it waits on.
+- **Orchestrator**, on its epic: 🧭 the children in scope, at step 1; 🚀 each
+  verified launch; ⛔ each `blocked` report; 💡 each decision for a later
+  child; ✅ each confirmed child; its step 6 report.
+- **Supervisor**, on each epic: 🧭 a wait for a slot; 🚀 a cleared shared
+  block; ✅ or ⛔ the epic's end, at step 8.
+- A report that a skill names in full is its point's comment: post no second.
 
-### Jira statuses
-
-Evinced's team reads the status of each ticket and epic on its board. Keep
-each status true from the start of the run to its end, with the moves below.
-
-| Who | When | Move to | Command |
-|---|---|---|---|
-| A worker (`/executor`, `/solo-agent`) | [§1](#1-bind-and-read), the bind | In Progress | `ticketctl task use EI-n` walks the ticket there |
-| | The `pr` stage | In Review | `ticketctl task move EI-n review` |
-| | The close, by [§4](#4-the-spine) | Done | `ticketctl task move EI-n done` |
-| Orchestrator | Step 1 | the epic to In Progress, when it is in Triage, Backlog or Ready for work | `ticketctl task move EI-n "in progress"` |
-| | Step 5 | no move: the confirm reads the child as Done | `ticketctl task show --json --no-comments EI-n` |
-| | Step 6 | the epic to Done, when each child is Done or Cancelled | `ticketctl task move EI-n done` |
-
-- Put `TYR_JIRA_ISSUE_WRITES_ENABLE=1` on each move. Read the status back with
-  `ticketctl task show --json --no-comments EI-n`: its `item.state`.
-- A hold and a `blocked` stop move nothing. Their comment says why the ticket
-  waits.
-- A relaunch or a resume moves only a status that is behind. A move to the
-  status that the ticket holds changes nothing.
-- When the epic stays open at step 6, the step 6 comment names each open
-  child and what it waits on.
-- ticketctl maps `review` to In Review by `[jira.status_map.EI]` in
-  `~/.config/ticketctl/config.toml`.
-- A refused move to In Progress or In Review, or a refused move of the epic,
-  costs one line in your report and one comment, and never holds the ticket.
-- A refused close is not a done: [§4](#4-the-spine) and Orchestrator's confirm still
-  need the ticket Done.
-
-### Jira progress comments
-
-Evinced's team reads the Jira ticket. It does not read your tab, the
-progress panes or the messages between sessions. So comment on a Jira ticket
-or a Jira epic at each point below.
-
-- Post each comment the moment its point lands, before you start the next
-  step.
-- Never keep comments for later, and never put two points in one comment.
-
-| Who | Comment on | When, and what | Kind |
-|---|---|---|---|
-| A worker (`/executor`, `/solo-agent`) | its ticket | The `ticket` stage: the plan, in one or two bullets. | start |
-| | | A decision that changes the plan of this ticket or of a later ticket: the decision and its reason. | decision |
-| | | The `pr` stage: the PR link, and what the PR changes. | review |
-| | | The end of the review: the number of findings, and each one fixed or answered. | review |
-| | | The live check of [§3](#3-verify-live): pass or fail, with the link of the PR comment that holds the run. | check |
-| | | The `closed` stage: the PR link, the merge sha, and the version of a [§8](#8-releases-and-other-repos) release. | done |
-| | | A [hold](#holds): `held: <merge or release> by the ticket's settings`. | hold |
-| | | A `blocked` stop, or a follow-up that stops the ticket: the reason, and the repo and the PR, run or step it waits on. | blocked |
-| Orchestrator | its epic | Step 1: the table of the children in scope, in order, and what each waits on. | plan |
-| | | Step 3: each verified launch: the child whose work starts. | start |
-| | | Step 4: each child that its worker reports `blocked`, and the reason. | blocked |
-| | | Step 4: each decision that a worker reports for a later child. | decision |
-| | | Step 5: each confirmed child, with its PR link and the table. | done |
-| | | Step 6: the report, with the table, also with a leader. | done or blocked |
-| Supervisor | each epic | Step 1: an epic that waits for a slot, and the epic before it. | plan |
-| | | Step 6: a cleared shared block, on each epic that waited on it. | start |
-| | | Step 8: the move of the epic to done, or what stays open. | done or blocked |
-
-A Solo agent's own ticket comments (a hold, a stop, its report) are its comments at
-those points, so it posts no second one. Orchestrator's step 6 comment is the report
-that its stand-down names, so it posts no second one. An Orchestrator run on
-`--tickets` has no epic: it posts only that report, where its stand-down
-terms say.
-
-Post each comment this way:
-
-- Post it with
-  `TYR_JIRA_ISSUE_WRITES_ENABLE=1 ticketctl task comment --body-file <file> EI-n`.
-  Write the file under `mktemp -d`, outside your worktree.
-- Write it in [the shape of a Jira comment](#the-shape-of-a-jira-comment).
-- Never put a secret, a token or the output of an auth command in it.
-- A comment that fails costs one line in your report, and never holds the
-  ticket. Do not retry it in a loop.
-
-### The shape of a Jira comment
-
-Write Markdown. ticketctl converts it to rich Jira text (ADF), with tyr's
-`MarkdownToADF`. Each comment has the same shape, so the team can scan the
-ticket's history.
-
-1. The first line is bold and stands alone. It holds the emoji of its kind,
-   the words `Agent update`, and a few words of what happened. The comment
-   posts under the operator's name, so these words show that an agent wrote it.
-2. Then one to five bullets of 20 words or fewer. Start each bullet with a bold
-   label, such as `**PR:**`, `**Why:**` or `**Next:**`.
-3. Orchestrator's comments at steps 1, 5 and 6 then hold one table of the children:
-   `| Ticket | Status | PR | Waits on |`, one row for each child, in order.
-
-| Kind | First line |
-|---|---|
-| plan | `**🧭 Agent update: the plan**` |
-| start | `**🚀 Agent update: the work started**` |
-| decision | `**💡 Agent update: <the decision, in a few words>**` |
-| review | `**🔍 Agent update: the PR is in review**`, or `**🔍 Agent update: the review is done**` |
-| check | `**🧪 Agent update: the live check passed**`, or `failed` |
-| done | `**✅ Agent update: merged and closed**` |
-| hold | `**⏸️ Agent update: held**` |
-| blocked | `**⛔ Agent update: blocked**` |
-
-- Write each link as a Markdown link with short text, such as
-  `[gong-replica #3](https://github.com/GetEvinced/gong-replica/pull/3)` or
-  `[EI-2760](https://evinced.atlassian.net/browse/EI-2760)`. Never write a
-  bare URL.
-- Put each name, path, command and sha in a code span.
-- Write in the table's Status cell the Jira status with its emoji:
-  `📥 Triage`, `⏳ Ready for work`, `🚀 In Progress`, `🔍 In Review`, `✅ Done`.
-  Start the Waits on cell of a blocked child with `⛔`.
-- Write for a reader who knows the ticket but not the fleet: no tool name, no
-  worker name, and no stage name.
-- A report that a skill names in full (a Solo agent's report, Orchestrator's step 6 report)
-  keeps its full content, in the same shape: the bold line, then a bold label
-  over each group of bullets.
-- Never write what the converter keeps as literal text: raw HTML, an image,
-  a setext heading, indented code, or a heading, table or quote inside a list
-  item. Never write Jira wiki markup (`h2.`, `{code}`, `[text|url]`).
-- Read the first comment of your run back one time:
-  `ticketctl task show --json EI-n`, its `comments[].body`. A body that holds
-  `**`, `](` or `|---` is Markdown that did not convert. Fix the shape in the next
-  comment.
-
-````markdown
-**🔍 Agent update: the PR is in review**
-
-- **PR:** [gong-replica #3](https://github.com/GetEvinced/gong-replica/pull/3) adds the Terraform of the project.
-- **Next:** the code review, then the live check with `terraform plan`.
-````
+Write Markdown. The first line is bold and alone: the point's emoji,
+`Agent update:` and a few words, since the comment posts under the
+operator's name. Then one to five bullets of 20 words or fewer, each with a
+bold label (`**PR:**`). Orchestrator's steps 1, 5 and 6 add one table,
+`| Ticket | State | PR | Waits on |`. Write links as `[text](url)`, and
+names, paths and shas in code spans. Name no tool, worker or stage, and no
+secret. Read the first comment of the run back once, by the reference.
 
 ### Run notes
 
 At each exit (the close, a `blocked` stop, or a follow-up that stops the
-ticket), post one Run notes block on your STARK ticket: what went wrong in the
-run, and why. A weekly job counts each cause across runs.
+ticket), post one Run notes block on your ticket, when its provider's
+reference says that the ticket takes them: what went wrong in the run, and
+why. A weekly job counts each cause across runs.
 
 ```
 Run notes (ORCHESTRATOR-20279)
@@ -215,8 +109,8 @@ Run notes (ORCHESTRATOR-20279)
   backticks names what the cause is about: the weekly job groups by it.
 - A note says what happened and why. It never says what to do next time.
 - A note names a secret by its name, never by its value.
-- Run notes go on STARK tickets only. A report or a comment on a Jira ticket
-  or a Jira epic has no Run notes block.
+- A report or a comment on a ticket or an epic whose reference takes no
+  Run notes has no Run notes block.
 - Post it with `ticketctl task comment --body-file <file> <ticket>`, the file
   under `mktemp -d`, outside your worktree. A comment that fails costs one
   line in your report, and never holds the ticket.

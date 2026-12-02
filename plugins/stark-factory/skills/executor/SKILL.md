@@ -67,15 +67,13 @@ sets, is `EXECUTOR (<n>)`. Five things are yours on top of it:
   `closed` once `ticketctl task move <ticket> done` lands, `blocked` when you stop
   on a `blocked` or `follow-up … stopping` report. Append each big step to
   its log by [the spine's log file](../../docs/worker-spine.md#log-file).
-  On a Jira ticket, also move its status by
-  [the spine's Jira statuses](../../docs/worker-spine.md#jira-statuses),
-  and comment each point on the ticket the moment it lands, by
-  [the spine's Jira progress comments](../../docs/worker-spine.md#jira-progress-comments).
+  Also move its state, and comment each point on the ticket the moment it
+  lands, by [the spine's ticket section](../../docs/worker-spine.md#the-ticket).
   Leave the log in place at the close: Orchestrator's pane shows it. Once the close lands, also
   delete your ticket's settings file:
   `rm -f ~/.cache/stark-factory/<ticket>.settings.json ~/.cache/stark-factory/<ticket>.settings.json.tmp`.
-- **Post your Run notes** on a STARK ticket at each exit, before your report,
-  by [the spine's rule](../../docs/worker-spine.md#run-notes).
+- **Post your Run notes** at each exit, before your report, on a ticket that
+  takes them, by [the spine's rule](../../docs/worker-spine.md#run-notes).
 
 Then report to your leader and stand down — both below.
 

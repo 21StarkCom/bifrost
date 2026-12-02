@@ -13,6 +13,7 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - stark-factory now ships as its own plugin (0.6.0) with dependencies on its progress pane and Interview mod, three user options, and a `/stark-factory-doctor` setup check.
 
 ### Added
+- stark-factory 0.8.0: one spine section runs STARK (ClickUp) and EI (Jira) tickets on ticketctl's normalized states and each provider's write gate; `/stark-factory-ticket` loads a reference for each provider, the doctor checks each provider's sign-in, and the run list reads `canonical_state`.
 <!-- idun:pr-merge pr=576 runId=576 sha=144955ee -->
 - stark-factory 0.7.0: the `max_workers`, `code_host_cli` and `slack_list` options now change the Orchestrator, Supervisor and doctor on Claude and Codex.
 <!-- idun:pr-merge pr=573 runId=573 sha=9d47d094 -->

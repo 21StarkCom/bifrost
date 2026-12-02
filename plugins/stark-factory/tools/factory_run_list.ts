@@ -177,13 +177,13 @@ function ticketctlShow(id: string): Meta | undefined {
   const r = spawnSync("ticketctl", ["task", "show", "--no-comments", "--json", id], { encoding: "utf8", timeout: 60_000, maxBuffer: 16 << 20 });
   if (r.error || r.status !== 0) return undefined;
   try {
-    const item = (JSON.parse(r.stdout) as { item?: { name?: unknown; state?: unknown; state_category?: unknown; ref?: { url?: unknown } } }).item;
+    const item = (JSON.parse(r.stdout) as { item?: { name?: unknown; state?: unknown; canonical_state?: unknown; ref?: { url?: unknown } } }).item;
     if (!item) return undefined;
     return {
       title: typeof item.name === "string" ? item.name.trim() : "",
       url: typeof item.ref?.url === "string" ? item.ref.url : "",
-      state: typeof item.state === "string"
-        ? ticketctlState(item.state, typeof item.state_category === "string" ? item.state_category : "")
+      state: typeof item.canonical_state === "string"
+        ? ticketctlState(item.canonical_state, typeof item.state === "string" ? item.state : "")
         : "",
     };
   } catch {

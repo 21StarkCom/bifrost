@@ -23,27 +23,31 @@ test("isTicketId takes a Jira ticket id, and never a launch id", () => {
   assert.equal(isTicketId("SUPERVISOR-1"), false);
 });
 
-test("ticketctlState reads a Jira status by its name and category", () => {
-  assert.equal(ticketctlState("Won't Do", "done"), "cancelled");
-  assert.equal(ticketctlState("Won’t Do", "done"), "cancelled");
-  assert.equal(ticketctlState("Cancelled", "done"), "cancelled");
-  assert.equal(ticketctlState("Rejected", "done"), "cancelled");
-  assert.equal(ticketctlState("Declined", "done"), "cancelled");
-  assert.equal(ticketctlState("Duplicate", "done"), "cancelled");
-  assert.equal(ticketctlState("Done", "done"), "done");
-  assert.equal(ticketctlState("Closed", "done"), "done");
-  assert.equal(ticketctlState("In Review", "done"), "review");
-  assert.equal(ticketctlState("In Review", "indeterminate"), "review");
-  assert.equal(ticketctlState("In Progress", "indeterminate"), "in progress");
-  assert.equal(ticketctlState("On Hold", "indeterminate"), "on hold");
-  // A status with no category keeps its name, in lower case.
-  assert.equal(ticketctlState("Done", ""), "done");
-  // A Won't Do or Done ticket with no progress file reads cancelled or done in the List.
-  assert.equal(taskCells(undefined, ticketctlState("Won't Do", "done")).status, "cancelled");
-  assert.equal(taskCells(undefined, ticketctlState("Done", "done")).status, "done");
-  assert.equal(taskCells(undefined, ticketctlState("In Review", "indeterminate")).status, "in_review");
-  assert.equal(taskCells(undefined, ticketctlState("In Progress", "indeterminate")).status, "in_progress");
-  assert.equal(epicCells("queued", [], ticketctlState("Won't Do", "done")).status, "cancelled");
+test("ticketctlState reads the canonical state, and a dropped done as cancelled", () => {
+  // Each tracker's canonical state is itself, in lower case.
+  assert.equal(ticketctlState("in progress", "In Progress"), "in progress");
+  assert.equal(ticketctlState("review", "In Review"), "review");
+  assert.equal(ticketctlState("review", "review"), "review");
+  assert.equal(ticketctlState("on hold", "On Hold"), "on hold");
+  assert.equal(ticketctlState("Open", "Ready for work"), "open");
+  assert.equal(ticketctlState("Closed", "Closed"), "closed");
+  assert.equal(ticketctlState("cancelled", "cancelled"), "cancelled");
+  assert.equal(ticketctlState("done", "Done"), "done");
+  // A tracker can file a dropped ticket under done: its name says so.
+  for (const name of ["Won't Do", "Won’t Do", "Cancelled", "Rejected", "Declined", "Duplicate"]) {
+    assert.equal(ticketctlState("done", name), "cancelled", name);
+  }
+  // Only a done reads its name: a live state keeps its canonical word.
+  assert.equal(ticketctlState("in progress", "Cancel requested"), "in progress");
+  assert.equal(ticketctlState("", "Done"), "");
+  // A ticket with no progress file reads its canonical state in the List.
+  assert.equal(taskCells(undefined, ticketctlState("done", "Won't Do")).status, "cancelled");
+  assert.equal(taskCells(undefined, ticketctlState("done", "Done")).status, "done");
+  assert.equal(taskCells(undefined, ticketctlState("review", "In Review")).status, "in_review");
+  assert.equal(taskCells(undefined, ticketctlState("review", "review")).status, "in_review");
+  assert.equal(taskCells(undefined, ticketctlState("in progress", "In Progress")).status, "in_progress");
+  assert.equal(taskCells(undefined, ticketctlState("Closed", "Closed")).status, "done");
+  assert.equal(epicCells("queued", [], ticketctlState("done", "Won't Do")).status, "cancelled");
 });
 
 test("runView reads a Supervisor run file, and every Orchestrator ends once the file is gone", () => {

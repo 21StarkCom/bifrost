@@ -1,7 +1,8 @@
-# EI tickets
+# Jira tickets
 
-EI is the Jira project of Evinced's AI & Infrastructure team. Use this page
-with the checklist in `SKILL.md` when a ticket goes to EI.
+Jira holds the EI tickets, the project of Evinced's AI & Infrastructure
+team. Use this page with the checklist in `SKILL.md` when
+`ticketctl providers --json` sends the prefix of a ticket to `jira`.
 
 ## Where to file
 
@@ -9,9 +10,10 @@ with the checklist in `SKILL.md` when a ticket goes to EI.
   a repo that `[jira.repos]` of `~/.config/ticketctl/config.toml` maps to EI,
   such as `devops-infra`. They refuse in a repo that it does not name.
 - When your repo has no row there, run `ticketctl task new` from the main
-  checkout of a repo that `[jira.repos]` maps to EI.
+  checkout of a repo that `[jira.repos]` maps to EI. Jira has no
+  `--on-repo`: it refuses exit 2.
 - Set `TYR_JIRA_ISSUE_WRITES_ENABLE=1` on each ticketctl write. Without it,
-  ticketctl refuses: `jira writes are disabled`.
+  the verb exits 2 and sends nothing.
 - Run the twin check from that checkout. To search EI by words, use
   `ticketctl task find --text "<words>" --json`. It lists closed tickets too,
   so skip each one that is Done or cancelled. Jira reads `-` and `!` as "not",
@@ -63,10 +65,12 @@ that a Prioritizer can move the ticket without questions.
 - A zoneless `<when>`, such as `2026-12-09`, refuses without `--tz <zone>`,
   an IANA name such as `Asia/Jerusalem`. An RFC3339 `<when>` with an offset
   needs no `--tz`.
-- Get the operator's account id with `ticketctl user me --json`: its
-  `account_id`. Agents act under that account. Get another person's id with
-  `ticketctl user find --json <email>`. It prints only an exact match, and
-  exits 1 for an email that no account carries or whose owner hid it.
+- Get the operator's account id with
+  `ticketctl user me --provider jira --json`: its `account_id`. Agents act
+  under that account. Get another person's id with
+  `ticketctl user find --provider jira --json <email>`. It prints only an
+  exact match, and exits 1 for an email that no account carries or whose
+  owner hid it. A config that names one provider needs no `--provider`.
 - Do not set Team. Automation sets it.
 - Leave rank to the Prioritizers.
 
@@ -80,6 +84,29 @@ that a Prioritizer can move the ticket without questions.
 - If a field is missing, ticketctl binds the ticket but does not start it. It
   names the `ticketctl task move` command to run.
 - `ticketctl task new` leaves the ticket in Triage for a Prioritizer.
+
+## In a run
+
+- In EI, `task use` walks the ticket through Accept, Commit to Ready and
+  Start, to In Progress. Each step refuses until its fields are set. When a
+  field is missing, ticketctl binds the ticket, exits 1 and names the
+  `ticketctl task move` to run. Set the field by [Fields](#fields), then run
+  that move.
+- `[jira.status_map.EI]` of ticketctl's config pins `review` to In Review.
+  `canonical_state` reads each other status by its category: Triage, Backlog
+  and Ready for work read `Open`, and Done and Won't Do read `done`.
+- ticketctl converts the Markdown of a comment to rich Jira text (ADF). Never
+  write what the converter keeps as literal text: raw HTML, an image, a
+  setext heading, indented code, or a heading, table or quote inside a list
+  item. Never write Jira wiki markup (`h2.`, `{code}`, `[text|url]`).
+- Read the first comment of a run back with `ticketctl task show --json
+  EI-<n>`: its `comments[].body`. A body that holds `**`, `](` or `|---` is
+  Markdown that did not convert. Fix the shape in the next comment.
+- In an Orchestrator table, write the State cell as the Jira status with its
+  emoji: `📥 Triage`, `⏳ Ready for work`, `🚀 In Progress`, `🔍 In Review`,
+  `✅ Done`. Start the Waits on cell of a blocked child with `⛔`.
+- The team reads each EI ticket, so an EI ticket and its epic take no
+  [Run notes](../../../docs/worker-spine.md#run-notes).
 
 ## Read it back
 

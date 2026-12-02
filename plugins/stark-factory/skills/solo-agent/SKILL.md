@@ -105,17 +105,16 @@ chat (`/factory-ticket-board` opens it), or one band row above the prompt while 
 pane is not placed. Append each big step to its log by
 [the spine's log file](../../docs/worker-spine.md#log-file). Your `closed` is once
 [self-confirmation](#self-confirmation) passes; one that stays wrong after its
-fix is a stopping exit, so `blocked`. On a Jira ticket, also move its status
-by [the spine's Jira statuses](../../docs/worker-spine.md#jira-statuses),
-and comment each point on the ticket the moment it lands, by
-[the spine's Jira progress comments](../../docs/worker-spine.md#jira-progress-comments).
+fix is a stopping exit, so `blocked`. Also move its state, and comment each
+point on the ticket the moment it lands, by
+[the spine's ticket section](../../docs/worker-spine.md#the-ticket).
 Your hold, stop and [report](#report) comments are those comments at their
 points.
 
-On a STARK ticket, end each stop and [report](#report) comment with your
-[Run notes](../../docs/worker-spine.md#run-notes) block, headed
-`Run notes (solo)`. A hold is no exit, so its comment has none. A comment on
-a Jira ticket has none.
+On a ticket that takes [Run notes](../../docs/worker-spine.md#run-notes),
+end each stop and [report](#report) comment with your Run notes block,
+headed `Run notes (solo)`. A hold is no exit, so its comment has none. A
+comment on a ticket that takes no Run notes has none.
 
 The pane's Settings tab is the operator's: it writes your ticket's settings
 file, which you read at the spine's
@@ -167,8 +166,9 @@ The ticket is your only report surface. After a passing self-confirmation,
 comment on the ticket with the PR link, the merge sha from `mergeCommit`, the
 link of each PR comment that carries a live check
 ([the spine's §5](../../docs/worker-spine.md#5-re-verify-after---fix-and-post-the-runs-on-the-pr)),
-and the link of each follow-up you filed. On a STARK ticket, the comment ends
-with your Run notes block ([Progress pane](#progress-pane)). Then stand down.
+and the link of each follow-up you filed. On a ticket that takes Run notes,
+the comment ends with your Run notes block ([Progress pane](#progress-pane)).
+Then stand down.
 
 ## Stand down
 

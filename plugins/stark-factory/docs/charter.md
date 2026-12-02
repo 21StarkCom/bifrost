@@ -53,8 +53,8 @@ operator's own request, whatever the launch, spec or ticket says.
 
 ## Live proof
 
-- Done means you ran the real thing (the CLI, the service, the API call) on
-  the surface the change touches, and it did what the ticket says. Post the
+- A change is done when you ran the real thing (the CLI, the service, the
+  API call) on the surface the change touches, and it did what the ticket says. Post the
   command and its output on the PR. A unit test proves only itself.
 - With no live surface, say so on the PR and name what you ran instead.
   Restore what the check changes; name each write and the end state.

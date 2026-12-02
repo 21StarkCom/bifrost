@@ -40,8 +40,8 @@ check reads the ticketctl map of that repo.
 | Node | `node --version` is 24 or later: each skill runs the plugin's tools with it | `brew install node` |
 | Options | the [options tool](../../docs/options.md#read-them) prints the three values: the line shows them | check Node, then reinstall the plugin |
 | gh | `gh auth status` exits 0 | `brew install gh`, then `gh auth login` |
-| ticketctl | `ticketctl user me` exits 0 | `brew install GetEvinced/tap/ticketctl`, then `ticketctl config init` |
-| Repo map | `ticketctl repo info --json` reads `"work_verbs": true` here | add the repo to `[jira].repos` in ticketctl's config |
+| ticketctl | `ticketctl user me` exits 0 for each provider that `ticketctl providers --json` lists, with `--provider <name>` when it lists two or more | `brew install GetEvinced/tap/ticketctl`, then `ticketctl config init` |
+| Repo map | `ticketctl repo info --json` reads `"work_verbs": true` here | add the repo to `[jira.repos]` or `[clickup.repos]` in ticketctl's config |
 | valkyrie | `valkyrie --version` exits 0 | `brew install GetEvinced/tap/valkyrie` |
 | muxctl | `muxctl` is on `PATH`: the workers send messages and stand down with it | `brew install GetEvinced/tap/muxctl` |
 | ghx | `ghx` is on `PATH`. With `code_host_cli` at `ghx`, the workers open and merge each PR with it: red. With `gh`, only the Orchestrator's [`cleanup`](../../docs/options.md#cleanup) needs it: a warning | `brew install GetEvinced/tap/ghx` |
@@ -90,15 +90,21 @@ check reads the ticketctl map of that repo.
    else bad "gh: not signed in" "gh auth login"; fi
 
    cfg="${XDG_CONFIG_HOME:-$HOME/.config}/ticketctl/config.toml"
+   provs="$(ticketctl providers --json 2>/dev/null | jq -r '.providers[].name' 2>/dev/null)"
+   n="$(printf '%s\n' "$provs" | grep -c .)"
    if ! has ticketctl; then bad "ticketctl: not on PATH" "brew install GetEvinced/tap/ticketctl"
-   elif ticketctl user me >/dev/null 2>&1; then ok "ticketctl: signed in to Jira"
-   else bad "ticketctl: no Jira sign-in" "ticketctl config init, then set the Jira site and key file in $cfg"; fi
+   elif [ "$n" -eq 0 ]; then bad "ticketctl: providers --json lists no provider" "ticketctl config init, then name each provider in $cfg"
+   else for p in $provs; do
+     flag=""; [ "$n" -gt 1 ] && flag="--provider $p"
+     if ticketctl user me $flag >/dev/null 2>&1; then ok "ticketctl: signed in to $p"
+     else bad "ticketctl: no $p sign-in" "set the site and key file of [$p] in $cfg"; fi
+   done; fi
 
    info="$(ticketctl repo info --json 2>/dev/null)"
    repo="$(printf '%s\n' "$info" | sed -n 's/^ *"name": *"\([^"]*\)".*/\1/p' | head -n 1)"
    if ! has ticketctl; then na "repo map: no ticketctl to read it"
-   elif printf '%s\n' "$info" | grep -q '"work_verbs": *true'; then ok "repo map: $repo has a Jira project"
-   else bad "repo map: ${repo:-this folder} has no Jira project" "add \"${repo:-<repo>}\" = \"<PROJECT>\" under [jira.repos] in $cfg"; fi
+   elif printf '%s\n' "$info" | grep -q '"work_verbs": *true'; then ok "repo map: $repo has a ticket project"
+   else bad "repo map: ${repo:-this folder} has no ticket project" "add \"${repo:-<repo>}\" = \"<Jira project or ClickUp list id>\" under [jira.repos] or [clickup.repos] in $cfg"; fi
 
    if ! has valkyrie; then bad "valkyrie: not on PATH" "brew install GetEvinced/tap/valkyrie"
    elif v="$(valkyrie --version 2>/dev/null)"; then ok "valkyrie $v"

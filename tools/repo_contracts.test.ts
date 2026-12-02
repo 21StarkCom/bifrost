@@ -525,9 +525,10 @@ test("plugin hooks are declared inline on stark-ops alone and run tools from thi
   }
 });
 
-// The stark-factory copies serve EI epics in Jira only. They call ticketctl for
-// each Jira job and slackctl for the Slack List of a run, so no file of theirs
-// names frigg or alfred: the stark-factory plugin folder, plus its pane mod.
+// The stark-factory copies run tickets of each tracker that ticketctl serves.
+// They call ticketctl for each ticket job and slackctl for the Slack List of a
+// run, so no file of theirs names frigg or alfred: the stark-factory plugin
+// folder, plus its pane mod.
 const FACTORY_PLUGIN = "stark-factory";
 const FACTORY_EXTRA_PATHS = ["mods/stark-factory-progress"];
 const FACTORY_BANNED_TOOLS = /frigg|alfred/i;
@@ -571,8 +572,35 @@ test("no file of the stark-factory copies names frigg or alfred", () => {
   assert.deepEqual(
     hits,
     [],
-    `The stark-factory copies name frigg or alfred. Call ticketctl for a Jira job and slackctl ` +
+    `The stark-factory copies name frigg or alfred. Call ticketctl for a ticket job and slackctl ` +
       `for a Slack List:\n  ${hits.join("\n  ")}`,
+  );
+});
+
+// The factory runs each tracker on one spine: its docs name the states of the
+// ticket contract (`in progress`, `review`, `done`), and only the reference of
+// a provider, under stark-factory-ticket, names a tracker's own status names.
+const FACTORY_PROVIDER_REFERENCE = /^plugins\/stark-factory\/skills\/stark-factory-ticket\/references\/[a-z]+\.md$/;
+const TRACKER_STATUS_NAMES = /Backlog|In Progress|In Review|Ready for work|\bDone\b/;
+
+test("no stark-factory doc outside a provider reference names a tracker's own status", () => {
+  const source = PLUGIN_SOURCES[FACTORY_PLUGIN];
+  assert.ok(source, `PLUGIN_SOURCES has no ${FACTORY_PLUGIN} folder`);
+  const docs = repoFilesUnder(source.slice(2)).filter((rel) => rel.endsWith(".md"));
+  assert.ok(docs.some((rel) => FACTORY_PROVIDER_REFERENCE.test(rel)), "no provider reference matched: this gate would skip nothing");
+  const hits: string[] = [];
+  for (const rel of docs) {
+    if (FACTORY_PROVIDER_REFERENCE.test(rel)) continue;
+    fs.readFileSync(path.join(REPO_ROOT, rel), "utf8").split("\n").forEach((line, i) => {
+      if (TRACKER_STATUS_NAMES.test(line)) hits.push(`${rel}:${i + 1}: ${line.trim()}`);
+    });
+  }
+  assert.deepEqual(
+    hits,
+    [],
+    "A stark-factory doc names a tracker's own status. Write the state of the ticket contract " +
+      "(Open, in progress, review, done, cancelled), and put a tracker's names in its reference " +
+      `under stark-factory-ticket/references/:\n  ${hits.join("\n  ")}`,
   );
 });
 
