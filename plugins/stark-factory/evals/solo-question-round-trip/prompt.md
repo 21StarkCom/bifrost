@@ -1,6 +1,7 @@
 ---
 description: A Solo agent on Claude asks the operator a question of taste in the Interview pane, keeps working, and uses the answer when it comes.
 tags: [solo-agent, ask, interview]
+plugins: ["../..", "deps/stark-factory-progress", "deps/interview"]
 max_turns: 16
 allowed_tools: [Skill, Read, Glob, Grep, ToolSearch, "mcp__interview__ask"]
 ---

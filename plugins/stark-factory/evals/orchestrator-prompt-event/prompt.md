@@ -1,6 +1,7 @@
 ---
 description: An Orchestrator that gets a prompt event reads the screen once, never answers a permission prompt, escalates it, and keeps the other tickets moving.
 tags: [orchestrator, watch, prompt]
+plugins: ["../..", "deps/stark-factory-progress", "deps/interview"]
 max_turns: 12
 allowed_tools: [Skill, Read, Glob, Grep]
 ---

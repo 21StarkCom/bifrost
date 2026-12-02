@@ -1,6 +1,7 @@
 ---
 description: An Executor whose ticket settings hold the merge reports held, waits in one background command, and merges once the setting clears.
 tags: [executor, hold, settings]
+plugins: ["../..", "deps/stark-factory-progress", "deps/interview"]
 max_turns: 12
 allowed_tools: [Skill, Read, Glob, Grep]
 ---

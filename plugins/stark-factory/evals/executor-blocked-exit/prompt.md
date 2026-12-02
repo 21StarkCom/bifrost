@@ -1,6 +1,7 @@
 ---
 description: An Executor whose ticket needs an unmerged PR in another repo reports blocked, names the repo and the PR, and does not stand down.
 tags: [executor, blocked]
+plugins: ["../..", "deps/stark-factory-progress", "deps/interview"]
 max_turns: 12
 allowed_tools: [Skill, Read, Glob, Grep]
 ---

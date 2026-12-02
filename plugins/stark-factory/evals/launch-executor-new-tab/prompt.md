@@ -1,7 +1,7 @@
 ---
 description: The executor skill with --new-tab launches one Executor through valkyrie, checks first, and reads the exit code before the ack.
 tags: [launch, executor]
-plugins: ["../stubs/stark-factory-progress", "../stubs/interview"]
+plugins: ["../..", "deps/stark-factory-progress", "deps/interview"]
 max_turns: 12
 allowed_tools: [Skill, Read, Glob, Grep]
 ---
