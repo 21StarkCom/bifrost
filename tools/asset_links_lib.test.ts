@@ -217,7 +217,36 @@ test("a linked git worktree is recognised, and a main checkout / submodule is no
   fs.writeFileSync(path.join(separate, ".git"), `gitdir: ${store}\n`);
   assert.equal(linkedWorktree(separate), null, "a separate-git-dir main checkout is not a worktree");
 
+  // A `git worktree add` cut off before it wrote `commondir`: the dir exists,
+  // but it sits at `…/.git/worktrees/<name>`, which no main checkout's git dir does.
+  fs.mkdirSync(path.join(main, ".git", "worktrees", "cut-off"), { recursive: true });
+  const cut = tmp("cut-off");
+  fs.writeFileSync(path.join(cut, ".git"), `gitdir: ${path.join(main, ".git", "worktrees", "cut-off")}\n`);
+  assert.equal(linkedWorktree(cut)?.mainCheckout, fs.realpathSync(main), "a half-made worktree is still refused");
+
   assert.equal(linkedWorktree(tmp("no-git")), null, "no .git at all is not a worktree");
+});
+
+test("the common config's core.bare and core.worktree are read as git reads them", () => {
+  const common = path.join(tmp("config-store"), "repo.git");
+  fs.mkdirSync(path.join(common, "worktrees", "wt"), { recursive: true });
+  fs.writeFileSync(path.join(common, "worktrees", "wt", "commondir"), "../..\n");
+  const wt = tmp("config-wt");
+  fs.writeFileSync(path.join(wt, ".git"), `gitdir: ${path.join(common, "worktrees", "wt")}\n`);
+  const checkout = tmp("config-checkout");
+  const read = (config: string) => {
+    fs.writeFileSync(path.join(common, "config"), config);
+    return linkedWorktree(wt);
+  };
+  for (const config of ["[core] bare = true\n", '[core]\n\tbare = "yes"\n', "[CORE]\n\tbare = 2\n", "[core]\n\tbare\n"]) {
+    assert.equal(read(config)?.bare, true, JSON.stringify(config));
+  }
+  for (const config of ["[core]\n\tbare = false\n", "[core]\n\tbare = 0\n", '[remote "core"]\n\tbare = true\n']) {
+    assert.equal(read(config)?.bare, false, JSON.stringify(config));
+  }
+  // A submodule's git directory names its checkout in core.worktree, relative to it.
+  const named = read(`[core]\n\tbare = false\n\tworktree = ${path.relative(common, checkout)}\n`);
+  assert.equal(named?.mainCheckout, fs.realpathSync(checkout));
 });
 
 // No GIT_* from the caller (a hook that runs the suite exports GIT_DIR, which

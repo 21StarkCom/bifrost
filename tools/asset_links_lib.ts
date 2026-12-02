@@ -66,7 +66,8 @@ export interface LinkedWorktree {
   /**
    * The main checkout, absolute, or `null` when git's files name none: a bare
    * repository has no main checkout, and a `--separate-git-dir` one keeps no
-   * record of where its main checkout is.
+   * record of where its main checkout is. A `core.worktree` in the common
+   * config (a submodule's git directory has one) names it.
    */
   readonly mainCheckout: string | null;
   /** True when the common git directory's config says `core.bare`. */
@@ -99,7 +100,10 @@ export interface LinkedWorktree {
  * So `commondir` is the test, never the shape of the path. A gitdir that no
  * longer exists (a pruned or moved worktree) is read by shape alone, and only
  * the `…/worktrees/<name>` shape counts: that tree is still not one to link
- * the machine at, and refusing it is the safe side.
+ * the machine at, and refusing it is the safe side. A gitdir that exists with
+ * no `commondir` (a `git worktree add` cut off before it wrote one) counts only
+ * in the narrower `…/.git/worktrees/<name>` shape, which no main checkout's
+ * git directory has.
  */
 export function linkedWorktree(repoRoot: string): LinkedWorktree | null {
   let contents: string;
@@ -121,16 +125,24 @@ export function linkedWorktree(repoRoot: string): LinkedWorktree | null {
   const commondirFile = readFileOrNull(path.join(gitDir, "commondir"));
   if (commondirFile !== null) {
     commonDir = realOrResolved(path.resolve(gitDir, commondirFile.trim()));
-  } else if (!fs.existsSync(gitDir) && path.basename(path.dirname(gitDir)) === "worktrees") {
+  } else if (
+    path.basename(path.dirname(gitDir)) === "worktrees" &&
+    (!fs.existsSync(gitDir) || path.basename(path.dirname(path.dirname(gitDir))) === ".git")
+  ) {
     commonDir = realOrResolved(path.dirname(path.dirname(gitDir)));
   } else {
     return null;
   }
 
-  const bare = coreBare(commonDir);
-  const mainCheckout =
-    !bare && path.basename(commonDir) === ".git" && isDirectory(commonDir) ? path.dirname(commonDir) : null;
-  return { commonDir, mainCheckout, bare };
+  const core = coreConfig(commonDir);
+  const mainCheckout = core.bare
+    ? null
+    : core.worktree !== null
+      ? realOrResolved(path.resolve(commonDir, core.worktree))
+      : path.basename(commonDir) === ".git" && isDirectory(commonDir)
+        ? path.dirname(commonDir)
+        : null;
+  return { commonDir, mainCheckout, bare: core.bare };
 }
 
 /** The real path when `p` exists, else `p` as it is: git writes real paths. */
@@ -159,24 +171,39 @@ function isDirectory(p: string): boolean {
 }
 
 /**
- * `core.bare` from `<commonDir>/config`, as git reads a boolean; false when the
- * file is unreadable. Only the hint depends on this: the refusal does not.
+ * `core.bare` and `core.worktree` from `<commonDir>/config`, as git reads them;
+ * not bare and no worktree when the file is unreadable. Only the hint depends on
+ * this: the refusal does not. A submodule's git directory names its checkout in
+ * `core.worktree`, relative to the git directory.
  */
-function coreBare(commonDir: string): boolean {
+function coreConfig(commonDir: string): { bare: boolean; worktree: string | null } {
   const text = readFileOrNull(path.join(commonDir, "config"));
-  if (text === null) return false;
-  let inCore = false;
   let bare = false;
+  let worktree: string | null = null;
+  if (text === null) return { bare, worktree };
+  let inCore = false;
   for (const raw of text.split("\n")) {
-    const line = raw.replace(/[;#].*$/, "").trim();
-    if (line.startsWith("[")) {
-      inCore = /^\[\s*core\s*\]$/i.test(line);
-      continue;
+    let line = raw.replace(/[;#].*$/, "").trim();
+    // A section header may carry a key on the same line: `[core] bare = true`.
+    const header = /^\[([^\]]*)\]\s*(.*)$/.exec(line);
+    if (header !== null) {
+      inCore = /^\s*core\s*$/i.test(header[1]!);
+      line = header[2]!;
     }
-    const kv = inCore ? /^bare\s*(?:=\s*(.*))?$/i.exec(line) : null;
-    if (kv !== null) bare = kv[1] === undefined || /^(true|yes|on|1)$/i.test(kv[1].trim());
+    const kv = inCore ? /^(bare|worktree)\s*(?:=\s*(.*))?$/i.exec(line) : null;
+    if (kv === null) continue;
+    const value = kv[2] === undefined ? undefined : kv[2].trim().replace(/^"(.*)"$/, "$1");
+    if (kv[1]!.toLowerCase() === "bare") bare = gitBool(value);
+    else worktree = value === undefined || value === "" ? null : value;
   }
-  return bare;
+  return { bare, worktree };
+}
+
+/** A git boolean: a bare key, true/yes/on, or a non-zero integer. */
+function gitBool(value: string | undefined): boolean {
+  if (value === undefined) return true;
+  if (/^(true|yes|on)$/i.test(value)) return true;
+  return /^-?\d+$/.test(value) && Number(value) !== 0;
 }
 
 /**
