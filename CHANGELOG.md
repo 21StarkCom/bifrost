@@ -5,6 +5,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 ## [Unreleased]
 
 ### Fixed
+<!-- idun:pr-merge pr=588 runId=588 sha=ecfc8e48 -->
+- `/stark-session start` no longer logs a `board` error on every run: the dead board collector and its `board` slot are removed (stark-ops 0.72.4).
 <!-- idun:pr-merge pr=586 runId=586 sha=8afa8dad -->
 - stark-ops fact-routing hook now warns about sensitive details in a flagged memory and tells the session to remove them before moving the fact.
 <!-- idun:pr-merge pr=582 runId=582 sha=3c7e9d72 -->
