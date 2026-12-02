@@ -27,7 +27,7 @@ too — what it is landing is context you need before you touch the same files.
 as `EI-n`, takes the same commands, with these changes:
 
 - ticketctl reads and writes Jira only. It reads a ticket from any folder, a
-  folder outside git too, and answers a ClickUp id with `not found`.
+  folder outside git too, and answers a ClickUp id with `ticketctl: <id> not found`.
 - Its `task start`, `task new` and `task find` refuse outside a checkout of a
   repo that `[jira.repos]` of `~/.config/ticketctl/config.toml` maps to the
   project.

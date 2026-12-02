@@ -191,7 +191,8 @@ leader's word is the one exception to the peer rules in
      A wait for a free worker slot, or a merge turn held behind another, is
      a `wait` line with its minutes. A run with none of these is `- none`.
 
-   Comment the report on a STARK ticket as [references/stand-down.md](references/stand-down.md) says.
+   Comment the report, with no Run notes block, on the epic or the first
+   ticket of `--tickets`, as [references/stand-down.md](references/stand-down.md) says.
 
    Last, delete the
    run's [progress file](#progress-pane), its settings file and its log, and

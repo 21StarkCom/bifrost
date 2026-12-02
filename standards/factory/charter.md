@@ -1,7 +1,8 @@
 # The stark-factory charter
 
-The policy of the stark-factory skills and their docs. They link a section
-here and do not restate it.
+The policy of the stark-factory skills and their docs. They cite a rule by a
+link to its section here. Where a worker doc spells out a rule as a step and
+differs from this charter, this charter wins.
 
 ## Precedence
 
@@ -21,8 +22,10 @@ here and do not restate it.
   [These still need a GO](#these-still-need-a-go) included.
 - A gate is text that gives a step or a choice back to the operator ("needs
   a GO", "the operator's call", a hold or soak the request did not name).
-  Take that step yourself. On a step that can be undone, act on your best
-  guess, and name the choice in your report.
+  Take that step yourself, unless it is on
+  [These still need a GO](#these-still-need-a-go) and no launch covers it.
+  On a step that can be undone, act on your best guess, and name the choice
+  in your report.
 
 ## These still need a GO
 
