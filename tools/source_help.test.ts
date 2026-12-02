@@ -15,6 +15,7 @@ const routes: Record<string, string[]> = {
   asset_links: [""], context_compactor: [""],
   copilot_land: ["", "branch-name", "prepare-branch", "land"],
   fact_routing_hook: [""], failure_classifier: [""],
+  "plugins/stark-factory/tools/factory_doctor": [""],
   "plugins/stark-factory/tools/factory_options": ["", "get"],
   "plugins/stark-factory/tools/factory_run_list": ["", "start", "sync", "watch", "stop"],
   findings_review_post: [""],

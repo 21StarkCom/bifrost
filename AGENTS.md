@@ -51,11 +51,11 @@ Keep both files consistent, in the same PR, and limited to current structure, co
 - Never add credential files or broad globs to `.worktreeinclude`. Claude- and Codex-managed worktrees copy its entries; a plain `git worktree add` does not, so a helper that creates one copies the named files itself.
 - bifrost and idun share no code: skills call the CLIs of idun, valkyrie and `ghx`, but neither repo imports, vendors or generates code from the other, so refuse a design that would link them.
 - Read a skill's own `SKILL.md` for its arguments and workflow. [README.md](README.md#skills) maps plugins to skills.
-- Shared worker rules for Gru, Minion and Agnes live in [worker-spine.md](standards/worker-spine.md), [stand-down.md](standards/stand-down.md) and [launch.md](standards/launch.md) (the `--new-tab` launcher block), and their stark-factory copies for Orchestrator, Executor and Solo agent live in `plugins/stark-factory/docs/`, beside `charter.md`, the factory's own policy, which a factory file cites instead of a rule file outside the factory; change shared rules there, never in one skill.
+- Shared worker rules for Gru, Minion and Agnes live in [worker-spine.md](standards/worker-spine.md), [stand-down.md](standards/stand-down.md) and [launch.md](standards/launch.md) (the `--new-tab` launcher block), and stark-factory's own worker docs for Orchestrator, Executor and Solo agent live in `plugins/stark-factory/docs/`, beside its own `help.md` and `charter.md`, the factory's own policy, which a factory file cites instead of a rule file outside the factory; change shared rules there, never in one skill.
 
 ## Tool and documentation contracts
 
-- Help is side-effect-free. Skills follow [standards/help.md](standards/help.md), and a plugin folder's skills its copy in `docs/help.md`; tools use `tools/cli_args_lib.ts` and reject unsupported arguments or missing values without swallowing safety flags.
+- Help is side-effect-free. Skills follow [standards/help.md](standards/help.md), and a plugin folder's skills its own `docs/help.md`; tools use `tools/cli_args_lib.ts` and reject unsupported arguments or missing values without swallowing safety flags.
 - When adding, moving, or removing an entrypoint, update the inventory tables in [the help audit](docs/operations/source-entrypoint-help-audit.md).
 - Use `tools/main_module_lib.ts::isMainModule(import.meta.url)` for run-as-main detection.
 - Config is JSON; prompts are Markdown. Config sections are read from the global `global/config.json` only; the org → repo `.code-review/config.json` walk (`discoverConfig`) feeds preflight's `agents` and nothing else, so a per-repo override of any other section is ignored.

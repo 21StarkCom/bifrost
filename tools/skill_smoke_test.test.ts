@@ -1079,7 +1079,8 @@ for (const file of ["plugins/stark-factory/skills/solo-agent/SKILL.md", "plugins
 const factoryFiles = (dir: string): string[] =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return factoryFiles(full);
+    // `claude plugin eval` writes its run output under `evals/results/`, which git ignores.
+    if (entry.isDirectory()) return entry.name === "results" && path.basename(dir) === "evals" ? [] : factoryFiles(full);
     return /\.(md|ts|json)$/.test(entry.name) ? [full] : [];
   });
 

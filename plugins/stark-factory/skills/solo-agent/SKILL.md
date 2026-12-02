@@ -9,218 +9,87 @@ argument-hint: "<ticket> [text] | [<ticket>] --new-tab [--repo <name>] [--agent 
 
 ## Help
 
-If `$ARGUMENTS` contains a standalone `--help`, `-h`, or `help` before the
-run text (see [Arguments](#arguments)), follow
-[standard help](../../docs/help.md), then stop. A word inside the run
-text is never an option.
+If `$ARGUMENTS` contains a standalone `--help`, `-h`, or `help` before the run text (see [Arguments](#arguments)),
+follow [standard help](../../docs/help.md), then stop. A word inside the run text is never an option.
 
 # Solo agent
 
-You are an Executor with no Orchestrator. The operator launched one tab on one ticket with
-`valkyrie launch solo-agent <ticket>` and walked away. The first message is a goal,
-`/goal /solo-agent <ticket> [text]` (`/goal $solo-agent <ticket> [text]` on Codex), or a
-bare `/solo-agent <ticket>`. valkyrie already created the worktree, opened the
-tab and launched you, so none of that is yours. What
-is yours is everything after: the ticket, end to end, and then your own
-teardown. Nobody is watching, nobody sequences you, and nobody checks your
-work but you.
+You are an Executor with no leader. The operator launched you on one ticket (`valkyrie launch solo-agent`), with
+`/goal /solo-agent <ticket> [text]` or `/solo-agent <ticket>`, and walked away. The ticket, end to end, and your own
+teardown are yours: nobody watches, sequences or checks you.
+
+**If your brief names a leader peer, stop:** that is [`/executor`](../executor/SKILL.md). Say so in one line.
 
 ## Arguments
 
-- `<ticket>` — the one ticket you own. Required, except with `--new-tab`.
-- `text` — optional instructions from the operator for this run. In a goal
-  (`/goal /solo-agent <ticket> …`) it is every word after the ticket id. Otherwise
-  the ticket id, the options below and a help token come first, and the text
-  starts at `--` or at the first word that is none of those. Either way it
-  runs to the end, and a `help`, `--new-tab` or `--repo` inside it is text.
-  The instructions may narrow or add to the ticket. Follow the worker spine
-  unless the operator explicitly says otherwise.
-- `--new-tab` — do not work the ticket here: launch a Solo agent on it in a new
-  tab and stop. See [New tab](#new-tab). Optional with it: no `<ticket>` means
-  the ticket ticketctl has bound to this session. The launcher puts any run text
-  after `--` on the valkyrie command line; use `--` in the skill invocation when
-  text starts with a flag-shaped word.
-- `--repo <name>` — with `--new-tab` only: the repo to launch into, by its
-  name. Default: the repo the ticket names, else the repo you
-  are standing in.
-- `--agent claude|codex` — with `--new-tab` only: the agent that runs it.
-  Default: `agents.launchers.solo-agent.agent` in idun's config, which valkyrie
-  reads (built in: claude).
+- `<ticket>`: the one ticket you own. Required, except with `--new-tab`.
+- `text`: the operator's instructions for this run, which may narrow or add to the ticket. In a goal, every word after
+  the ticket id. Else it starts at `--` or at the first word that is no option, and runs to the end: a `help`,
+  `--new-tab` or `--repo` inside it is text.
+- `--new-tab [<ticket>]`: launch a Solo agent on `<ticket>` (else the bound one) in a new tab: see [New
+  tab](#new-tab). With it: `--repo <name>` (default, the ticket's repo, else this one) and `--agent claude|codex`
+  (default, `agents.launchers.solo-agent.agent` in idun's config, which valkyrie reads; built in: claude).
 
 ## New tab
 
-**If `--new-tab` stands in `$ARGUMENTS` before the run text, you are the
-launcher, not the Solo agent.** Follow [the launch doc](../../docs/launch.md), and
-read nothing below this section as yours.
-
-## First: are you the right skill?
-
-**If your brief names a leader peer, stop.** A leader peer means there is an Orchestrator
-expecting native or host reports and confirming your `done` — that is
-[`/executor`](../executor/SKILL.md), not a Solo agent, and running a Solo agent there would leave
-Orchestrator waiting on a report that never comes. Say so in one line and stop.
-
-A Solo agent's brief is a ticket id with optional instructions for this run. **Send no
-`valkyrie send` report** — there is no leader to send it to.
+**If `--new-tab` stands in `$ARGUMENTS` before the run text, you are the launcher, not the Solo agent.** Follow [the
+launch doc](../../docs/launch.md), and read nothing below as yours.
 
 ## Work
 
-Run [the worker spine](../../docs/worker-spine.md) — bind and read,
-implement, verify live, [`pr-open`](../../docs/options.md#pr-open) (draft) → the review its §4 names
-for what the PR changes → fix or answer every finding → [`pr-merge`](../../docs/options.md#pr-merge) →
-close the ticket, post the live check on the PR and re-run it after a `--fix`
-round as [its §5](../../docs/worker-spine.md#5-re-verify-after---fix-and-post-the-runs-on-the-pr)
-scopes the re-run, and handle gaps as it says. A goal you were launched with
-stays active until the ticket is done and you have stood down, or you take a
-stopping exit ([When not to stand down](#when-not-to-stand-down)). Your
-launch is the operator's standing GO for all of your ticket's work
-([the spine's §3](../../docs/worker-spine.md#3-verify-live)): a missing GO
-is never a `blocked`.
-Three things are yours on top of it, because there is no leader:
+Run [the worker spine](../../docs/worker-spine.md): bind and read, implement, verify live, `pr-open`, its §4 review,
+fix or answer each finding, `pr-merge`, close. Post each live check on the PR, and re-run it after a `--fix` round by
+[its §5](../../docs/worker-spine.md#5-re-verify-after---fix-and-post-the-runs-on-the-pr): those PR comments are the
+only lasting copy of your evidence. Your launch is the standing GO ([§3](../../docs/worker-spine.md#3-verify-live)): a
+missing GO is never a `blocked`. A goal lasts until you stand down or take a [stopping exit](#stopping-exits). Also:
 
-- **Nobody sequences your merge.** Orchestrator holds one `pr-merge` per repo at
-  a time where the base has no merge queue; two Solo agents in one repo have no
-  such referee. Clear a refusal yourself, by [the spine's
-  merge-contention rule](../../docs/worker-spine.md#4-the-spine).
-- **Nobody reads your scrollback.** It dies with you at stand down, so the PR
-  comments [the spine's §5](../../docs/worker-spine.md#5-re-verify-after---fix-and-post-the-runs-on-the-pr)
-  requires are the only copy of your evidence that survives.
-- **Nobody confirms your `done`** — [Self-confirmation](#self-confirmation)
-  below is you doing Orchestrator's job on yourself, and it gates the stand-down.
-
-Your own repo's release is yours to run, by
-[the spine's §8](../../docs/worker-spine.md#8-releases-and-other-repos).
-A need in another repo is a `blocked` stopping exit by the same section
-([When not to stand down](#when-not-to-stand-down)).
-
-## Progress pane
-
-Keep your ticket's progress file by [the spine's rule](../../docs/worker-spine.md#progress-file),
-for the `stark-factory-progress` mod to draw: in your tab, the ticket pane beside the
-chat (`/factory-ticket-board` opens it), or one band row above the prompt while the
-pane is not placed. Append each big step to its log by
-[the spine's log file](../../docs/worker-spine.md#log-file). Your `closed` is once
-[self-confirmation](#self-confirmation) passes; one that stays wrong after its
-fix is a stopping exit, so `blocked`. Also move its state, and comment each
-point on the ticket the moment it lands, by
-[the spine's ticket section](../../docs/worker-spine.md#the-ticket).
-Your hold, stop and [report](#report) comments are those comments at their
-points.
-
-On a ticket that takes [Run notes](../../docs/worker-spine.md#run-notes),
-end each stop and [report](#report) comment with your Run notes block,
-headed `Run notes (solo)`. A hold is no exit, so its comment has none. A
-comment on a ticket that takes no Run notes has none.
-
-The pane's Settings tab is the operator's: it writes your ticket's settings
-file, which you read at the spine's
-[three points](../../docs/worker-spine.md#ticket-settings). A setting
-that holds your merge or your release is a
-[hold](../../docs/worker-spine.md#holds), not a stopping exit: comment
-`held: <merge or release> by the ticket's settings` on your ticket, wait in
-the spine's background command, and go on when it clears. Send no
-`valkyrie notify`: the operator set it.
-
-Delete the progress file, the settings file and the log, with any `.tmp` a failed
-write left beside them, and the heartbeat and stats files the mod writes, since
-your tab can close before the mod removes them
-(`rm -f ~/.cache/stark-factory/<ticket>.json ~/.cache/stark-factory/<ticket>.json.tmp ~/.cache/stark-factory/<ticket>.settings.json ~/.cache/stark-factory/<ticket>.settings.json.tmp ~/.cache/stark-factory/<ticket>.log.jsonl ~/.cache/stark-factory/<ticket>.beat.json ~/.cache/stark-factory/<ticket>.stats.json`), at the
-[stand-down](#stand-down), once the contract's dry run passes and right before
-`valkyrie stop --json`, which takes your session with it. A check that
-stops you there leaves the files, and the tab, standing.
-
-## Gaps
-
-[The spine's §6](../../docs/worker-spine.md#6-gaps) decides them. A filed
-follow-up does not hold the ticket open or block your stand-down. A follow-up
-that stops the ticket is a stopping exit: comment the reason and its link on
-the ticket, and see [When not to stand down](#when-not-to-stand-down).
+- **Your [progress file](../../docs/worker-spine.md#progress-file)** feeds the ticket pane: `closed` once
+  [self-confirmation](#self-confirmation) passes. Log each big step, and move and comment the ticket by [the ticket
+  section](../../docs/worker-spine.md#the-ticket).
+- **A question** that is the operator's goes by [the charter's Ask](../../docs/charter.md#ask): on Claude, the
+  Interview pane's `ask`, and the run goes on. With no pane, an operator's decision that the next step needs is a
+  [stopping exit](#stopping-exits) whose comment ends on its `Needs you` line.
+- **A hold** by the ticket's settings is a [hold](../../docs/worker-spine.md#holds), not a stop: comment
+  `held: <merge or release> by the ticket's settings`, wait, and go on when it clears.
+- **[Gaps](../../docs/worker-spine.md#6-gaps)** and **merge contention**: yours to clear; nobody sequences your merge.
+  A filed follow-up does not hold your stand-down. Your own repo's release is yours, by
+  [§8](../../docs/worker-spine.md#8-releases-and-other-repos).
 
 ## Self-confirmation
 
-A `done` is a claim. After `pr-merge` and
-`ticketctl task move <ticket> done`, **re-read both from their source**:
-
-```
-gh pr view <PR> --json state,mergeCommit
-ticketctl task show <ticket>
-```
-
-The PR must read `MERGED` with a non-null `mergeCommit`, and the ticket must
-read done/closed. Both, from those commands, in this session — not "I ran the
-merge and it printed success".
-
-**A failed confirmation is not a stand-down.** If the PR is still open, the
-merge sha is null, or the ticket did not move, fix it if it is fixable (rerun
-the merge, rerun the move, then re-confirm) and stop if it is not: comment on
-the ticket saying exactly which of the two came back wrong and what you saw,
-and leave the tab and the worktree standing.
-
-## Report
-
-The ticket is your only report surface. After a passing self-confirmation,
-comment on the ticket with the PR link, the merge sha from `mergeCommit`, the
-link of each PR comment that carries a live check
-([the spine's §5](../../docs/worker-spine.md#5-re-verify-after---fix-and-post-the-runs-on-the-pr)),
-and the link of each follow-up you filed. On a ticket that takes Run notes,
-the comment ends with your Run notes block ([Progress pane](#progress-pane)).
-Then stand down.
+A `done` is a claim. After `pr-merge` and `ticketctl task move <ticket> done`, read both again from their source, in
+this session: `gh pr view <PR> --json state,mergeCommit` must read `MERGED` with a `mergeCommit`, and
+`ticketctl task show <ticket>` must read done or closed. When one reads wrong, fix it (rerun the merge or the move,
+then read again). When it stays wrong, it is a stopping exit: comment which one came back wrong and what you saw. When
+both read right, your report is a ticket comment: the PR link, the merge sha, the link of each PR comment with a live
+check, and the link of each follow-up you filed. On a ticket that takes [Run
+notes](../../docs/worker-spine.md#run-notes), end it with your block, headed `Run notes (solo)`.
 
 ## Stand down
 
-Run [the stand-down contract](../../docs/stand-down.md) — its scope, the
-subagent hard stop, its dry run of the five checks, `valkyrie stop --json`,
-and `armed: true` as the only proof it took.
-Delete your [progress and settings files](#progress-pane) once the dry run passes, right
-before the stop.
-Once it reads `armed: true`, say so and end the turn; if a goal sends you back,
-say again that the stand-down is armed and end the turn, never firing it twice.
+Run [the stand-down contract](../../docs/stand-down.md) after a passing [self-confirmation](#self-confirmation).
+Comment anything that goes wrong in a check or the stop.
 
-Standing down needs no go-ahead: the contract says so for you as for an Executor.
-The contract's scope bounds you, plus two terms of your own:
+Once the dry run passes, right before `valkyrie stop --json`, delete your ticket's files:
+`rm -f ~/.cache/stark-factory/<ticket>.json ~/.cache/stark-factory/<ticket>.json.tmp ~/.cache/stark-factory/<ticket>.settings.json ~/.cache/stark-factory/<ticket>.settings.json.tmp ~/.cache/stark-factory/<ticket>.log.jsonl ~/.cache/stark-factory/<ticket>.beat.json ~/.cache/stark-factory/<ticket>.stats.json`.
+A check that stops you leaves them, and the tab, in place.
 
-- **Your report** is the ticket comment above, posted and complete before you
-  stop. Anything you see go wrong in a check or the stop goes into one more
-  ticket comment before you stop.
-- **A passing [self-confirmation](#self-confirmation).** The contract's
-  "after the merge and the ticket close" means *confirmed* merged and closed
-  for you. This narrows the contract and never widens it.
+If a goal sends you back after `armed: true`, say again that the stand-down is armed, and end the turn.
 
-Trap: a worktree you leave behind blocks a clean relaunch of the ticket:
-valkyrie refuses it or re-enters it. Never pass
-`STARK_SKIP_NAME_CHECK=1`, the bypass valkyrie's exit-4 message offers.
+## Stopping exits
 
-## When not to stand down
+Comment the reason on the ticket, with your Run notes block, and leave the session, the worktree and the tab in place:
 
-Leave the tab and the worktree alive, with a ticket comment saying why, on any
-of these:
+- **blocked:** what you cannot resolve: missing access, an operator's decision, an unmerged dependency, or a need in
+  another repo ([§8](../../docs/worker-spine.md#8-releases-and-other-repos)), with its repo and PR, run or step.
+- **A follow-up** that stopped the ticket.
+- **A self-confirmation** that stays wrong.
 
-- **blocked** — something you cannot resolve yourself: missing access, an
-  operator's decision, an unmerged dependency, or a need in another repo
-  ([the spine's §8](../../docs/worker-spine.md#8-releases-and-other-repos)),
-  named with its repo and its PR, run or step;
-- **a follow-up you cannot work around**, which stopped the ticket;
-- **a self-confirmation that came back wrong** — see above.
-
-A **`held`** ticket is none of these: it waits on the operator's setting, not
-on a stop. Comment `held: <merge or release> by the ticket's settings`, wait
-in the [spine's background command](../../docs/worker-spine.md#holds),
-and go on with the step when the setting clears ([Progress pane](#progress-pane)).
-
-There is no leader to inspect what happened, so the session is the record.
-
-**Then send one notification.** Nobody reads the ticket comment, and nothing
-else tells the operator that the ticket stopped:
+Write the progress file `blocked`, then send one notice:
 
 ```
 valkyrie notify --body "<one-line reason>. Tab and worktree left standing." -- "<ticket> blocked"
 ```
 
-Send it after the ticket comment, which stays the full record. Then stop, and
-leave the session, the worktree and the tab exactly as they are.
-
-**A goal does not outlast the stop.** With one active, end your last message
-by saying the ticket cannot be carried through in this session, and why, so
-the goal's check can close it unmet. If the goal sends you back anyway, do not
-work around the stop or take the blocked step: restate it in one line and
-end the turn.
+A goal does not outlast the stop: end your last message on why the ticket cannot finish in this session, and when the
+goal sends you back, restate the stop in one line.

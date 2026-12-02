@@ -364,7 +364,6 @@ const PLUGIN_COPIES: [source: string, copy: string][] = [
   ["tools/cli_args_lib.ts", "plugins/stark-factory/tools/cli_args_lib.ts"],
   ["tools/main_module_lib.ts", "plugins/stark-factory/tools/main_module_lib.ts"],
   ["tools/asset_root_lib.ts", "plugins/stark-factory/tools/asset_root_lib.ts"],
-  ["standards/help.md", "plugins/stark-factory/docs/help.md"],
 ];
 
 test("each copy in a plugin folder is byte for byte its source", () => {
@@ -546,9 +545,11 @@ function repoFilesUnder(rel: string): string[] {
     );
   }
   if (stat.isFile()) return [rel];
+  // `claude plugin eval` writes its run output under a plugin's `evals/results/`, which git ignores.
   return fs.readdirSync(abs, { withFileTypes: true, recursive: true })
     .filter((e) => e.isFile())
     .map((e) => path.relative(REPO_ROOT, path.join(e.parentPath, e.name)))
+    .filter((f) => !/(^|\/)evals\/results\//.test(f))
     .sort();
 }
 

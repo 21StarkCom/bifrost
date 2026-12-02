@@ -121,6 +121,7 @@ argument: …" — wording alone cannot tell a working help from a broken one.
 
 | Source under a plugin folder's `tools/` | Routes / selectors |
 | --- | --- |
+| `plugins/stark-factory/tools/factory_doctor.ts` | default; help before any check runs a tool |
 | `plugins/stark-factory/tools/factory_options.ts` | default, get; help before plugin.json or the settings file |
 | `plugins/stark-factory/tools/factory_run_list.ts` | start, sync, watch, stop; help before the run file, the state, slackctl or ticketctl |
 

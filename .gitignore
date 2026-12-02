@@ -33,3 +33,6 @@ artifacts/
 
 # ── Mod type files the engine writes on load ──────────────────────────
 mods/*/.claude-plugin/types/
+
+# ── claude plugin eval output ─────────────────────────────────────────
+plugins/*/evals/results/
