@@ -55,7 +55,7 @@ Keep both files consistent, in the same PR, and limited to current structure, co
 
 ## Tool and documentation contracts
 
-- Help is side-effect-free. Skills follow [standards/help.md](standards/help.md), and a plugin folder's skills its copy in `docs/help.md`; tools use `tools/cli_args_lib.ts` and reject unsupported arguments or missing values without swallowing safety flags.
+- Help is side-effect-free. Skills follow [standards/help.md](standards/help.md), and a plugin folder's skills its own `docs/help.md`; tools use `tools/cli_args_lib.ts` and reject unsupported arguments or missing values without swallowing safety flags.
 - When adding, moving, or removing an entrypoint, update the inventory tables in [the help audit](docs/operations/source-entrypoint-help-audit.md).
 - Use `tools/main_module_lib.ts::isMainModule(import.meta.url)` for run-as-main detection.
 - Config is JSON; prompts are Markdown. Config sections are read from the global `global/config.json` only; the org → repo `.code-review/config.json` walk (`discoverConfig`) feeds preflight's `agents` and nothing else, so a per-repo override of any other section is ignored.

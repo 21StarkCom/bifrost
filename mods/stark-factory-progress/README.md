@@ -305,7 +305,7 @@ left.
   band calls it `blocked`, `idle` or `stalled`, or 5 of its last 10 calls
   failed. The card says how many, so the box's title does not. With none,
   `🌿 Nothing needs you right now.`
-- `🚇 Where each ticket is`: a name, `[STARK-n] <title>` (the title without
+- `🚇 Where each ticket is`: a name, `[<ticket>] <title>` (the title without
   its `[tag]`, `<repo>: ` lead and `(slice n of m)` tail), then the track and
   its state: a word in UPPERCASE on a badge of its own color, then the words
   after it. Six states move along the spine, with no emoji: `NOT STARTED`,
@@ -341,7 +341,7 @@ The Overview has no list of the tickets to start: the `NOT STARTED` rows
 already name them.
 
 Each ticket the pane names (its row, the box of tickets worth a look and
-the Log tab) reads `[STARK-n] <title>`: the id in its own color,
+the Log tab) reads `[<ticket>] <title>`: the id in its own color,
 then the title in the text's color, dimmed on a done or not started row (and
 on the Log tab). In the terminal the id is lavender (`#c9b3f5`, 8.1:1 on the
 pane), a color no state uses; elsewhere it takes the app's accent. The title is
@@ -352,8 +352,8 @@ row after the first starts under the title's first letter. Off the terminal
 a letter is not one cell wide, so there the app wraps the title itself.
 
 **An open worker tab.** A row whose worker tab is open draws its id as
-` STARK-n `, bold, on the id's lavender (the pane's `#262626` on `#c9b3f5`,
-8.1:1; the app's accent elsewhere), as wide as `[STARK-n]`. It is a button: a
+` <ticket> `, bold, on the id's lavender (the pane's `#262626` on `#c9b3f5`,
+8.1:1; the app's accent elsewhere), as wide as `[<ticket>]`. It is a button: a
 press runs `muxctl focus <surface>`, which brings that cmux tab to the front,
 and a toast says why when muxctl fails. On a host whose install predates
 mux-control 0.53.0, a `muxctl` that cannot start falls back to `hermod focus`.
@@ -363,12 +363,12 @@ own that opens the row's detail (`details` when no file names a title). A tab
 is open when the ticket's heartbeat is under 3 minutes old and names a
 surface: a worker's tab writes it at least once a minute, with no call too.
 Only the list's rows draw it; the box and the Log and Stats tabs keep
-`[STARK-n]`.
+`[<ticket>]`.
 
 **Log.** `l` opens it. The big steps of the run, newest first: Orchestrator's own,
 from the run's log, merged with each ticket's, from its worker's log. Each
 step shows its local time `HH:MM`, then whose it is (`Orchestrator`, or the ticket's
-`[STARK-n] <title>`) over its words. The writer words each step for a five-year-old, in 20
+`[<ticket>] <title>`) over its words. The writer words each step for a five-year-old, in 20
 words or fewer ([the worker spine's log file](../../plugins/stark-factory/docs/worker-spine.md#log-file));
 the pane keeps each to one line and cuts it at the 20th word, with `…`. On a
 tie, the later line of the later file comes first. Unless every step shown
@@ -505,7 +505,7 @@ The pane opens by itself in an Executor's or a Solo agent's own tab, at any widt
 - **At the launch.** The prompt that starts the worker opens it, before the
   ticket's file exists: `/executor` or `/solo-agent`, with a plugin prefix
   (`/stark-factory:executor`) or not, or either one as the first word of a `/goal`
-  (valkyrie starts a Solo agent with `/goal /solo-agent STARK-n`). Until the file comes,
+  (valkyrie starts a Solo agent with `/goal /solo-agent <ticket>`). Until the file comes,
   the pane says `No ticket file yet`.
 - **Why a prompt.** The engine places a pane opened from the hook of a prompt
   the person entered at any width, and a launch's first prompt counts. A pane
@@ -576,7 +576,7 @@ the title adds `The ticket started <when>.`, unless the start is only when the
 counts began, which `Counted since` already says.
 
 **The end.** Once the ticket's file is gone (a Solo agent removes it at stand-down),
-the pane says `The ticket <STARK-n> ended` in bold amber. The session's state keeps the
+the pane says `The ticket <ticket> ended` in bold amber. The session's state keeps the
 ticket the tab found, so a reload of the mod says the same. A tab whose ticket
 never had a file, or that moved to another ticket's worktree, says
 `No ticket file yet`. A poll that lists the ticket's file but cannot read it
@@ -807,7 +807,7 @@ draws as `success`).
 - An opened row draws its line alone, then its words, then its hour as a
   chart with an axis.
 - An id whose worker tab is open is a framed button, since a native button
-  draws no Text color. Each other id is `[STARK-n]` in the app's accent.
+  draws no Text color. Each other id is `[<ticket>]` in the app's accent.
 - The key of the strips ends the card that draws one.
 
 **The ticket pane's Overview** draws in the same look, with the same
@@ -950,7 +950,7 @@ with no count cut:
   of 64 columns, and no line under the card says its name or counts again.
   Then the epics in groups under a line each: Blocked,
   In work, Waiting and Done, each group in the run's order and left out when
-  empty. Each epic is `[STARK-n] <title>`, the id padded so every title
+  empty. Each epic is `[<ticket>] <title>`, the id padded so every title
   starts in one column, and the title ticketctl gives, less its `EPIC:`,
   `[tag]` and `repo: ` leads, always whole: a title wider than the pane goes
   on in more rows, each under its first letter, never cut with `…`. An epic
@@ -964,7 +964,7 @@ with no count cut:
   log as what it waits on.
 - **Log** (`l`): the newest 50 steps of Supervisor's own log
   (`supervisor-<id>.log.jsonl`, named `Supervisor`) and of each epic's Orchestrator log
-  (`run-<launch>.log.jsonl`, named `[STARK-n] <title>`), merged, newest
+  (`run-<launch>.log.jsonl`, named `[<ticket>] <title>`), merged, newest
   first, as the Orchestrator pane's Log tab draws them. A queued epic's log is an
   earlier run's, so the tab leaves it out. Executors' steps stay in each
   Orchestrator's pane.
@@ -1148,7 +1148,7 @@ does this for a ticket's file). A field of the wrong type reads as absent: a
 `stage` that is not one of the six draws as `ticket`.
 
 A log is JSON Lines, one whole object a line, appended with `>>`:
-`~/.cache/stark-factory/<STARK-n>.log.jsonl`, one per ticket, which its
+`~/.cache/stark-factory/<ticket>.log.jsonl`, one per ticket, which its
 worker appends to, and `~/.cache/stark-factory/run-<id>.log.jsonl`, one per
 Orchestrator run, which Orchestrator appends to:
 
@@ -1164,10 +1164,10 @@ Orchestrator's stamps on a ticket's file add no line to that ticket's log. An Ex
 log stays after the close, as its ticket file does; a Solo agent deletes its own at its
 stand-down, and Orchestrator deletes the run's log with the run file.
 
-`~/.cache/stark-factory/<STARK-n>.json`, one per ticket:
+`~/.cache/stark-factory/<ticket>.json`, one per ticket:
 
 ```json
-{ "id": "STARK-n", "title": "<ticket title>", "stage": "pr", "pr": "<PR url or null>", "hold": null, "updated": "<ISO 8601>", "worktree": "<absolute path or null>" }
+{ "id": "<ticket>", "title": "<ticket title>", "stage": "pr", "pr": "<PR url or null>", "hold": null, "updated": "<ISO 8601>", "worktree": "<absolute path or null>" }
 ```
 
 `stage` is one of `ticket`, `pr`, `review`, `merged`, `closed` (the track
@@ -1186,8 +1186,8 @@ project root, and nowhere else.
 launch id (the epic's, or `ORCHESTRATOR-n`):
 
 ```json
-{ "epic": "STARK-n", "session": "<Orchestrator's session id>", "tickets": ["STARK-a", "STARK-b"],
-  "titles": { "STARK-a": "<ticket title>", "STARK-b": "<ticket title>" }, "maxWorkers": 3, "executorAgent": "claude" }
+{ "epic": "<epic>", "session": "<Orchestrator's session id>", "tickets": ["<ticket a>", "<ticket b>"],
+  "titles": { "<ticket a>": "<ticket title>", "<ticket b>": "<ticket title>" }, "maxWorkers": 3, "executorAgent": "claude" }
 ```
 
 `session` is Orchestrator's own session id (`$CLAUDE_CODE_SESSION_ID`, or
@@ -1212,7 +1212,7 @@ the default: `decideForMe` `true`, `maxWorkers` 3, `followUps` `true`,
 run file it is the launch's `--max-workers`, with no cap. A `*.settings.json` file is
 never a run file. Orchestrator deletes it with the run file when the run ends.
 
-`~/.cache/stark-factory/<STARK-n>.settings.json`, the ticket's settings,
+`~/.cache/stark-factory/<ticket>.settings.json`, the ticket's settings,
 which the ticket pane writes and the worker reads at three points of the
 spine:
 
@@ -1227,11 +1227,11 @@ never reads this file as a ticket file. The worker deletes it when it closes
 the ticket (a Solo agent at its stand-down), and Orchestrator deletes each of its run's at
 the run's end.
 
-`~/.cache/stark-factory/<STARK-n>.beat.json`, the heartbeat, one per ticket
+`~/.cache/stark-factory/<ticket>.beat.json`, the heartbeat, one per ticket
 whose worker is a Claude session with the mod installed:
 
 ```json
-{ "id": "STARK-n", "session": "<the worker's session id>", "updated": "<ISO 8601>",
+{ "id": "<ticket>", "session": "<the worker's session id>", "updated": "<ISO 8601>",
   "lastActivity": "<ISO 8601 or null>", "running": { "tool": "Bash", "since": "<ISO 8601>" },
   "minutes": [{ "at": 29872800, "calls": 6, "fails": 1 }], "recent": [false, true],
   "surface": "<the tab's CMUX_SURFACE_ID, or null>" }
@@ -1255,7 +1255,7 @@ epoch), and `recent` the outcomes of the last 10 calls that ended, oldest
 first, `true` for a failure. After a reload the mod takes back the minutes,
 outcomes and last activity of a heartbeat its own session wrote.
 
-`~/.cache/stark-factory/<STARK-n>.stats.json`, one per ticket whose worker
+`~/.cache/stark-factory/<ticket>.stats.json`, one per ticket whose worker
 is a Claude session with the mod installed,
 `~/.cache/stark-factory/run-<id>.stats.json`, one per Orchestrator run whose Orchestrator is,
 and `~/.cache/stark-factory/supervisor-<id>.stats.json`, one per Supervisor run
@@ -1293,7 +1293,7 @@ zero or absent. A `*.stats.json` file is never a run file.
 ## Which tab shows what
 
 - A session that a run file names as its `session` is Orchestrator's tab, even though
-  it stands in a worktree named for its launch id (the epic's own `STARK-n`,
+  it stands in a worktree named for its launch id (the epic's own id,
   or `ORCHESTRATOR-n`): it shows that run in the Orchestrator pane, and writes the run's stats
   file. Once Orchestrator deletes the run file, the tab names that run's end and shows
   no other run until `/orchestrator-board`.

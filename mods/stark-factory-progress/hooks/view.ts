@@ -81,7 +81,7 @@ const WORKER_SKILLS = new Set(['executor', 'solo-agent'])
 /**
  * True for a prompt that starts a worker: `/executor` or `/solo-agent`, with a plugin
  * prefix (`/stark-factory:executor`) or without, or either one as the first word of
- * a `/goal` (valkyrie starts a Solo agent with `/goal /solo-agent STARK-n`). The engine's
+ * a `/goal` (valkyrie starts a Solo agent with `/goal /solo-agent <ticket>`). The engine's
  * `command`, when it names one, else the prompt's own text.
  */
 export function startsWorker(text: string, command?: { readonly name: string; readonly args: string }): boolean {
@@ -308,7 +308,7 @@ const COUNTED: [Verdict['word'], Tone][] = [
 /**
  * What this tab shows. A run file whose `session` is this session's wins
  * (Orchestrator's tab, which stands in a worktree named for its launch id, the epic's
- * own `STARK-n` included); otherwise a worker's worktree is named for its
+ * own id included); otherwise a worker's worktree is named for its
  * ticket, so its tab shows that ticket's row once the file exists.
  */
 export function buildView(

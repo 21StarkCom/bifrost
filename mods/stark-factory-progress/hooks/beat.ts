@@ -1,7 +1,7 @@
 import type { BeatFile, BeatMinute } from '../types'
 
 // A worker's heartbeat, kept in memory from its tool calls and written as the
-// contract's `<STARK-n>.beat.json` (../README.md).
+// contract's `<ticket>.beat.json` (../README.md).
 const WINDOW_MIN = 60
 export const RECENT = 10
 

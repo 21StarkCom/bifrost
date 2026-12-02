@@ -1,55 +1,20 @@
 # The run's scope: joins, splits and dependencies
 
-Read from [the Orchestrator skill](../SKILL.md#protocol).
+Read from [the Orchestrator skill](../SKILL.md#protocol). Read the run's settings before each change.
 
-## A ticket that waits on a dependency
-
-A ticket is ready only once each of its dependencies is finished: confirmed
-under step 5, not reported. Idle capacity never makes a ticket ready. Do not
-start a ticket that still waits on a dependency early as "prework". Never pin
-what the dependency will land for an Executor in a brief or a message: the spec
-holds it. A contract two tickets share that the spec lacks is an escalation.
-
-## A ticket that joins the run
-
-A ticket outside the run's set joins the run only when the run's
-[settings](../SKILL.md#progress-pane) have it on, and both are on by default: a
-follow-up an Executor files joins with `followUps`, and a ticket that blocks
-one in scope (a `Blocked by` link, or a dependency the ticket names) joins
-with `decideForMe`. Read them before each such change. Add a ticket that
-joins to scope, rewrite the run's [progress file](../SKILL.md#progress-pane), and name
-it in step 6's report; the ticket it blocks waits for it like any
-dependency, and a rerun `start` finds it again in that ticket's links and
-comments. A ticket that does not join stays on the board, and the ticket
-that waits on it stays blocked.
-
-## Split a ticket across repos
-
-**A ticket whose PRs span two repos or more** (its Files, or the code its
-scope names, land in each) is split before it launches, because one Executor
-opens PRs in one repo: it works only in the worktree valkyrie cut for it
-([the spine's §2](../../../docs/worker-spine.md#2-implement)) and reports
-anything in another repo `blocked`
-([§8](../../../docs/worker-spine.md#8-releases-and-other-repos)). A
-release of the other repo, or a PR there that no live worker owns, is a
-split too: its sub-ticket's Executor runs that release, or carries that PR
-through review to merge. A PR there that a live worker owns is a
-dependency: wait for it. The ticket keeps its own
-repo's half; each other repo's half goes to a sub-ticket worked in that
-repo by its own Executor. File the sub-ticket only when the run's
-[settings](../SKILL.md#progress-pane) set `decideForMe` true. Otherwise stamp the
-ticket `blocked`, do not launch it, and name the split in step 6's report.
-Write the sub-ticket with `/stark-factory-ticket` (`$stark-factory-ticket` on Codex). File it with
-`ticketctl task new` in the tracker of the ticket, by the follow-up rule of
-[the spine's ticket section](../../../docs/worker-spine.md#the-ticket).
-Then comment on the ticket with
-`ticketctl task comment --body-file <file> <ticket>`, the file opening
-`Orchestrator: split — <the half that moved> moved to <new ticket>`, since the ticket's
-Executor reads its comments. A sub-ticket the operator already filed for
-that half takes the same comment, naming theirs, and no second filing.
-A half that needs the other merged first says so in
-that comment, and waits for it like any dependency. That comment is the
-split's record: a sub-ticket it names is in scope, in this run and every
-rerun `start` (`ticketctl task children` misses a sub-ticket with no epic
-parent, and a `--tickets` list misses each one), and a ticket that carries one is split already, so a rerun files and
-raises nothing again.
+- **A dependency.** A ticket is ready only once each dependency is confirmed by step 5, not reported: never early, as
+  prework, for idle capacity. Never pin for an Executor what a dependency will land: the spec holds it. A contract two
+  tickets share that the spec lacks is an escalation.
+- **A ticket that joins.** A follow-up an Executor files joins with `followUps`; a ticket that blocks one in scope (a
+  `Blocked by` link, or a named dependency) joins with `decideForMe`. Add it to scope, rewrite the run file, and name
+  it in step 6's report; a rerun finds it in the blocked ticket's links and comments. One that does not join stays on
+  the board, and the ticket that waits on it stays blocked.
+- **A split across repos.** A ticket whose PRs span two repos or more splits before it launches, since an Executor
+  works only in its own worktree. So does a release of the other repo, or a PR there that no live worker owns; a PR
+  that a live worker owns is a dependency. The ticket keeps its own repo's half; each other half goes to a sub-ticket
+  in its repo. With `decideForMe` false, stamp the ticket `blocked`, launch nothing, and name the split in step 6's
+  report. Else write the sub-ticket with `/stark-factory-ticket`, and file it in the ticket's tracker by the follow-up
+  rule of [the spine's ticket section](../../../docs/worker-spine.md#the-ticket), or use one the operator filed. Then
+  comment on the ticket, which its Executor reads:
+  `Orchestrator: split — <the half that moved> moved to <new ticket>`, and when a half needs the other merged first.
+  That comment is the split's record: a rerun takes the sub-ticket into scope and files nothing again.

@@ -1,116 +1,65 @@
 # Observe a live Executor
 
-Read from [the Orchestrator skill](../SKILL.md#protocol).
-
-You wake on two things only: an Executor's report or message, and a line of
-`valkyrie watch`. The host reads each Executor's process, screen and session
-log in tested code, and prints one line when its state changes. No timer wakes
-you, and you never poll a screen. At each wake, also run the silence test of
-[A long `working`](#a-long-working).
+Read from [the Orchestrator skill](../SKILL.md#protocol). You wake on an Executor's report or message, and on a line
+of `valkyrie watch`, which reads each Executor's process, screen and log in tested code and prints one line when its
+state changes. No timer wakes you, and you never poll a screen. Log each wake as `wake: <state> <worker>` or
+`wake: message <worker>`, and run the test of [A long `working`](#a-long-working).
 
 ## The watch
 
-Run one watch for the run, over each live Executor, by the launch `name` that
-its verified ack gave. Arm it after your first round of launches. Arm it again
-after each later round, and after an `exited` line, with the names that are
-live then. Stop it once no Executor is live.
+Run one watch over each live Executor, by its verified ack's `name`. Arm it again after each round of launches and
+after an `exited` line, with the names live then. Stop it once no Executor is live.
 
-- **Claude:** run it under the Monitor tool, with a `timeout_ms` of 1800000.
-  Stop the old monitor (TaskStop) before you arm a new one, so that one watch
-  runs. The filter keeps the three states you act on:
+- **Claude:** run it under the Monitor tool with a `timeout_ms` of 1800000. Stop the old monitor (TaskStop) before you
+  arm a new one. Arm it again the moment it expires (no wake): the new watch prints each change since.
 
   ```
   valkyrie watch --json --worker <name a> --worker <name b> | jq -c --unbuffered 'select(.state == "prompt" or .state == "idle" or .state == "exited")'
   ```
 
-  When the monitor expires, arm it again at once. An expiry is no wake: it
-  takes no log line and no pass. The new watch prints each change since the
-  last line it reported, so no change is lost.
-- **Codex:** run it as one blocking command. `exec_command` returns a
-  `session_id` while it runs; poll that session with an empty `write_stdin`
-  until it exits. It exits after its first line. Act on that line, then run it
-  again:
-
-  ```
-  valkyrie watch --json --worker <name a> --worker <name b> --until-change
-  ```
-
-  A `started` line (the first line for a new Executor) or a `working` line
-  needs no act: run the watch again. Always name at least one `--worker`: a
-  watch with none watches every worker on the host.
-
-A message from an Executor wakes you by itself, on either runtime. Each wake
-appends one line to the run's log, by
-[the progress-pane doc](progress-pane.md): `wake: <state> <worker>` for a
-watch line, and `wake: message <worker>` for a report or a message.
+- **Codex:** run `valkyrie watch --json --worker <name a> --worker <name b> --until-change` as one blocking command,
+  and poll its `exec_command` session with an empty `write_stdin` until it exits after its first line. Act on the
+  line, then run it again; a `started` or `working` line needs no act. Always name a `--worker`.
 
 ## Each state
 
-- **`prompt`** — a menu waits in its tab: a permission, a question, the trust
-  or hooks menu, or the exit menu. Read it once, with
-  `valkyrie read <name> --lines 40`, and answer it under
-  [Terminal control](../SKILL.md#terminal-control) when the answer is yours to
-  give. Escalate a permission prompt or a sign-in.
-- **`idle`** — its turn ended. Do not read its screen. Check, in this order:
-  1. Its last report or message: act on it by step 4 (`done`, `blocked`,
-     `follow-up`, `held`, a question).
-  2. It waits on you: you told it to hold its merge, or it asked you
-     something you have not answered.
-  3. It named a wait in a progress line since its last idle (CI, a review
-     run, a hold): leave it.
-  4. Else it may be stuck or lazy. Send it one message by
-     [Coordination route](../SKILL.md#coordination-route):
-     `<ticket>: you went idle with the ticket open. Report your status in one line, then carry on with the next spine step.`
-     An idle that follows its answer needs no second message. A second
-     unexplained idle on the same step is a blocker: escalate it.
-- **`exited`** — its process is gone. Read [deaths.md](deaths.md) before you
-  act.
-
-An Executor that reported `held` waits on the operator's ticket settings: it
-is not stuck, and you do not nudge it.
+- **`prompt`:** read it once with `valkyrie read <name> --lines 40`, and act by [Keys](#keys).
+- **`idle`:** do not read its screen. Act on its last report or message by step 4. Leave it when it waits on you (a
+  merge hold, a question) or named a wait since its last idle (CI, a review run, a hold). Else send it one message:
+  `<ticket>: you went idle with the ticket open. Report your status in one line, then carry on with the next spine step.`
+  A second unexplained idle on the same step is a blocker: escalate it.
+- **`exited`:** read [confirm.md](confirm.md#a-dead-executor).
 
 ## A long `working`
 
-A worker that hangs inside a tool call stays `working` and sends nothing, so
-no watch line comes for it. So at each wake, whatever woke you, test each
-other live Executor for silence: its progress file and its log, both in
-`~/.cache/stark-factory/`. This command prints each one changed in the last
-30 minutes:
+A worker that hangs inside a tool call sends no watch line. At each wake, test each other live Executor: this prints
+its progress file and log when either changed in the last 30 minutes.
 
 ```
 find ~/.cache/stark-factory -maxdepth 1 -mmin -30 '(' -name '<ticket>.json' -o -name '<ticket>.log.jsonl' ')'
 ```
 
-When it prints nothing, and the Executor sent you no message in those 30
-minutes either (`/executor` sends a progress line at least that often), it
-had no change for 30 minutes. Send it one message by [Coordination route](../SKILL.md#coordination-route) that asks for
-its state. One that still has no change at a later wake gets the Escape
-interrupt of [Terminal control](../SKILL.md#terminal-control) and the same
-question; one that still does not move is escalated. A held Executor is not
-silent. A run in which every Executor hangs wakes nothing: the operator sees
-each such ticket `stalled` on the progress pane.
+With nothing printed and no message from it in those 30 minutes, ask it its state. With still no change at a later
+wake, send the Escape key and the same question; then escalate. A held Executor is not silent.
 
-## A lazy Executor
+## A lazy or held Executor
 
-An Executor is lazy when it stops short with its ticket open: it asks for a
-GO, which its launch already gave for every step of its ticket (a live write,
-a merge, a close), offers to do the next spine step instead of doing it,
-skips the review tier or the live verification, or reports `done` with no
-merged PR. Send it one message through
-[Coordination route](../SKILL.md#coordination-route) that names the step and
-tells it to carry on; never type it into its terminal. A second lazy report
-on the same step is a blocker: escalate it.
+- **Lazy:** it stops short with its ticket open: it asks for a GO its launch gave, offers the next spine step in place
+  of doing it, skips the review tier or the live check, or reports `done` with no merged PR. Send it one message that
+  names the step and tells it to carry on. A second time on the same step is a blocker: escalate it.
+- **Held:** `held: <merge or release> by the ticket's settings` waits on the operator. Do not stamp, nudge or escalate
+  it, and send no `unblocked`. On a no-queue repo, a `held: merge` gives its merge turn to the next Executor, and a
+  `held: release` keeps it. Name the Executors it holds in your report.
 
-## A held Executor
+## Keys
 
-An Executor can report `held: <merge or release> by the ticket's settings`: the
-operator's ticket settings hold that step
-([the spine's holds](../../../docs/worker-spine.md#holds)). It is not a
-block. Do not stamp its file, do not escalate it, and send no `unblocked`:
-the Executor goes on by itself once the operator clears the setting.
+Name the Executor by its verified ack's `name`; escalate a refusal (exit 2) of `valkyrie send --key` or `--type`.
 
-On a no-queue repo ([Authority](../SKILL.md#authority)), a `held: merge`
-gives up its merge turn: let the next Executor there merge. When the hold
-clears, the held Executor's `pr-merge` rebases through any merge that ran
-meanwhile. A `held: release` keeps the turn, since two release chains never
-run there at once. Name the Executors it holds in your report.
+- **Interrupt** a busy Executor with `valkyrie send --key escape --to <name>`. Escalate one not `idle` by your next
+  wake. An interrupt drains nothing: when you tell it why, name what you sent before.
+- **A known menu** whose answer is yours: send the one key that picks it (`valkyrie send --key <key> --to <name>`, a
+  digit `1` to `9`, `up`, `down`, `enter` or `escape`), then read the screen once more. To go on with its own ticket's
+  work: go on. "Switch to Opus 5.5 and continue", or paid usage: the option with no extra cost.
+- **A permission prompt or a sign-in** is the operator's consent, never yours: escalate it.
+- **A slash command**, almost never: `valkyrie send --type`, then `--key enter`, then `valkyrie read`. Never `/clear`
+  an Executor, and never type prose.

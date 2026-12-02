@@ -1,0 +1,38 @@
+{
+  "tools": [
+    {
+      "name": "ask",
+      "description": "Asks the person questions without stopping your work. The questions go to the Interview pane beside the chat, and the call returns at once. Each question has 0 to 9 options (one pick, or several with multiSelect) and a field for the person's own words. Each answer reaches you as a message from the person in an <interview-answers> block: during your turn, right after one of your tool results, or once your turn has ended. Use it in place of a blocking question whenever you can keep working on what does not depend on the answer, and act on each answer when it arrives. A later call adds questions; it never replaces the open ones. Withdraw a question you no longer need with `withdraw`.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "questions": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,16}$", "description": "A short id the person sees, such as Q1." },
+                "question": { "type": "string", "description": "The question, in one sentence." },
+                "detail": { "type": "string", "description": "Markdown: the context and why the answer matters." },
+                "options": {
+                  "type": "array",
+                  "maxItems": 9,
+                  "items": {
+                    "type": "object",
+                    "properties": { "label": { "type": "string" }, "detail": { "type": "string" } },
+                    "required": ["label"]
+                  }
+                },
+                "multiSelect": { "type": "boolean" },
+                "recommended": { "type": "string", "description": "The label of the option you recommend." }
+              },
+              "required": ["id", "question"]
+            }
+          },
+          "withdraw": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  ]
+}

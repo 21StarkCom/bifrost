@@ -85,7 +85,11 @@ stark-factory is a self-contained plugin in `plugins/stark-factory/`. One instal
    ```
 
    With the GitHub CLI option at `gh`, `ghx` is optional: without it, an Orchestrator skips the branch cleanup at the end of its run. Add `GetEvinced/tap/slackctl` for the Slack List. A formula of the same name from `21StarkCom/tap` blocks its install: run `brew uninstall <formula>` first.
-4. Run the doctor in the checkout of a repo that you will work in: `/stark-factory:stark-factory-doctor` (`$stark-factory-doctor` on Codex). It prints one line for each check, and the fix of each red one.
+4. Run the doctor in the checkout of a repo that you will work in: `/stark-factory:stark-factory-doctor` (`$stark-factory-doctor` on Codex). Its tool, `tools/factory_doctor.ts`, prints one line for each check and the fix of each red one, and exits 1 on a red line.
+
+On Claude, a factory worker asks the operator its questions in the Interview pane (its `ask` tool) and keeps working; on Codex, or with no pane, it ends its message on a `Needs you` line. [The charter](plugins/stark-factory/docs/charter.md#ask) holds the rule.
+
+Eval cases in `plugins/stark-factory/evals/` guard the skills: a launch, a `prompt` event, a question round trip, a blocked exit, a merge hold and a stop. Run them with `claude plugin eval plugins/stark-factory` (add `--trust-plugin` with no TTY); each run's output goes to `evals/results/`, which git ignores.
 
 ### From a checkout
 

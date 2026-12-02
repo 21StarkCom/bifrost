@@ -3,7 +3,7 @@ export type Stage = 'ticket' | 'pr' | 'review' | 'merged' | 'closed' | 'blocked'
 /** The spine step a ticket's settings hold, while they hold one. */
 export type Hold = 'merge' | 'release'
 
-/** `~/.cache/stark-factory/<STARK-n>.json`, one per ticket. */
+/** `~/.cache/stark-factory/<ticket>.json`, one per ticket. */
 export type TicketFile = {
   id: string
   title: string
@@ -17,7 +17,7 @@ export type TicketFile = {
 }
 
 /**
- * `~/.cache/stark-factory/<STARK-n>.settings.json`, the ticket's settings:
+ * `~/.cache/stark-factory/<ticket>.settings.json`, the ticket's settings:
  * the ticket pane writes it, and the worker reads it before its review, its
  * merge and its release. A field that is absent or of the wrong type takes
  * its default.
@@ -55,7 +55,7 @@ export type OrchestratorSettings = {
 export type BeatMinute = { at: number; calls: number; fails: number }
 
 /**
- * `~/.cache/stark-factory/<STARK-n>.beat.json`, the activity of a worker's own
+ * `~/.cache/stark-factory/<ticket>.beat.json`, the activity of a worker's own
  * Claude session. The mod writes it, in that session alone.
  */
 export type BeatFile = {
@@ -84,7 +84,7 @@ export type Tokens = { input: number; output: number; cacheRead: number; cacheWr
 export type ToolTally = { calls: number; fails: number }
 
 /**
- * `~/.cache/stark-factory/<STARK-n>.stats.json` (a worker's ticket) and
+ * `~/.cache/stark-factory/<ticket>.stats.json` (a worker's ticket) and
  * `run-<id>.stats.json` (an Orchestrator run): what the mod counted in that tab's
  * Claude session, added to what the file held when the tab first wrote it.
  * The mod writes it, in that session alone. A field of the wrong type reads

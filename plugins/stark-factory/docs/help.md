@@ -1,36 +1,18 @@
 # Skill Help Protocol
 
-Standard `--help` handling every skill honors before doing any work. Skills
-point at this doc instead of re-describing the behavior.
+The `--help` handling each skill honors before it does any work. Skills point at this doc instead of restating it.
 
-## Trigger
+**Trigger.** `$ARGUMENTS` holds a standalone `--help`, `-h` or `help` token (any case), alone or among real arguments
+(`foo.md --help` counts).
 
-The skill was invoked for help when `$ARGUMENTS`, after trimming, is exactly one
-of: `--help`, `-h`, or `help` (case-insensitive). A help token mixed with real
-arguments (e.g. `foo.md --help`) also counts — treat the presence of a
-standalone `--help`/`-h`/`help` token anywhere in `$ARGUMENTS` as a help request.
+**Behavior.** Run no preflight, provision no token, touch no git or GitHub, and run no phase. Print a short summary,
+then stop:
 
-## Behavior
+1. **Name and purpose:** the skill's name and the first sentence of its frontmatter `description`.
+2. **Usage:** `/<skill-name> <argument-hint>`, from the frontmatter.
+3. **Arguments:** the skill's `## Arguments` list verbatim, else "No arguments."
+4. **Examples:** one or two invocations, only when the skill documents them.
 
-When triggered, **do not** run preflight, provision tokens, touch git/GitHub, or
-execute any phase. Instead print a concise help summary and stop:
-
-1. **Name + one-line purpose** — the skill name and the first sentence of its
-   frontmatter `description`.
-2. **Usage** — the frontmatter `argument-hint` (rendered as
-   `/<skill-name> <argument-hint>`).
-3. **Arguments** — the skill's `## Arguments` list verbatim if it has one;
-   otherwise a one-line "No arguments." note.
-4. **Examples** — 1–2 example invocations when the skill documents them; skip
-   otherwise.
-
-Keep it to what the skill's own frontmatter and `## Arguments` already state —
-do not invent flags. Then stop; the help request is fully satisfied.
-
-## Notes
-
-- This is the **slash-command** help surface. Skills that delegate to a TS CLI
-  (which has its own `--help`) still print the skill-level summary here rather
-  than shelling out — the two are complementary.
-- Help output is read-only and side-effect-free: no network, no filesystem
-  writes, no subprocess dispatch.
+Print only what the frontmatter and `## Arguments` state: invent no flag. The output is read-only and side-effect-free:
+no network, no file write, no subprocess. A skill that runs a TS CLI with its own `--help` still prints this
+skill-level summary, not the CLI's.
