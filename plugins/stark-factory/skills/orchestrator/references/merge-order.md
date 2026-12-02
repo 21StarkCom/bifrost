@@ -8,7 +8,7 @@ repo's first Executor (step 3). An Executor merges on its own and says nothing
 before it does, so a hold sent any later can arrive after its merge ran:
 
 ```
-ghx api graphql -f query='query { repository(owner: "<owner>", name: "<repo>") { mergeQueue { id } } }'
+gh api graphql -f query='query { repository(owner: "<owner>", name: "<repo>") { mergeQueue { id } } }'
 ```
 
 `<owner>` and `<repo>` are GitHub's, from the `remote` of the urd record
@@ -20,11 +20,11 @@ the spaces: on Claude, a worktree session's guard refuses the compact
 `'{repository(owner:"…",name:"…")…}'` form and passes this one.
 
 - **A queue** (`mergeQueue` non-null): no sequencing. Every Executor runs
-  `ghx pr-merge` the moment its review gate is green, all at once. The
+  `pr-merge` the moment its review gate is green, all at once. The
   queue tests each merge against the base itself, pr-merge never rebases
-  there, and it waits for the PR to be MERGED before it stamps the ticket
-  (`ghx help pr-merge`, "Merge queue").
-  An Executor the queue drops gets exit 38 and clears it by
+  there, and it waits for the PR to be MERGED
+  ([the code host](../../../docs/options.md#pr-merge)).
+  An Executor the queue drops (`ghx` exit 38) clears it by
   [the spine's merge-contention rule](../../../docs/worker-spine.md#4-the-spine).
 - **No queue** (`mergeQueue` null), or a read that failed (nonzero exit,
   `repository` null): one Executor per repo merges at a time, by the hold the
@@ -32,9 +32,9 @@ the spaces: on Claude, a worktree session's guard refuses the compact
   Executor that reports `blocked` instead keeps the hold until its block
   clears (step 2); when you escalate that block, name the Executors it
   holds. That holds on every such repo, whatever its branch protection
-  says. pr-merge is strict on its own: it rebases, waits for green, and exits
-  27 BASE_MOVED when the base moved meanwhile, so two concurrent runs keep
-  rebasing each other whether or not the ruleset requires up-to-date
+  says. pr-merge rebases on its own and waits for green, and `ghx pr-merge`
+  exits 27 BASE_MOVED when the base moved meanwhile, so two concurrent runs
+  keep rebasing each other whether or not the ruleset requires up-to-date
   branches.
 
 Tickets whose code is disjoint are not disjoint at merge. A CHANGELOG, a
@@ -45,5 +45,7 @@ look independent; a held Executor's rerun rebases through that seam by
 [the spine's merge-contention rule](../../../docs/worker-spine.md#4-the-spine).
 On a queue repo the seam is a refusal instead: a root `CHANGELOG.md` on the
 base makes every `ghx pr-merge` there exit 21, which the spine reports
-blocked. Check for one when you read the queue, and raise it with the
-operator then, not after the Executors' blocked reports.
+blocked. With `code_host_cli` at `ghx`, check for one when you read the
+queue, and raise it with the operator then, not after the Executors'
+blocked reports. The `gh` form writes no CHANGELOG bullet, so it does not
+refuse there.

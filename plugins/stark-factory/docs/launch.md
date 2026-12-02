@@ -63,6 +63,9 @@ valkyrie orchestrator (<epic> | --tickets <ticket>,…) [--executor-agent <agent
 
 A flag you omit falls to idun's config, which valkyrie reads
 (`agents.launchers.<worker>`; built in: claude, and 3 workers for Orchestrator).
+valkyrie writes `--max-workers N` into the Orchestrator's kickoff only when N
+is not 3. With none there, the Orchestrator takes the plugin's `max_workers`
+[option](options.md), so a `--max-workers 3` gives that option's number.
 
 - **Executor:** `--leader operator` passes through as written. When valkyrie
   refuses it, say so and stop; never relaunch with yourself as the leader.

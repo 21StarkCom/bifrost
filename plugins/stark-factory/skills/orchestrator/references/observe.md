@@ -57,6 +57,6 @@ the Executor goes on by itself once the operator clears the setting.
 
 On a no-queue repo ([Authority](../SKILL.md#authority)), a `held: merge`
 gives up its merge turn: let the next Executor there merge. When the hold
-clears, the held Executor's `ghx pr-merge` rebases through any merge that ran
+clears, the held Executor's `pr-merge` rebases through any merge that ran
 meanwhile. A `held: release` keeps the turn, since two release chains never
 run there at once. Name the Executors it holds in your report.

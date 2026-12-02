@@ -70,8 +70,8 @@ A Solo agent's brief is a ticket id with optional instructions for this run. **S
 ## Work
 
 Run [the worker spine](../../docs/worker-spine.md) — bind and read,
-implement, verify live, `ghx pr-open` (draft) → the review its §4 names
-for what the PR changes → fix or answer every finding → `ghx pr-merge` →
+implement, verify live, [`pr-open`](../../docs/options.md#pr-open) (draft) → the review its §4 names
+for what the PR changes → fix or answer every finding → [`pr-merge`](../../docs/options.md#pr-merge) →
 close the ticket, post the live check on the PR and re-run it after a `--fix`
 round as [its §5](../../docs/worker-spine.md#5-re-verify-after---fix-and-post-the-runs-on-the-pr)
 scopes the re-run, and handle gaps as it says. A goal you were launched with
@@ -82,7 +82,7 @@ launch is the operator's standing GO for all of your ticket's work
 is never a `blocked`. Your tab title, which its step 1 sets, is `SOLO-AGENT (<n>)`.
 Three things are yours on top of it, because there is no leader:
 
-- **Nobody sequences your merge.** Orchestrator holds one `ghx pr-merge` per repo at
+- **Nobody sequences your merge.** Orchestrator holds one `pr-merge` per repo at
   a time where the base has no merge queue; two Solo agents in one repo have no
   such referee. Clear a refusal yourself, by [the spine's
   merge-contention rule](../../docs/worker-spine.md#4-the-spine).
@@ -143,11 +143,11 @@ the ticket, and see [When not to stand down](#when-not-to-stand-down).
 
 ## Self-confirmation
 
-A `done` is a claim. After `ghx pr-merge` and
+A `done` is a claim. After `pr-merge` and
 `ticketctl task move <ticket> done`, **re-read both from their source**:
 
 ```
-ghx pr view <PR> --json state,mergeCommit
+gh pr view <PR> --json state,mergeCommit
 ticketctl task show <ticket>
 ```
 

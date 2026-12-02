@@ -3,12 +3,12 @@
 Read from [the Orchestrator skill](../SKILL.md#protocol).
 
 A `done` report is a claim. Check the PR is merged
-(`ghx pr view <PR> --json state,mergeCommit,baseRefName`), that its
+(`gh pr view <PR> --json state,mergeCommit,baseRefName`), that its
 `mergeCommit` is the sha the Executor reported (when there is a report), that
 `baseRefName` is the base the ticket lands on — the repo's default branch
 unless the ticket names another, since a PR merged into some other branch
 passes a check against its own base — and that the commit is on that base:
-`ghx api repos/<owner>/<repo>/compare/<sha>...<base> --jq .status` must
+`gh api repos/<owner>/<repo>/compare/<sha>...<base> --jq .status` must
 print `identical` or `ahead` — `diverged` or `behind` means it is not —
 with `<owner>/<repo>` read the way [merge-order.md](merge-order.md)'s merge-queue
 read gets them. A pr-merge exit 0 can come with no merge behind it, so the
@@ -19,7 +19,7 @@ that, and read the version output
 [the spine's §8](../../../docs/worker-spine.md#8-releases-and-other-repos)
 step 6 has it comment on the ticket). The report
 names the live verification the Executor ran and the PR carries that run's
-command and output as a comment — read the comment (`ghx pr view <PR>
+command and output as a comment — read the comment (`gh pr view <PR>
 --comments`; the `--json` form above does not return them),
 not just the claim. When the PR had a `--fix` round, a second comment
 carries the re-run on the final head and names what it covers
