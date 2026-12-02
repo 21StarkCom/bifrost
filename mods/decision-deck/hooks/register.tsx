@@ -264,8 +264,12 @@ export const register: Register = on => {
             <Text dimColor>{messageFor(deck, answers)}</Text>
           </Box>
           {sentAt !== undefined && (
-            <Text bold color="success">
-              ✓ Sent to Claude at {sentAt}. Claude answers in the chat.
+            // The status is a badge: bold, a space on each side, in the theme's inverse text on green.
+            <Text wrap="wrap">
+              <Text bold color="inverseText" backgroundColor="success">
+                {` ✓ Sent to Claude at ${sentAt}. `}
+              </Text>
+              {' Claude answers in the chat.'}
             </Text>
           )}
           <Box flexWrap="wrap" columnGap={1}>

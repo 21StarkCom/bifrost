@@ -5,6 +5,8 @@ import {
   ASK_NOW,
   ASK_WORK,
   askFrame,
+  askHead,
+  badge,
   CARD_COLUMNS,
   choice,
   countsText,
@@ -33,7 +35,7 @@ import {
   under,
   wideFor,
 } from './pane'
-import type { UI } from './pane'
+import type { Palette, UI } from './pane'
 import { EPIC_INK, epicLinePicture, EPICS_BOARD_MAX, epicsBoardPicture, fanShape, fanSlices, lanePictures, sharePicture } from './pictures'
 import type { FanLine } from './pictures'
 import { counted, grouped, short } from './stats'
@@ -83,11 +85,30 @@ const GROUPS: readonly (readonly [SuperState, string])[] = [
 const BAR_MAX = 24
 const BAR_MIN = 8
 
-/** The words after an epic's bar: `10 of 12 done`, its blocked count, and its Gru's state; null with no ticket list. */
+/**
+ * The words after an epic's bar: `10 of 12 done`, its blocked count, and its
+ * Gru's state as `gruTail` draws it, its badge's spaces included, so they
+ * measure the cells the words take; null with no ticket list.
+ */
 const progressWords = (r: SuperRow) =>
   r.total === null
     ? null
-    : { done: `${r.done ?? 0} of ${r.total} done`, blocked: r.blocked > 0 ? ` · ${r.blocked} blocked` : '', gru: ` · Gru ${r.gruState}` }
+    : { done: `${r.done ?? 0} of ${r.total} done`, blocked: r.blocked > 0 ? ` · ${r.blocked} blocked` : '', gru: ` · Gru  ${r.gruState} ` }
+
+/** The ink of a Gru's state on its badge: `ended` in amber, as the run's own. */
+const GRU_INK: Record<SuperRow['gruState'], keyof Palette> = { queued: 'gray', live: 'blue', reported: 'green', ended: 'amber' }
+
+/** ` · Gru `, then the Gru's state on a badge. */
+function gruTail(ui: UI, r: SuperRow) {
+  const { Text, P } = ui
+
+  return (
+    <Text>
+      <Text color={P.text}>{' · Gru '}</Text>
+      {badge(ui, r.gruState, GRU_INK[r.gruState])}
+    </Text>
+  )
+}
 
 /**
  * An epic in work or blocked: a bar of its tickets done of its total, then
@@ -96,7 +117,14 @@ const progressWords = (r: SuperRow) =>
 function progress(ui: UI, r: SuperRow, barWidth: number) {
   const { Text, P } = ui
   const words = progressWords(r)
-  if (words === null) return <Text color={P.text}>{`no ticket list yet · Gru ${r.gruState}`}</Text>
+  if (words === null) {
+    return (
+      <Text>
+        <Text color={P.text}>no ticket list yet</Text>
+        {gruTail(ui, r)}
+      </Text>
+    )
+  }
   const filled = bar(r.done ?? 0, r.total ?? 0, barWidth)
 
   return (
@@ -109,7 +137,7 @@ function progress(ui: UI, r: SuperRow, barWidth: number) {
           {words.blocked}
         </Text>
       )}
-      <Text color={P.text}>{words.gru}</Text>
+      {gruTail(ui, r)}
     </Text>
   )
 }
@@ -159,14 +187,14 @@ function runCard(ui: UI, b: SuperBoard) {
     <Box {...askFrame(ui)}>
       <Box flexDirection="column">
         <Box justifyContent="space-between" columnGap={1}>
-          <Text color={P.hint}>{ASK_WORK}</Text>
-          {b.endedAt === null ? <Text color={P.green}>● this run</Text> : <Text color={P.hint}>ended</Text>}
+          {askHead(ui, ASK_WORK)}
+          {b.endedAt === null ? badge(ui, '● this run', 'green') : badge(ui, 'ended', 'amber')}
         </Box>
         <Text bold>{sum.work}</Text>
         {(sum.where !== '' || started !== '') && <Text color={P.hint}>{[sum.where, started].filter(words => words !== '').join(' · ')}</Text>}
       </Box>
       <Box flexDirection="column">
-        <Text color={P.hint}>{ASK_NOW}</Text>
+        {askHead(ui, ASK_NOW)}
         <Text bold>{sum.status}</Text>
         {sum.looks !== null && <Text color={P.amber}>{sum.looks}</Text>}
         {sum.latest !== null && <Text color={P.hint}>{sum.latest}</Text>}
@@ -266,7 +294,7 @@ function mapOverview(ui: UI, w: number, b: SuperBoard) {
     ...b.rows
       .filter(r => !isQuietRow(r))
       .map(progressWords)
-      .map(p => (p === null ? 'no ticket list yet · Gru reported'.length : p.done.length + p.blocked.length + p.gru.length)),
+      .map(p => (p === null ? 'no ticket list yet · Gru  reported '.length : p.done.length + p.blocked.length + p.gru.length)),
   )
   const lineCells = Math.max(LINE_MIN, Math.min(LINE_MAX, room - 2 - longest))
   const lines: FanLine[] = []
@@ -308,13 +336,13 @@ function mapOverview(ui: UI, w: number, b: SuperBoard) {
             <Box>
               {picture(ui, `ln-${r.epic}`, epicLinePicture(P, lineCells, r.stops, r.state, shape.width))}
               <Text wrap="truncate-end">
-                <Text color={P.text}>{`  ${words === null ? `no ticket list yet · Gru ${r.gruState}` : words.done}`}</Text>
+                <Text color={P.text}>{`  ${words === null ? 'no ticket list yet' : words.done}`}</Text>
                 {words !== null && words.blocked !== '' && (
                   <Text bold color={P.blocked}>
                     {words.blocked}
                   </Text>
                 )}
-                {words !== null && <Text color={P.text}>{words.gru}</Text>}
+                {gruTail(ui, r)}
               </Text>
             </Box>
           </Box>
@@ -473,7 +501,7 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, b: SuperBo
             {label}
           </Box>
           <Box flexShrink={0}>
-            <Text color={isDone ? P.green : P.text}>{!isDone ? 'waiting' : r.total === null ? 'done' : `${r.done ?? 0} of ${r.total} done`}</Text>
+            {badge(ui, !isDone ? 'waiting' : r.total === null ? 'done' : `${r.done ?? 0} of ${r.total} done`, isDone ? 'green' : 'gray')}
           </Box>
         </Box>
       )
@@ -486,13 +514,13 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, b: SuperBo
           {label}
           <Box flexShrink={0}>
             <Text color={P.hint}>
-              {words === null ? `no ticket list yet · Gru ${r.gruState}` : words.done}
+              {words === null ? 'no ticket list yet' : words.done}
               {words !== null && words.blocked !== '' && (
                 <Text bold color={P.blocked}>
                   {words.blocked}
                 </Text>
               )}
-              {words !== null && words.gru}
+              {gruTail(ui, r)}
             </Text>
           </Box>
         </Box>
@@ -913,7 +941,7 @@ function endedLine(ui: UI, b: SuperBoard) {
   const { Text, P } = ui
 
   return b.endedAt === null ? null : (
-    <Text color={P.amber}>{`The run ended at ${clockOf(b.endedAt)}. The pane keeps its last counts; it reads no more.`}</Text>
+    <Text bold color={P.amber}>{`The run ended at ${clockOf(b.endedAt)}. The pane keeps its last counts; it reads no more.`}</Text>
   )
 }
 

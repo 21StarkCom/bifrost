@@ -540,6 +540,12 @@ export const register: Register = (on, options) => {
     const drafts = await read($, draftsAtom)
     const readyCount = ready(all, drafts).length
     const sendLabel = readyCount === 0 ? 'Send answers' : `Send ${readyCount} ${readyCount === 1 ? 'answer' : 'answers'}`
+    // A status word as a badge: bold, a space on each side, in the theme's inverse text on its own color.
+    const badge = (words: string, ink: string) => (
+      <Text bold color="inverseText" backgroundColor={ink}>
+        {` ${words} `}
+      </Text>
+    )
 
     const header = (
       <Box flexDirection="column">
@@ -547,6 +553,7 @@ export const register: Register = (on, options) => {
           <Text bold color="claude">
             Interview
           </Text>
+          {working ? badge('working', 'claude') : badge('idle', 'inactive')}
           <Text dimColor>
             {openCount} open · {answered} answered{readyCount > 0 ? ` · ${readyCount} ready to send` : ''}
           </Text>
@@ -588,13 +595,15 @@ export const register: Register = (on, options) => {
               const isReady = isOpen(one) && hasAnswer(draft)
               const mark = isReady ? '◐' : one.state === 'open' ? '○' : one.state === 'withdrawn' ? '–' : one.read ? '✓' : '●'
               const color = isReady ? 'warning' : one.state === 'open' ? 'inactive' : one.state === 'withdrawn' ? 'subtle' : 'success'
-              const note = isReady
-                ? `${answerText({ ...one, answer: { ...draft, at: '' } })} · not sent yet`
+              // The row's answer, if it has one, then its status on a badge, then when Claude read it.
+              const answer = isReady ? answerText({ ...one, answer: { ...draft, at: '' } }) : one.state === 'answered' ? answerText(one) : ''
+              const status = isReady
+                ? badge('not sent yet', 'warning')
                 : one.state === 'open'
-                  ? 'open'
+                  ? badge('open', 'inactive')
                   : one.state === 'withdrawn'
-                    ? 'withdrawn by Claude'
-                    : `${answerText(one)} · ${one.read ? `Claude has it (${one.read.at})` : 'waits for Claude'}`
+                    ? badge('withdrawn by Claude', 'inactive')
+                    : badge(one.read ? 'Claude has it' : 'waits for Claude', 'success')
 
               return (
                 <Box key={`row-${one.id}`} flexDirection="column">
@@ -603,8 +612,10 @@ export const register: Register = (on, options) => {
                     {` ${one.id}  ${one.question}`}
                   </Button>
                   <Box paddingLeft={3}>
-                    <Text dimColor wrap="wrap">
-                      {note}
+                    <Text wrap="wrap">
+                      {answer !== '' && <Text dimColor>{`${answer} · `}</Text>}
+                      {status}
+                      {one.read && <Text dimColor>{` (${one.read.at})`}</Text>}
                     </Text>
                   </Box>
                 </Box>

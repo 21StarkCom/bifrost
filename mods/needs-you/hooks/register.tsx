@@ -328,8 +328,8 @@ export const register: Register = on => {
     const chipWidth = Math.max(
       ...rows.flatMap(row => [chip(row.ask, 'yes', false), chip(row.ask, 'no', false), chip(row.ask, null, true)].map(width)),
     )
-    // `1: ` before the chip, two cells after it: the rest holds the question and the field.
-    const textColumns = e.props.bodyColumns - 3 - chipWidth - 2
+    // `1: ` before the chip, a cell of its badge on each side, two cells after it: the rest holds the question and the field.
+    const textColumns = e.props.bodyColumns - 3 - (chipWidth + 2) - 2
     // A handler finds its row by its id, not its place: a row that left moves the rest up.
     const change = (id: string, fn: (row: Row) => Row) =>
       update($, rowsAtom, now => now.map(row => (row.id === id ? fn(row) : row)))
@@ -385,8 +385,17 @@ export const register: Register = on => {
                   {...(i < 9 ? { hotkey: String(i + 1) } : {})}
                   onPress={() => change(row.id, r => ({ ...r, answer: nextAnswer(r.answer) }))}
                 >
-                  <Text color={row.answer === null ? 'inactive' : row.answer === 'yes' ? 'success' : 'warning'}>
-                    {lead + shown + ' '.repeat(Math.max(chipWidth - width(shown), 0))}
+                  <Text>
+                    {lead}
+                    {isAnswered(row) ? (
+                      // An answered chip is a badge: bold, in the inverse text on its side's color.
+                      <Text bold color="inverseText" backgroundColor={row.answer === null ? 'inactive' : row.answer === 'yes' ? 'success' : 'warning'}>
+                        {` ${shown} `}
+                      </Text>
+                    ) : (
+                      <Text color="inactive">{` ${shown} `}</Text>
+                    )}
+                    {' '.repeat(Math.max(chipWidth - width(shown), 0))}
                   </Text>
                 </Button>
               </Box>

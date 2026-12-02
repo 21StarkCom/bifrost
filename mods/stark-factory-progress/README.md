@@ -32,13 +32,19 @@ Install it on its own; the seven skill plugins do not need it:
 
 ## What it looks like
 
+The text below shows no style. In the pane, each question of a card is bold
+and underlined, and each status word is a badge: bold, with a space on each
+side, in the pane's dark on its own color. A status word is the run's
+(`● this run`, `● live`, `ended`), a ticket's state (`IN REVIEW`), a PR's
+state (`MERGED`), an epic's (`waiting`, `3 of 3 done`) and an Orchestrator's (`live`).
+
 Orchestrator's tab, the Orchestrator pane's Overview, 64 columns wide, with its graphs as text:
 
 ```
 Overview   Log   Stats   GitHub   Settings
 
 ╭──────────────────────────────────────────────────────────────╮
-│ What are we working on?                           ● this run │
+│ What are we working on?                          ● this run  │
 │ Export the reading list                                      │
 │ STARK-1200 · 4 tickets in bragi · started 11:02, 1h51m ago   │
 │                                                              │
@@ -249,8 +255,8 @@ board moved writes nothing and says so). The session's state keeps the
 of its files changed in the last hour. The pane names the other active runs, and
 `r` shows the next one by launch id, in Orchestrator's tab too, so each run is reached.
 An `r` press in Orchestrator's tab is a look, not a `/orchestrator-board` ask: once Orchestrator deletes
-its run file at the end, the tab shows no run and says `The run <epic> ended`,
-never the busiest other run; `/orchestrator-board` there shows one. A poll that lists
+its run file at the end, the tab shows no run and says `The run <epic> ended`
+in bold amber, never the busiest other run; `/orchestrator-board` there shows one. A poll that lists
 Orchestrator's run file but cannot read it leaves the pane and the band as they are. A
 tab that never had a run of its own says `No Orchestrator run yet` when no run file is
 left.
@@ -261,9 +267,10 @@ left.
   desktop's card ([Pictures off the terminal](#pictures-off-the-terminal)),
   in its order and colors, in a round frame with a cell of padding a side and
   no empty row at its top or bottom; one empty row parts the two questions.
-  Each line wraps whole in a pane of 64 columns.
-  `What are we working on?`, with `● this run` at its right in Orchestrator's tab
-  (`● live` in another): the epic's title in bold, its id when no title is
+  Each line wraps whole in a pane of 64 columns. Each question is bold and
+  underlined, in the text's own color.
+  `What are we working on?`, with `● this run` on a green badge at its right
+  in Orchestrator's tab (`● live` in another): the epic's title in bold, its id when no title is
   known; under it the id (only when a title stands above), the ticket count,
   the repos (each from a title's `<repo>: ` lead) and when the run started:
   `started 11:02, 1h51m ago`, or `started Sat 31 Oct 11:02, 26h05m ago` on
@@ -299,11 +306,11 @@ left.
   `🌿 Nothing needs you right now.`
 - `🚇 Where each ticket is`: a name, `[STARK-n] <title>` (the title without
   its `[tag]`, `<repo>: ` lead and `(slice n of m)` tail), then the track and
-  its state: a word in UPPERCASE in its own color, then the words after it.
-  Six states move along the spine, with no emoji: `NOT STARTED`,
+  its state: a word in UPPERCASE on a badge of its own color, then the words
+  after it. Six states move along the spine, with no emoji: `NOT STARTED`,
   `STARTING · <time in stage>`, `PR OPEN · <time>`, `IN REVIEW · <time>`,
-  `MERGED · <time>` and `DONE`. Five want a look, and only these draw bold
-  with an emoji: `🚧 BLOCKED · <time>` (the stage is `blocked`), `✋ HELD ·
+  `MERGED · <time>` and `DONE`. Five want a look, and only these have an
+  emoji before the badge: `🚧 BLOCKED · <time>` (the stage is `blocked`), `✋ HELD ·
   <merge or release> · <time>`, `⏳ LONG RUNNING · <time>` (no call started or
   ended for 15 min while one call runs and the tab lives, the time that call
   has run), `💤 QUIET · <time>` (no call started or ended for 15 min, and none
@@ -398,7 +405,7 @@ line, arrives as typed, so `prompts from you` counts it too.
 `https://github.com/<owner>/<repo>/pull/<n>` URL), in run order, with an empty
 row between two PRs:
 
-- `PR #<n>`, its state in UPPERCASE and its own color (`OPEN` periwinkle,
+- `PR #<n>`, its state in UPPERCASE on a badge of its own color (`OPEN` periwinkle,
   `DRAFT` gray, `MERGED` lime, `CLOSED` red), when it opened and merged or
   closed, how long it was open, and its size: `+<lines added>` in green and
   `−<lines removed>` in red.
@@ -463,7 +470,7 @@ be read leaves it Off; a write that fails keeps the press on screen and says
 
 **Colors.** In the terminal, every text color is 4.5:1 or more on the pane's
 `#262626` (secondary text 8.1:1); the track's lines and rings, which carry no
-words, are 3.5:1. They suit a dark theme. Each state's word has its own:
+words, are 3.5:1. They suit a dark theme. Each state's word has its own; its badge is the pane's dark on that color, at the same contrast:
 
 | State | Terminal | Contrast | Elsewhere |
 |---|---|---|---|
@@ -568,7 +575,7 @@ the title adds `The ticket started <when>.`, unless the start is only when the
 counts began, which `Counted since` already says.
 
 **The end.** Once the ticket's file is gone (a Solo agent removes it at stand-down),
-the pane says `The ticket <STARK-n> ended`. The session's state keeps the
+the pane says `The ticket <STARK-n> ended` in bold amber. The session's state keeps the
 ticket the tab found, so a reload of the mod says the same. A tab whose ticket
 never had a file, or that moved to another ticket's worktree, says
 `No ticket file yet`. A poll that lists the ticket's file but cannot read it
@@ -844,7 +851,8 @@ that waits gray.
   9 epics are done. 3 are in work. 1 is blocked. 3 are waiting.`), the
   blocked tickets worth a look in amber when there is one, and the newest
   step of Supervisor's log and the Orchestrators' logs after its time, named for its
-  epic. An ended run says `ended` there, in place of `● this run`, and how
+  epic. An ended run says `ended` on an amber badge there, in place of the
+  green `● this run`, and how
   long it ran, in place of how long ago it started: `started 12:02, ran
   4h00m`.
 - The run, in one card. A ring of the epics by state: an arc for each state
@@ -933,8 +941,9 @@ with no count cut:
   colors, in a round frame with a cell of padding a side and no empty row at
   its top or bottom; one empty row parts the two questions.
   `What are we working on?`: the count of epics and the run's name in bold,
-  then the count of tickets and when the run started; an ended run says
-  `ended` at the right, and how long it ran. `What is happening now?`: a
+  then the count of tickets and when the run started; at the right,
+  `● this run` on a green badge, or `ended` on an amber badge once the run
+  ended, and then the card says how long it ran. `What is happening now?`: a
   sentence for each state's count in bold, the blocked tickets worth a look
   in amber, and the newest step of the logs. Each line wraps whole in a pane
   of 64 columns, and no line under the card says its name or counts again.
@@ -947,6 +956,8 @@ with no count cut:
   in work or blocked adds a line: a bar of its tickets done (8 to 24 cells,
   one width for all), then `<done> of <total> done`, `· <n> blocked` in red,
   and `· Orchestrator <state>`; with no ticket list, `no ticket list yet · Orchestrator <state>`.
+  The Orchestrator's state is a badge: `queued` gray, `live` blue, `reported` green
+  and `ended` amber.
   A waiting or done epic has no bar, and its title is in the dim text. Below the groups,
   each blocked ticket of each epic is worth a look, with the last line of its
   log as what it waits on.
@@ -1028,7 +1039,7 @@ The Overview at 64 columns:
 o: Overview   l: Log   t: Mega stats   g: GitHub   s: Settings
 
 ╭──────────────────────────────────────────────────────────────╮
-│ What are we working on?                           ● this run │
+│ What are we working on?                          ● this run  │
 │ 18 epics in the run SUPERVISOR-18441                              │
 │ 86 tickets so far · started 09:12, 5h31m ago                 │
 │                                                              │
@@ -1041,10 +1052,10 @@ o: Overview   l: Log   t: Mega stats   g: GitHub   s: Settings
 ── In work · 3 ─────────────────────────────────────────────────
 
 [STARK-18447] Lumiere video and audio
-  ████████████████████────  10 of 12 done · Orchestrator live
+  ████████████████████────  10 of 12 done · Orchestrator  live
 [STARK-18443] Lumiere local model runtime: upscale, ONNX and
               matting on the GPU
-  ██████████████████▋─────  7 of 9 done · Orchestrator live
+  ██████████████████▋─────  7 of 9 done · Orchestrator  live
 
 ── Waiting · 8 ─────────────────────────────────────────────────
 
@@ -1068,7 +1079,7 @@ column, its PRs and its steps on the Log tab. A tab that kept nothing (a new
 session) shows an ended epic as `done`, with no count.
 
 **An ended run.** At its end, Supervisor deletes its run file. The pane then
-keeps its last board, marked `The run ended at <HH:MM>`, its Log tab
+keeps its last board, marked `The run ended at <HH:MM>` in bold amber, its Log tab
 included, reads no more files and asks GitHub no more; its Settings tab says
 no one reads a change now. A
 reload of the mod keeps that board, and `/supervisor-board` opens it, until a new

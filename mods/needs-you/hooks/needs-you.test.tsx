@@ -7,6 +7,7 @@ const BAND = {
   requestId: 'above-prompt',
   props: {
     hasSurvey: false,
+    isCollapsed: false,
     isWorking: false,
     maxRows: 30,
     bodyColumns: 120,
@@ -90,7 +91,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })
 
     expect(await rows(ui)).toHaveLength(4)
-    expect(await chipOf(ui, 0)).toMatch(/^○ *$/)
+    expect(await chipOf(ui, 0)).toMatch(/^ ○ *$/)
     expect(await ui.find({ type: 'Text', text: /^Yours: clouds · should v0 use only Vertex, or Bedrock too\? I recommend only Vertex\.$/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /^GO: terraform apply \(prod\) · may I apply the plan\?$/ })).toBeDefined()
     expect((await ui.findAll({ type: 'Input' })).map(f => [f.key, f.props.value])).toEqual([
@@ -122,15 +123,15 @@ test('a press moves a row to yes, then no, then no answer', async ($, on) => {
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
 
   await ui.press({ key: await rowKey(ui, 0) })
-  expect(await chipOf(ui, 0)).toMatch(/^✓ your pick/)
+  expect(await chipOf(ui, 0)).toMatch(/^ ✓ your pick/)
   await ui.press({ key: await rowKey(ui, 0) })
-  expect(await chipOf(ui, 0)).toMatch(/^✗ no /)
+  expect(await chipOf(ui, 0)).toMatch(/^ ✗ no /)
   await ui.press({ key: await rowKey(ui, 0) })
-  expect(await chipOf(ui, 0)).toMatch(/^○ /)
+  expect(await chipOf(ui, 0)).toMatch(/^ ○ /)
 
   await ui.press({ key: await rowKey(ui, 1) })
   await ui.press({ key: await rowKey(ui, 1) })
-  expect(await chipOf(ui, 1)).toMatch(/^✗ no go/)
+  expect(await chipOf(ui, 1)).toMatch(/^ ✗ no go/)
   await ui.unmount()
 })
 
@@ -140,10 +141,10 @@ test('Take all picks answers only a Yours row with a pick, and Send sends only t
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
 
   await ui.press({ key: 'all' })
-  expect(await chipOf(ui, 0)).toMatch(/^✓ your pick/)
-  expect(await chipOf(ui, 1)).toMatch(/^○ /)
-  expect(await chipOf(ui, 2)).toMatch(/^○ /)
-  expect(await chipOf(ui, 3)).toMatch(/^○ /)
+  expect(await chipOf(ui, 0)).toMatch(/^ ✓ your pick/)
+  expect(await chipOf(ui, 1)).toMatch(/^ ○ /)
+  expect(await chipOf(ui, 2)).toMatch(/^ ○ /)
+  expect(await chipOf(ui, 3)).toMatch(/^ ○ /)
   await ui.press({ key: await rowKey(ui, 1) })
   expect(await ui.find({ type: 'Text', text: /2 of 4 answered/ })).toBeDefined()
   await ui.press({ key: 'send' })
@@ -170,7 +171,7 @@ test("words in a row's field answer it and reach Claude with the row's side", as
   await ui.press({ key: await rowKey(ui, 1) })
   await ui.input({ key: await field(ui, 1), text: 'wait for the plan review first', kind: 'change' })
   await ui.input({ key: await field(ui, 2), text: 'I am away until 18:00.\nAsk me again then.' })
-  expect(await chipOf(ui, 2)).toMatch(/^✎ words/)
+  expect(await chipOf(ui, 2)).toMatch(/^ ✎ words/)
   expect(await ui.find({ type: 'Text', text: /2 of 4 answered/ })).toBeDefined()
   await ui.press({ key: 'send' })
 
@@ -222,7 +223,7 @@ test('typing changes neither the key nor the value of a field, and blank words a
   expect((await ui.findAll({ type: 'Input' }))[0]).toMatchObject({ key, props: { value: '' } })
   expect(await ui.find({ type: 'Text', text: /2 of 4 answered/ })).toBeDefined()
   await ui.input({ key: await field(ui, 0), text: '   ', kind: 'change' })
-  expect(await chipOf(ui, 0)).toMatch(/^○ /)
+  expect(await chipOf(ui, 0)).toMatch(/^ ○ /)
   expect(await ui.find({ type: 'Text', text: /1 of 4 answered/ })).toBeDefined()
   await ui.unmount()
 })
@@ -246,7 +247,7 @@ test('a line asked again in new words keeps its one row, and its answer clears',
   expect(await rows(ui)).toHaveLength(5)
   expect(await rowKey(ui, 0)).toBe(chipKey)
   // The words of the question changed, so the pick and the words do not move to them.
-  expect(await chipOf(ui, 0)).toMatch(/^○/)
+  expect(await chipOf(ui, 0)).toMatch(/^ ○/)
   expect((await ui.findAll({ type: 'Input' }))[0]?.props.value).toBe('')
   expect(await ui.find({ type: 'Text', text: /^Yours: clouds · should v0 run on Vertex alone\?/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /^Yours: clouds · should v0 use only Vertex/ })).toBeUndefined()
@@ -258,11 +259,16 @@ test('a go does not move to a GO line asked again in other words', async ($, on)
   await $.turn.complete(end('Needs you (GO: merge): may I merge the PR?'))
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   await ui.press({ key: await rowKey(ui, 0) })
-  expect(await chipOf(ui, 0)).toMatch(/^✓ go/)
+  expect(await chipOf(ui, 0)).toMatch(/^ ✓ go/)
+  // An answered chip is a badge: bold, in the inverse text on its side's color; no answer stays plain.
+  expect((await ui.find({ type: 'Text', text: /^ ✓ go $/ }))?.props).toMatchObject({ bold: true, color: 'inverseText', backgroundColor: 'success' })
 
   await $.turn.complete({ ...end('Needs you (GO: merge): may I merge PR #13 and delete the branch?'), turnId: 'later' })
   expect(await rows(ui)).toHaveLength(1)
-  expect(await chipOf(ui, 0)).toMatch(/^○/)
+  expect(await chipOf(ui, 0)).toMatch(/^ ○/)
+  const plain = await ui.find({ type: 'Text', text: /^ ○ $/ })
+  expect(plain?.props).toMatchObject({ color: 'inactive' })
+  expect(plain?.props.backgroundColor).toBeUndefined()
   await ui.press({ key: 'send' })
   expect(sent).toHaveLength(0)
   await ui.unmount()
@@ -375,9 +381,9 @@ test('every line of a band that a waiting message closed stays out, and a droppe
 
   expect(await rows(ui)).toHaveLength(2)
   // A line asked again in the same words keeps its answer.
-  expect(await chipOf(ui, 0)).toMatch(/^✓ go/)
+  expect(await chipOf(ui, 0)).toMatch(/^ ✓ go/)
   // A row comes back in the newest words that the later turn asked it in.
-  expect(await chipOf(ui, 1)).toMatch(/^○/)
+  expect(await chipOf(ui, 1)).toMatch(/^ ○/)
   expect(await ui.find({ type: 'Text', text: /^GO: tag · tag v0\.3\.0\?$/ })).toBeDefined()
   await ui.unmount()
 })
@@ -407,7 +413,7 @@ test('a dropped message does not bring back a go for a question asked again in o
   await toast
 
   expect(await rows(ui)).toHaveLength(1)
-  expect(await chipOf(ui, 0)).toMatch(/^○/)
+  expect(await chipOf(ui, 0)).toMatch(/^ ○/)
   expect(await ui.find({ type: 'Text', text: /^GO: merge · merge PR #12 and delete the branch\?$/ })).toBeDefined()
   await ui.unmount()
 })
@@ -442,7 +448,7 @@ test('once the answers went, a line asked again joins the band as open', async (
   await $.turn.complete({ ...end(line), turnId: 'after' })
 
   expect(await rows(ui)).toHaveLength(1)
-  expect(await chipOf(ui, 0)).toMatch(/^○/)
+  expect(await chipOf(ui, 0)).toMatch(/^ ○/)
   await ui.unmount()
 })
 
@@ -458,9 +464,9 @@ test('a row id is never held twice, even when one turn ends twice', async ($, on
   expect(keys).toHaveLength(3)
   expect(new Set(keys).size).toBe(3)
   await ui.press({ key: await rowKey(ui, 2) })
-  expect(await chipOf(ui, 0)).toMatch(/^✓ go/)
-  expect(await chipOf(ui, 1)).toMatch(/^○/)
-  expect(await chipOf(ui, 2)).toMatch(/^✓ go/)
+  expect(await chipOf(ui, 0)).toMatch(/^ ✓ go/)
+  expect(await chipOf(ui, 1)).toMatch(/^ ○/)
+  expect(await chipOf(ui, 2)).toMatch(/^ ✓ go/)
   await ui.unmount()
 })
 
@@ -491,9 +497,9 @@ test('Take all picks keeps an answer or words the person gave', async ($, on) =>
   await ui.press({ key: await rowKey(ui, 0) })
   await ui.input({ key: await field(ui, 1), text: 'loki', kind: 'change' })
   await ui.press({ key: 'all' })
-  expect(await chipOf(ui, 0)).toMatch(/^✗ no /)
-  expect(await chipOf(ui, 1)).toMatch(/^✎ words/)
-  expect(await chipOf(ui, 2)).toMatch(/^✓ your pick/)
+  expect(await chipOf(ui, 0)).toMatch(/^ ✗ no /)
+  expect(await chipOf(ui, 1)).toMatch(/^ ✎ words/)
+  expect(await chipOf(ui, 2)).toMatch(/^ ✓ your pick/)
   await ui.unmount()
 })
 
@@ -583,7 +589,7 @@ test('a slash command and a task notification leave the answers alone', async ($
   expect(command.text).toBe('/compact')
   const note = await $.prompt.submit({ text: 'task done', wait: false, origin: { kind: 'task-notification' } })
   expect(note.text).toBe('task done')
-  expect(await chipOf(ui, 0)).toMatch(/^✓ your pick/)
+  expect(await chipOf(ui, 0)).toMatch(/^ ✓ your pick/)
   await ui.unmount()
 })
 
@@ -596,7 +602,7 @@ test('a turn end with no Needs you lines keeps the band and its answers', async 
   await $.turn.complete(end('Partial work.', { reason: 'aborted' }))
   await $.turn.complete(end('Noted: the task finished.'))
   expect(await rows(ui)).toHaveLength(4)
-  expect(await chipOf(ui, 0)).toMatch(/^✓ your pick/)
+  expect(await chipOf(ui, 0)).toMatch(/^ ✓ your pick/)
   await ui.unmount()
 })
 
@@ -612,9 +618,9 @@ test("a later turn's new lines join the open rows, and a line asked again keeps 
     end('Needs you (GO: terraform apply (prod)): may I apply the plan?\nNeeds you (GO: merge): merge the PR?'),
   )
   expect(await rows(ui)).toHaveLength(5)
-  expect(await chipOf(ui, 1)).toMatch(/^✗ no go/)
-  expect(await chipOf(ui, 2)).toMatch(/^✎ words/)
-  expect(await chipOf(ui, 4)).toMatch(/^○ /)
+  expect(await chipOf(ui, 1)).toMatch(/^ ✗ no go/)
+  expect(await chipOf(ui, 2)).toMatch(/^ ✎ words/)
+  expect(await chipOf(ui, 4)).toMatch(/^ ○ /)
   expect(await ui.find({ type: 'Text', text: /^GO: merge · merge the PR\?$/ })).toBeDefined()
   await ui.unmount()
 })
@@ -642,7 +648,7 @@ test('only the closing run counts, and an unknown tag ends it', async ($, on) =>
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect(await rows(ui)).toHaveLength(1)
   await ui.press({ key: await rowKey(ui, 0) })
-  expect(await chipOf(ui, 0)).toMatch(/^✓ your pick/)
+  expect(await chipOf(ui, 0)).toMatch(/^ ✓ your pick/)
   await ui.unmount()
 })
 
@@ -652,7 +658,7 @@ test('a band past nine rows keeps the chips in one column', async ($, on) => {
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect(await rows(ui)).toHaveLength(10)
   // Row 10 has no hotkey, so its chip takes the three cells `9: ` holds on row 9.
-  expect(await chipOf(ui, 9)).toMatch(/^ {3}○/)
-  expect(await chipOf(ui, 8)).toMatch(/^○/)
+  expect(await chipOf(ui, 9)).toMatch(/^ {3} ○/)
+  expect(await chipOf(ui, 8)).toMatch(/^ ○/)
   await ui.unmount()
 })
