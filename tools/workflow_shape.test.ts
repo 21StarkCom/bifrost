@@ -76,7 +76,7 @@ const HELPER_JOBS = new Set(["changes"]);
 // The required jobs that may skip, each through ONE shape of job-level `if:`:
 // `!cancelled()`, fail closed when `changes` did not succeed, and the named
 // paths-filter output. `actionlint` reads only `.github/workflows/`; `tsc` reads
-// only `tools/`. `test` and `secrets` read the whole repo and stay unconditional.
+// only `tools/` and `plugins/<name>/tools/`. `test` and `secrets` read the whole repo and stay unconditional.
 const PATH_GATED_JOBS: Record<string, string> = {
   actionlint: "workflows",
   typecheck: "tools",
@@ -429,6 +429,7 @@ const SCAN_SCOPES = [
   "global",
   "standards",
   "mods",
+  "plugins",
 ];
 // `.tsx` is a mod's hooks module (`mods/<name>/hooks/*.tsx`), which can run
 // `gh` through `$.process.run` as any tool can.

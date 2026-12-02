@@ -49,14 +49,13 @@ Every skill answers `--help` (`/stark-session --help`): it prints its purpose, u
 
 ### From the marketplace
 
-Every entry in `.claude-plugin/marketplace.json` points at `./`, so an installed plugin is this repo's own tree, with its skills restricted to that plugin's `skills:` list. A protocol-only skill needs nothing beside it. A skill that calls a tool resolves it through `${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/code-review}`, and Claude Code (measured at 2.1.284) neither sets `CLAUDE_PLUGIN_ROOT` in a skill's shell nor substitutes that fallback form. So those skills find their tools through the checkout links in [From a checkout](#from-a-checkout), and a marketplace install still needs them.
+Every skill entry in `.claude-plugin/marketplace.json` but stark-factory points at `./`, so an installed plugin is this repo's own tree, with its skills restricted to that plugin's `skills:` list. stark-factory has its own folder and its own install: see [stark-factory](#stark-factory). A protocol-only skill needs nothing beside it. A skill that calls a tool resolves it through `${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/code-review}`, and Claude Code (measured at 2.1.284) neither sets `CLAUDE_PLUGIN_ROOT` in a skill's shell nor substitutes that fallback form. So those skills find their tools through the checkout links in [From a checkout](#from-a-checkout), and a marketplace install still needs them.
 
 ```
 /plugin marketplace add 21StarkCom/bifrost
 /plugin install stark-analyze@bifrost    # then stark-plan, stark-implement, stark-ops, ...
 /plugin install stark-constitution --marketplace 21StarkCom/bifrost
 /plugin install stark-design --marketplace 21StarkCom/bifrost
-/plugin install stark-factory --marketplace 21StarkCom/bifrost
 /plugin install stark-implement --marketplace 21StarkCom/bifrost
 /plugin install stark-plan --marketplace 21StarkCom/bifrost
 /plugin install stark-write --marketplace 21StarkCom/bifrost
@@ -64,6 +63,29 @@ Every entry in `.claude-plugin/marketplace.json` points at `./`, so an installed
 ```
 
 An installed plugin re-fetches only when its entry's `version` changes. Installs are keyed by version under `~/.claude/plugins/cache/`, so an edited skill under an unchanged version never reaches the machine.
+
+### stark-factory
+
+stark-factory is a self-contained plugin in `plugins/stark-factory/`. One install also brings its two helpers: the stark-factory-progress pane and the Interview mod. Its skills find their tools in their own folder, so it needs no checkout links.
+
+1. Install it:
+
+   ```
+   /plugin marketplace add 21StarkCom/bifrost
+   /plugin install stark-factory@bifrost
+   ```
+
+2. Answer the options dialog: the Executors an Orchestrator keeps alive (3), the GitHub CLI (`gh` or `ghx`), and the Slack List switch (off). `/plugin configure stark-factory@bifrost` changes them later.
+3. Install the CLIs from the GetEvinced tap, then write the ticketctl config:
+
+   ```
+   brew tap getevinced/tap
+   brew install gh GetEvinced/tap/ticketctl GetEvinced/tap/valkyrie GetEvinced/tap/muxctl
+   ticketctl config init
+   ```
+
+   Add `GetEvinced/tap/slackctl` for the Slack List, and `GetEvinced/tap/ghx` for the `ghx` option. A formula of the same name from `21StarkCom/tap` blocks its install: run `brew uninstall <formula>` first.
+4. Run the doctor in the checkout of a repo that you will work in: `/stark-factory:stark-factory-doctor` (`$stark-factory-doctor` on Codex). It prints one line for each check, and the fix of each red one.
 
 ### From a checkout
 
@@ -173,12 +195,13 @@ The weekly agent-doc sweep runs on the devbox, not as a Mac job. It triages the 
 
 | Skill | What it does |
 |---|---|
-| [`/orchestrator`](skill/orchestrator/SKILL.md) | Drives an epic or a list of tickets to done, with one Executor for each ticket, through merge and close. |
-| [`/supervisor`](skill/supervisor/SKILL.md) | Drives a list of epics to done, with one Orchestrator for each epic, as the leader of each Orchestrator. |
-| [`/executor`](skill/executor/SKILL.md) | Owns one ticket for Orchestrator or the operator through ticket → PR → review → merge → close, and reports the result to its leader. |
-| [`/solo-agent`](skill/solo-agent/SKILL.md) | Carries one ticket alone and unattended, with no Orchestrator: confirms its own merge and close, comments the evidence on the ticket, then closes its tab. |
-| [`/stark-factory-ticket`](skill/stark-factory-ticket/SKILL.md) | A checklist for a Jira ticket, such as EI, that someone else can pick up. Loads on its own before `ticketctl task start`/`task new`. |
-| [`/stark-factory-run-list`](skill/stark-factory-run-list/SKILL.md) | Makes a Slack List that mirrors an Orchestrator or Supervisor run, one row for each epic and each ticket, and keeps it current until the run ends. |
+| [`/orchestrator`](plugins/stark-factory/skills/orchestrator/SKILL.md) | Drives an epic or a list of tickets to done, with one Executor for each ticket, through merge and close. |
+| [`/supervisor`](plugins/stark-factory/skills/supervisor/SKILL.md) | Drives a list of epics to done, with one Orchestrator for each epic, as the leader of each Orchestrator. |
+| [`/executor`](plugins/stark-factory/skills/executor/SKILL.md) | Owns one ticket for Orchestrator or the operator through ticket → PR → review → merge → close, and reports the result to its leader. |
+| [`/solo-agent`](plugins/stark-factory/skills/solo-agent/SKILL.md) | Carries one ticket alone and unattended, with no Orchestrator: confirms its own merge and close, comments the evidence on the ticket, then closes its tab. |
+| [`/stark-factory-ticket`](plugins/stark-factory/skills/stark-factory-ticket/SKILL.md) | A checklist for a Jira ticket, such as EI, that someone else can pick up. Loads on its own before `ticketctl task start`/`task new`. |
+| [`/stark-factory-run-list`](plugins/stark-factory/skills/stark-factory-run-list/SKILL.md) | Makes a Slack List that mirrors an Orchestrator or Supervisor run, one row for each epic and each ticket, and keeps it current until the run ends. |
+| [`/stark-factory-doctor`](plugins/stark-factory/skills/stark-factory-doctor/SKILL.md) | Checks each part the factory needs on this machine (Claude Code, `gh`, ticketctl and the repo's map, valkyrie, cmux or tmux, the Codex links) and prints the fix of each part that fails. |
 | [stark-factory-progress mod](mods/stark-factory-progress/README.md) | Shows a live pane of each Orchestrator, Executor and Solo agent run beside the chat: where each ticket is, and whether its worker makes progress. |
 
 ## Architecture
@@ -212,11 +235,13 @@ bifrost/
 │                                   source-entrypoint-help-audit.md (the entrypoint inventory
 │                                   tools/source_help.test.ts checks)
 ├── docs/specs/                   ← this repo's own specs (each with its plan) and their .human.md briefs
-├── .claude-plugin/               ← marketplace.json: eight skill entries, source ./ + disjoint skills: lists
+├── plugins/stark-factory/        ← the stark-factory plugin: plugin.json, skills/, docs/, tools/
+├── .claude-plugin/               ← marketplace.json: seven skill entries on ./ with disjoint skills: lists,
+│                                   stark-factory on ./plugins/stark-factory, and the mods
 └── .github/workflows/            ← ci.yml (test, typecheck, secret scan (tree), actionlint) + secret-scan.yml
 ```
 
-The eight `skills:` lists partition `skill/` by path, and a `skills:` list **restricts** discovery rather than adding to it. That holds only because there is no `skills/` directory for Claude Code to auto-discover, so `skill/` keeps its name.
+The seven `skills:` lists partition `skill/` by path, and a `skills:` list **restricts** discovery rather than adding to it. That holds only because there is no `skills/` directory for Claude Code to auto-discover, so `skill/` keeps its name.
 
 ## Config Hierarchy
 
@@ -248,13 +273,7 @@ Repos can override the enabled agents and nothing else: the walk above lives onl
   - `frigg`: /gru, /minion, /agnes, to find a ticket's repo and to read a Jira ticket's status and comments; /stark-rich-text, to send Slack and Jira text (0.80.0 or later, for the Jira Markdown flags)
   - `plume` 0.10.0 or later (`plume-xlsx read --cells`, `set`, `diff`, `check`): /stark-office
   - atlas's `brain`: /stark-adr
-- Install for stark-factory, from the GetEvinced tap (`brew tap getevinced/tap` first):
-  - `brew install GetEvinced/tap/ticketctl`
-  - `brew install GetEvinced/tap/slackctl`
-  - `brew install GetEvinced/tap/muxctl`
-  - `brew install GetEvinced/tap/valkyrie`
-  - `brew install GetEvinced/tap/ghx`
-  - A formula of the same name from `21StarkCom/tap` blocks its install: run `brew uninstall <formula>` first.
+- stark-factory's CLIs come from the GetEvinced tap: see [stark-factory](#stark-factory), whose doctor checks them.
 
 ## Fleet Fit
 

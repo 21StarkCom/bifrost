@@ -1,0 +1,39 @@
+{
+  "name": "stark-factory",
+  "version": "0.6.0",
+  "description": "The ticket worker family for Jira tickets, run with ticketctl: the Orchestrator drives an epic or a list of tickets to done with one Executor per ticket, the Supervisor drives a list of epics with one Orchestrator for each, a Solo agent runs one ticket alone and unattended, stark-factory-ticket writes the tickets, stark-factory-run-list mirrors an Orchestrator or Supervisor run in a Slack List, and stark-factory-doctor checks the setup.",
+  "author": {
+    "name": "21 Stark AI",
+    "email": "engineering@21stark.com"
+  },
+  "dependencies": [
+    "stark-factory-progress",
+    "interview"
+  ],
+  "userConfig": {
+    "max_workers": {
+      "type": "number",
+      "title": "Workers at once",
+      "description": "The number of Executors an Orchestrator keeps alive at one time, when its launch names no --max-workers.",
+      "default": 3,
+      "min": 1,
+      "max": 8
+    },
+    "code_host_cli": {
+      "type": "string",
+      "title": "Code-host CLI",
+      "description": "The GitHub CLI the workers run: gh, or ghx where it is installed.",
+      "default": "gh",
+      "options": [
+        "gh",
+        "ghx"
+      ]
+    },
+    "slack_list": {
+      "type": "boolean",
+      "title": "Slack List",
+      "description": "Mirror each Orchestrator and Supervisor run in a Slack List with stark-factory-run-list. It needs slackctl and its two Slack tokens.",
+      "default": false
+    }
+  }
+}

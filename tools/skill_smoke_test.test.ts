@@ -45,6 +45,8 @@ import { FENCE_RE, stripCodeFences } from "./jury_verify.ts";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "..");
 const SKILLS_ROOT = path.join(REPO_ROOT, "skill");
+// A plugin folder (`plugins/<name>/`) carries its own skills/, docs/ and tools/.
+const PLUGINS_ROOT = path.join(REPO_ROOT, "plugins");
 
 // Path prefixes that point at OTHER repos checked out on the same
 // machine. References inside these are skipped by every check below.
@@ -233,7 +235,15 @@ function extractReferenceLinks(text: string): string[] {
 // Skill discovery
 // ---------------------------------------------------------------------------
 
-function listSkills(): string[] {
+/** Where a skill lives: its own dir, and the root its `tools/x.ts` refs resolve against. */
+interface SkillHome {
+  dir: string;
+  /** The repo root for a `skill/` skill; the plugin folder for a plugin folder's skill. */
+  root: string;
+  plugin: boolean;
+}
+
+function listSkills(): Record<string, SkillHome> {
   // Discover every skill dir that carries a SKILL.md — NOT just `stark-*`.
   // The old `startsWith("stark-")` filter silently skipped the non-`stark-`
   // skills (`gru`, `minion`), so nothing validated their
@@ -241,23 +251,35 @@ function listSkills(): string[] {
   // colon-space frontmatter bug (it shipped under its old name,
   // `team-minion-agent`; see the strict-YAML check ABOVE) reached bifrost.
   // Keying on SKILL.md presence also excludes non-skill dirs like `evals/`.
-  return fs
-    .readdirSync(SKILLS_ROOT)
-    .filter((n) => {
-      try {
-        return (
-          fs.statSync(path.join(SKILLS_ROOT, n)).isDirectory() &&
-          fs.existsSync(path.join(SKILLS_ROOT, n, "SKILL.md"))
-        );
-      } catch {
-        return false;
+  // A plugin folder (`plugins/<name>/skills/`) is walked too: its skills ship
+  // from there, with their own docs/ and tools/.
+  const sources = [
+    { skills: SKILLS_ROOT, root: REPO_ROOT, plugin: false },
+    ...fs.readdirSync(PLUGINS_ROOT).map((p) => ({
+      skills: path.join(PLUGINS_ROOT, p, "skills"),
+      root: path.join(PLUGINS_ROOT, p),
+      plugin: true,
+    })),
+  ];
+  const homes: Record<string, SkillHome> = {};
+  for (const { skills, root, plugin } of sources) {
+    for (const n of fs.readdirSync(skills)) {
+      const dir = path.join(skills, n);
+      if (fs.statSync(dir).isDirectory() && fs.existsSync(path.join(dir, "SKILL.md"))) {
+        homes[n] = { dir, root, plugin };
       }
-    })
-    .sort();
+    }
+  }
+  return homes;
 }
 
 // Discover once; reused by every test below.
-const SKILLS = listSkills();
+const SKILL_HOMES = listSkills();
+const SKILLS = Object.keys(SKILL_HOMES).sort();
+/** A skill's own dir; an unknown name maps under `skill/`, so its test fails on the missing file. */
+function skillDir(name: string): string {
+  return SKILL_HOMES[name]?.dir ?? path.join(SKILLS_ROOT, name);
+}
 
 interface SkillContent {
   name: string;
@@ -270,7 +292,7 @@ interface SkillContent {
 
 const SKILL_CONTENT: Record<string, SkillContent> = {};
 for (const name of SKILLS) {
-  const file = path.join(SKILLS_ROOT, name, "SKILL.md");
+  const file = path.join(skillDir(name), "SKILL.md");
   const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
   const fm = text ? parseFrontmatter(text) : null;
   const refs = text ? extractRefs(text) : [];
@@ -313,11 +335,13 @@ for (const name of SKILLS) {
     );
   });
 
-  test(`skill smoke: ${name} — declares --help via standards/help.md`, () => {
+  test(`skill smoke: ${name} — declares --help via its help doc`, () => {
     const c = SKILL_CONTENT[name];
+    // A plugin folder ships alone, so its skills link its own copy of the help doc.
+    const help = SKILL_HOMES[name]!.plugin ? "](../../docs/help.md)" : "standards/help.md";
     assert.ok(
-      c.text.includes("standards/help.md"),
-      `${name} SKILL.md has no reference to standards/help.md — every skill must honor --help`,
+      c.text.includes(help),
+      `${name} SKILL.md has no reference to ${help} — every skill must honor --help`,
     );
   });
 
@@ -408,7 +432,7 @@ const DISABLE_MODEL_INVOCATION_TRUE =
 
 for (const [name, why] of Object.entries(MODEL_INVOCABLE_SKILLS)) {
   test(`skill smoke: ${name} — stays model-invocable`, () => {
-    const file = path.join(SKILLS_ROOT, name, "SKILL.md");
+    const file = path.join(skillDir(name), "SKILL.md");
     assert.ok(fs.existsSync(file), `${name}: no SKILL.md at ${file}`);
     const block = fs.readFileSync(file, "utf8").match(/^---\n([\s\S]*?)\n---/);
     assert.ok(block, `${name}: SKILL.md has no frontmatter block`);
@@ -447,7 +471,7 @@ for (const name of SKILLS) {
     const broken: string[] = [];
     for (const ref of c.refs) {
       if (ref.crossRepo) continue;
-      const file = path.join(REPO_ROOT, ref.relative);
+      const file = path.join(SKILL_HOMES[name]!.root, ref.relative);
       if (!fs.existsSync(file)) {
         broken.push(`${ref.relative} (from token '${ref.full}')`);
       }
@@ -463,10 +487,9 @@ for (const name of SKILLS) {
 for (const name of SKILLS) {
   test(`skill smoke: ${name} — every references/*.md link resolves`, () => {
     const c = SKILL_CONTENT[name];
-    const skillDir = path.join(SKILLS_ROOT, name);
     const broken: string[] = [];
     for (const link of c.referenceLinks) {
-      if (!fs.existsSync(path.join(skillDir, "references", link))) {
+      if (!fs.existsSync(path.join(skillDir(name), "references", link))) {
         broken.push(`references/${link}`);
       }
     }
@@ -531,12 +554,12 @@ const SHARED_WORKER_DOCS = ["launch.md", "stand-down.md", "worker-spine.md"];
 // stark-factory copies (STARK-20823). One list, because the link check and the
 // pane-count guards below all walk it — a doc dir added to one and not the
 // other is a copy nothing reads.
-const SHARED_DOC_DIRS = ["standards", "standards/factory"];
+const SHARED_DOC_DIRS = ["standards", "plugins/stark-factory/docs"];
 
 const LINK_SOURCES: { label: string; file: string; res: RegExp[] }[] = [
   ...SKILLS.map((name) => ({
-    label: `skill/${name}`,
-    file: path.join(SKILLS_ROOT, name, "SKILL.md"),
+    label: path.relative(REPO_ROOT, skillDir(name)),
+    file: path.join(skillDir(name), "SKILL.md"),
     res: [RELATIVE_MD_LINK_RE],
   })),
   ...SHARED_DOC_DIRS.flatMap((dir) =>
@@ -717,10 +740,10 @@ test("skill smoke: standards/launch.md — Gru is never launched on a ticket it 
 // skill that grows its own copy again drifts from it.
 test("skill smoke: the worker skills point --new-tab at the one launch doc", () => {
   for (const name of ["agnes", "gru", "minion"]) {
-    const text = fs.readFileSync(path.join(SKILLS_ROOT, name, "SKILL.md"), "utf8");
+    const text = fs.readFileSync(path.join(skillDir(name), "SKILL.md"), "utf8");
     assert.ok(text.includes("](../../standards/launch.md)"), `skill/${name} no longer points --new-tab at standards/launch.md`);
     assert.deepEqual(
-      fencedLaunchLines(path.join(SKILLS_ROOT, name, "SKILL.md"), /^\s*valkyrie (gru|minion|agnes)\b/),
+      fencedLaunchLines(path.join(skillDir(name), "SKILL.md"), /^\s*valkyrie (gru|minion|agnes)\b/),
       [],
       `skill/${name} carries its own fenced valkyrie launch line again`,
     );
@@ -747,7 +770,7 @@ const IDUN_LAUNCH_RE = /\bidun\s+(klod|kodx|bob|agnes|gru|minion|mav|maverick|ic
 
 test("skill smoke: skills, standards and agent docs launch through valkyrie", () => {
   const files = [
-    ...filesUnder(["skill", "standards"]),
+    ...filesUnder(["skill", "standards", "plugins"]),
     ...["CLAUDE.md", "AGENTS.md", "README.md"].map((name) => path.join(REPO_ROOT, name)),
   ];
   assert.deepEqual(matchLines(files, IDUN_LAUNCH_RE), [], "a skill, shared doc or agent doc names an idun launch command");
@@ -779,7 +802,7 @@ test("skill smoke: standards — the standing GO lives in the spine's §3", () =
   const section = /^## 3\. Verify live\n([\s\S]*?)^## /m.exec(spine)?.[1] ?? "";
   assert.ok(section.includes("standing GO"), "worker-spine.md §3 no longer carries the standing GO");
   for (const skill of ["agnes", "gru", "minion"]) {
-    const text = fs.readFileSync(path.join(SKILLS_ROOT, skill, "SKILL.md"), "utf8");
+    const text = fs.readFileSync(path.join(skillDir(skill), "SKILL.md"), "utf8");
     assert.ok(text.includes("worker-spine.md#3-verify-live"), `${skill} no longer points at the spine's §3 for the standing GO`);
   }
 });
@@ -801,7 +824,7 @@ test("skill smoke: standards — the scoped re-run after --fix lives in the spin
   const verify = sectionOf("## 3. Verify live");
   assert.ok(verify.includes("once for each round of the live check"), "worker-spine.md §3 no longer starts the surface once for each round");
   for (const skill of ["agnes", "gru", "minion"]) {
-    const text = fs.readFileSync(path.join(SKILLS_ROOT, skill, "SKILL.md"), "utf8").replace(/\s+/g, " ");
+    const text = fs.readFileSync(path.join(skillDir(skill), "SKILL.md"), "utf8").replace(/\s+/g, " ");
     assert.ok(
       text.includes("worker-spine.md#5-re-verify-after---fix-and-post-the-runs-on-the-pr"),
       `${skill} no longer points at the spine's §5 for the scope of the re-run`,
@@ -861,7 +884,7 @@ test("skill smoke: standards — the spine titles a cmux tab, else a tmux window
     minion: "Run [the worker spine](../../standards/worker-spine.md) — bind and read",
   };
   for (const [skill, phrase] of Object.entries(step)) {
-    const text = fs.readFileSync(path.join(SKILLS_ROOT, skill, "SKILL.md"), "utf8").replace(/\s+/g, " ");
+    const text = fs.readFileSync(path.join(skillDir(skill), "SKILL.md"), "utf8").replace(/\s+/g, " ");
     assert.ok(text.includes(phrase), `${skill} no longer titles its tab by the spine's step: ${phrase}`);
   }
 });
@@ -911,7 +934,7 @@ test("skill smoke: §8 — a worker releases its own repo and routes another rep
   const gaps = (/^## 6\. Gaps\n([\s\S]*?)^## /m.exec(spine)?.[1] ?? "").replace(/\s+/g, " ");
   assert.ok(gaps.includes("only when the gap clears the root rules' ticket bar"), "worker-spine.md §6 no longer limits a follow-up to the ticket bar");
   assert.ok(!gaps.includes("fits the sitting"), "worker-spine.md §6 fixes side work again");
-  const gru = fs.readFileSync(path.join(SKILLS_ROOT, "gru", "SKILL.md"), "utf8").replace(/\s+/g, " ");
+  const gru = fs.readFileSync(path.join(skillDir("gru"), "SKILL.md"), "utf8").replace(/\s+/g, " ");
   assert.ok(
     gru.includes("hold its merge until the previous `done` is confirmed. In a repo whose done is *released*, that `done` comes after the release"),
     "gru lifts a no-queue repo's merge hold before the previous release ends",
@@ -922,10 +945,10 @@ test("skill smoke: §8 — a worker releases its own repo and routes another rep
     /operator did not name|the operator decides whether|operator's call, not yours|operator's to sweep|registry is the operator's|run by the operator|ask the operator nothing/,
     "gru gives a step back to the operator",
   );
-  const minion = fs.readFileSync(path.join(SKILLS_ROOT, "minion", "SKILL.md"), "utf8");
+  const minion = fs.readFileSync(path.join(skillDir("minion"), "SKILL.md"), "utf8");
   assert.ok(minion.includes("**`unblocked` resumes you.**"), "minion lost its `unblocked` resume");
   const hits = [
-    ...filesUnder(["skill", "standards", "global"]),
+    ...filesUnder(["skill", "standards", "plugins", "global"]),
     ...["CLAUDE.md", "AGENTS.md", "README.md"].map((name) => path.join(REPO_ROOT, name)),
   ]
     .filter((file) => /kevin/i.test(fs.readFileSync(file, "utf8")))
@@ -943,7 +966,7 @@ const CLOUD_ROUTE_RE = /cloud (ticket|pr|session|pass|fallback|route)s?\b|runs_i
 
 test("skill smoke: skills, standards and agent docs carry no cloud route", () => {
   const files = [
-    ...filesUnder(["skill", "standards"]),
+    ...filesUnder(["skill", "standards", "plugins"]),
     path.join(REPO_ROOT, "CLAUDE.md"),
     path.join(REPO_ROOT, "AGENTS.md"),
   ];
@@ -956,7 +979,7 @@ test("skill smoke: skills, standards and agent docs carry no cloud route", () =>
 // some shape always receives the report stays. Its wait for the operator's
 // `stand down` is a stand-down term, so the shared contract carries it.
 test("skill smoke: minion — the operator-leader shape", () => {
-  const minion = fs.readFileSync(path.join(SKILLS_ROOT, "minion", "SKILL.md"), "utf8");
+  const minion = fs.readFileSync(path.join(skillDir("minion"), "SKILL.md"), "utf8");
   const standDown = fs.readFileSync(path.join(REPO_ROOT, "standards", "stand-down.md"), "utf8");
   const launch = fs.readFileSync(LAUNCH_DOC, "utf8").replace(/\s+/g, " ");
   const fence = fencedLaunchLines(LAUNCH_DOC, /^\s*valkyrie minion\b/);
@@ -973,9 +996,9 @@ test("skill smoke: minion — the operator-leader shape", () => {
 // Gru's to close. Its branch was never pushed, so the contract carries Gru's
 // own unpushed check, and Gru deletes the branch that no cleanup reaches.
 test("skill smoke: gru — stands down only in its own worktree, after a finished run", () => {
-  const gru = fs.readFileSync(path.join(SKILLS_ROOT, "gru", "SKILL.md"), "utf8");
+  const gru = fs.readFileSync(path.join(skillDir("gru"), "SKILL.md"), "utf8");
   const standDown = fs.readFileSync(path.join(REPO_ROOT, "standards", "stand-down.md"), "utf8").replace(/\s+/g, " ");
-  const terms = fs.readFileSync(path.join(SKILLS_ROOT, "gru", "references", "stand-down.md"), "utf8").replace(/\s+/g, " ");
+  const terms = fs.readFileSync(path.join(skillDir("gru"), "references", "stand-down.md"), "utf8").replace(/\s+/g, " ");
   const section = (gru.split("\n## Stand down\n")[1] ?? "").split("\n## ")[0].replace(/\s+/g, " ");
   assert.ok(section.includes("](../../standards/stand-down.md)"), "gru's Stand down no longer runs the shared contract");
   assert.ok(section.includes("](references/stand-down.md)"), "gru's Stand down no longer points at its terms");
@@ -993,17 +1016,17 @@ test("skill smoke: gru — stands down only in its own worktree, after a finishe
 // ---------------------------------------------------------------------------
 // 4b. The stark-factory copies (STARK-20823). `orchestrator`, `executor` and
 //     `solo-agent` copy `gru`, `minion` and `agnes` under new names, and
-//     `standards/factory/` copies their three shared docs. Each case above that
+//     `plugins/stark-factory/docs/` copies their three shared docs. Each case above that
 //     names an original file has its copy here, on the copied files. The link
-//     check and the pane-count guards reach `standards/factory/` through
+//     check and the pane-count guards reach `plugins/stark-factory/docs/` through
 //     SHARED_DOC_DIRS.
 // ---------------------------------------------------------------------------
 
-const FACTORY_DOCS = path.join(REPO_ROOT, "standards", "factory");
+const FACTORY_DOCS = path.join(PLUGINS_ROOT, "stark-factory", "docs");
 const FACTORY_LAUNCH_DOC = path.join(FACTORY_DOCS, "launch.md");
 const FACTORY_WORKERS = ["solo-agent", "orchestrator", "executor"];
 
-test("skill smoke: standards/factory/launch.md — Orchestrator is never launched on a ticket it works", () => {
+test("skill smoke: plugins/stark-factory/docs/launch.md — Orchestrator is never launched on a ticket it works", () => {
   const lines = fencedLaunchLines(FACTORY_LAUNCH_DOC, /^\s*valkyrie orchestrator\b/);
   assert.equal(lines.length, 1, "expected exactly one fenced `valkyrie orchestrator` launch form");
   for (const line of lines) {
@@ -1022,24 +1045,24 @@ test("skill smoke: standards/factory/launch.md — Orchestrator is never launche
 
 test("skill smoke: the stark-factory worker skills point --new-tab at their one launch doc", () => {
   for (const name of FACTORY_WORKERS) {
-    const text = fs.readFileSync(path.join(SKILLS_ROOT, name, "SKILL.md"), "utf8");
-    assert.ok(text.includes("](../../standards/factory/launch.md)"), `skill/${name} no longer points --new-tab at standards/factory/launch.md`);
+    const text = fs.readFileSync(path.join(skillDir(name), "SKILL.md"), "utf8");
+    assert.ok(text.includes("](../../docs/launch.md)"), `skill/${name} no longer points --new-tab at plugins/stark-factory/docs/launch.md`);
     assert.deepEqual(
-      fencedLaunchLines(path.join(SKILLS_ROOT, name, "SKILL.md"), /^\s*valkyrie (orchestrator|executor|solo-agent)\b/),
+      fencedLaunchLines(path.join(skillDir(name), "SKILL.md"), /^\s*valkyrie (orchestrator|executor|solo-agent)\b/),
       [],
       `skill/${name} carries its own fenced valkyrie launch line again`,
     );
   }
 });
 
-for (const file of ["skill/solo-agent/SKILL.md", "skill/orchestrator/SKILL.md", "skill/executor/SKILL.md", "standards/factory/launch.md"]) {
+for (const file of ["plugins/stark-factory/skills/solo-agent/SKILL.md", "plugins/stark-factory/skills/orchestrator/SKILL.md", "plugins/stark-factory/skills/executor/SKILL.md", "plugins/stark-factory/docs/launch.md"]) {
   test(`skill smoke: ${file} — no fenced \`muxctl ticket\` launch line`, () => {
     const lines = fencedLaunchLines(path.join(REPO_ROOT, ...file.split("/")), /^\s*(muxctl|hermod) ticket\b/);
     assert.deepEqual(lines, [], `${file} still launches through muxctl ticket`);
   });
 }
 
-test("skill smoke: standards/factory — the poison-pill reaper does not wait for idle", () => {
+test("skill smoke: plugins/stark-factory/docs — the poison-pill reaper does not wait for idle", () => {
   const standDown = fs.readFileSync(path.join(FACTORY_DOCS, "stand-down.md"), "utf8").replace(/\s+/g, " ");
   assert.ok(standDown.includes("`--timeout` (30 s by default)"), "stand-down.md no longer names the reaper's timeout");
   assert.ok(standDown.includes("closes the tab before it touches the worktree"), "stand-down.md no longer says the reaper closes the tab first");
@@ -1050,18 +1073,18 @@ test("skill smoke: standards/factory — the poison-pill reaper does not wait fo
   );
 });
 
-test("skill smoke: standards/factory — the standing GO lives in the spine's §3", () => {
+test("skill smoke: plugins/stark-factory/docs — the standing GO lives in the spine's §3", () => {
   const spine = fs.readFileSync(path.join(FACTORY_DOCS, "worker-spine.md"), "utf8");
   assert.match(spine, /^## 3\. Verify live$/m, "worker-spine.md lost §3's heading, which the worker skills anchor");
   const section = /^## 3\. Verify live\n([\s\S]*?)^## /m.exec(spine)?.[1] ?? "";
   assert.ok(section.includes("standing GO"), "worker-spine.md §3 no longer carries the standing GO");
   for (const skill of FACTORY_WORKERS) {
-    const text = fs.readFileSync(path.join(SKILLS_ROOT, skill, "SKILL.md"), "utf8");
-    assert.ok(text.includes("factory/worker-spine.md#3-verify-live"), `${skill} no longer points at the spine's §3 for the standing GO`);
+    const text = fs.readFileSync(path.join(skillDir(skill), "SKILL.md"), "utf8");
+    assert.ok(text.includes("docs/worker-spine.md#3-verify-live"), `${skill} no longer points at the spine's §3 for the standing GO`);
   }
 });
 
-test("skill smoke: standards/factory — the scoped re-run after --fix lives in the spine's §5", () => {
+test("skill smoke: plugins/stark-factory/docs — the scoped re-run after --fix lives in the spine's §5", () => {
   const spine = fs.readFileSync(path.join(FACTORY_DOCS, "worker-spine.md"), "utf8");
   const heading = "## 5. Re-verify after `--fix`, and post the runs on the PR";
   assert.ok(spine.split("\n").includes(heading), "worker-spine.md lost §5's heading, which the worker skills anchor");
@@ -1073,16 +1096,16 @@ test("skill smoke: standards/factory — the scoped re-run after --fix lives in 
   const verify = sectionOf("## 3. Verify live");
   assert.ok(verify.includes("once for each round of the live check"), "worker-spine.md §3 no longer starts the surface once for each round");
   for (const skill of FACTORY_WORKERS) {
-    const text = fs.readFileSync(path.join(SKILLS_ROOT, skill, "SKILL.md"), "utf8").replace(/\s+/g, " ");
+    const text = fs.readFileSync(path.join(skillDir(skill), "SKILL.md"), "utf8").replace(/\s+/g, " ");
     assert.ok(
-      text.includes("factory/worker-spine.md#5-re-verify-after---fix-and-post-the-runs-on-the-pr"),
+      text.includes("docs/worker-spine.md#5-re-verify-after---fix-and-post-the-runs-on-the-pr"),
       `${skill} no longer points at the spine's §5 for the scope of the re-run`,
     );
     assert.ok(!text.includes("re-run the live check after a `--fix` round and post that"), `${skill} restates the old full re-run after --fix`);
   }
 });
 
-test("skill smoke: standards/factory — the progress-file rule lives in the spine", () => {
+test("skill smoke: plugins/stark-factory/docs — the progress-file rule lives in the spine", () => {
   const spine = fs.readFileSync(path.join(FACTORY_DOCS, "worker-spine.md"), "utf8");
   assert.match(spine, /^### Progress file$/m, "worker-spine.md lost its Progress file heading, which the worker skills anchor");
   const section = /^### Progress file\n([\s\S]*?)^## /m.exec(spine)?.[1] ?? "";
@@ -1093,13 +1116,13 @@ test("skill smoke: standards/factory — the progress-file rule lives in the spi
   );
   assert.ok(section.includes(`'"'"'`), "worker-spine.md's Progress file no longer quotes a ' as '\"'\"'");
   assert.ok(!section.includes(`'\\''`), "worker-spine.md's Progress file quotes a ' with a backslash, which Claude's worktree guard refuses");
-  for (const file of ["skill/solo-agent/SKILL.md", "skill/orchestrator/SKILL.md", "skill/executor/SKILL.md", "mods/stark-factory-progress/README.md"]) {
+  for (const file of ["plugins/stark-factory/skills/solo-agent/SKILL.md", "plugins/stark-factory/skills/orchestrator/SKILL.md", "plugins/stark-factory/skills/executor/SKILL.md", "mods/stark-factory-progress/README.md"]) {
     const text = fs.readFileSync(path.join(REPO_ROOT, ...file.split("/")), "utf8");
     assert.ok(text.includes("worker-spine.md#progress-file"), `${file} no longer points at the spine's progress-file rule`);
   }
 });
 
-test("skill smoke: standards/factory — the spine titles a cmux tab, else a tmux window", () => {
+test("skill smoke: plugins/stark-factory/docs — the spine titles a cmux tab, else a tmux window", () => {
   const spine = fs.readFileSync(path.join(FACTORY_DOCS, "worker-spine.md"), "utf8");
   assert.match(spine, /^### Title your tab$/m, "worker-spine.md lost its Title your tab heading, which the worker skills anchor");
   const section = /^### Title your tab\n([\s\S]*?)^### /m.exec(spine)?.[1] ?? "";
@@ -1115,17 +1138,17 @@ test("skill smoke: standards/factory — the spine titles a cmux tab, else a tmu
     assert.ok(!line.includes("$"), `worker-spine.md's Title your tab line carries a variable, which Claude's worktree guard refuses: ${line}`);
   }
   const step: Record<string, string> = {
-    "solo-agent": "Run [the worker spine](../../standards/factory/worker-spine.md) — bind and read",
-    orchestrator: "**Title your tab**, if you are in cmux or tmux — the mechanics are [the worker spine's](../../standards/factory/worker-spine.md#title-your-tab)",
-    executor: "Run [the worker spine](../../standards/factory/worker-spine.md) — bind and read",
+    "solo-agent": "Run [the worker spine](../../docs/worker-spine.md) — bind and read",
+    orchestrator: "**Title your tab**, if you are in cmux or tmux — the mechanics are [the worker spine's](../../docs/worker-spine.md#title-your-tab)",
+    executor: "Run [the worker spine](../../docs/worker-spine.md) — bind and read",
   };
   for (const [skill, phrase] of Object.entries(step)) {
-    const text = fs.readFileSync(path.join(SKILLS_ROOT, skill, "SKILL.md"), "utf8").replace(/\s+/g, " ");
+    const text = fs.readFileSync(path.join(skillDir(skill), "SKILL.md"), "utf8").replace(/\s+/g, " ");
     assert.ok(text.includes(phrase), `${skill} no longer titles its tab by the spine's step: ${phrase}`);
   }
 });
 
-test("skill smoke: standards/factory §8 — a worker releases its own repo and routes another repo's need", () => {
+test("skill smoke: plugins/stark-factory/docs §8 — a worker releases its own repo and routes another repo's need", () => {
   const spine = fs.readFileSync(path.join(FACTORY_DOCS, "worker-spine.md"), "utf8");
   const section = /^## 8\. Releases and other repos\n([\s\S]*)/m.exec(spine)?.[1] ?? "";
   assert.ok(section.includes("**A release of your own repo is yours.**"), "worker-spine.md §8 no longer gives a worker its own release");
@@ -1139,7 +1162,7 @@ test("skill smoke: standards/factory §8 — a worker releases its own repo and 
   const gaps = (/^## 6\. Gaps\n([\s\S]*?)^## /m.exec(spine)?.[1] ?? "").replace(/\s+/g, " ");
   assert.ok(gaps.includes("only when the gap clears [the charter's ticket bar](charter.md#ticket-bar)"), "worker-spine.md §6 no longer limits a follow-up to the ticket bar");
   assert.ok(!gaps.includes("fits the sitting"), "worker-spine.md §6 fixes side work again");
-  const orchestrator = fs.readFileSync(path.join(SKILLS_ROOT, "orchestrator", "SKILL.md"), "utf8").replace(/\s+/g, " ");
+  const orchestrator = fs.readFileSync(path.join(skillDir("orchestrator"), "SKILL.md"), "utf8").replace(/\s+/g, " ");
   assert.ok(
     orchestrator.includes("hold its merge until the previous `done` is confirmed. In a repo whose done is *released*, that `done` comes after the release"),
     "orchestrator lifts a no-queue repo's merge hold before the previous release ends",
@@ -1150,12 +1173,12 @@ test("skill smoke: standards/factory §8 — a worker releases its own repo and 
     /operator did not name|the operator decides whether|operator's call, not yours|operator's to sweep|registry is the operator's|run by the operator|ask the operator nothing/,
     "orchestrator gives a step back to the operator",
   );
-  const executor = fs.readFileSync(path.join(SKILLS_ROOT, "executor", "SKILL.md"), "utf8");
+  const executor = fs.readFileSync(path.join(skillDir("executor"), "SKILL.md"), "utf8");
   assert.ok(executor.includes("**`unblocked` resumes you.**"), "executor lost its `unblocked` resume");
 });
 
 test("skill smoke: executor — the operator-leader shape", () => {
-  const executor = fs.readFileSync(path.join(SKILLS_ROOT, "executor", "SKILL.md"), "utf8");
+  const executor = fs.readFileSync(path.join(skillDir("executor"), "SKILL.md"), "utf8");
   const standDown = fs.readFileSync(path.join(FACTORY_DOCS, "stand-down.md"), "utf8");
   const launch = fs.readFileSync(FACTORY_LAUNCH_DOC, "utf8").replace(/\s+/g, " ");
   const fence = fencedLaunchLines(FACTORY_LAUNCH_DOC, /^\s*valkyrie executor\b/);
@@ -1168,11 +1191,11 @@ test("skill smoke: executor — the operator-leader shape", () => {
 });
 
 test("skill smoke: orchestrator — stands down only in its own worktree, after a finished run", () => {
-  const orchestrator = fs.readFileSync(path.join(SKILLS_ROOT, "orchestrator", "SKILL.md"), "utf8");
+  const orchestrator = fs.readFileSync(path.join(skillDir("orchestrator"), "SKILL.md"), "utf8");
   const standDown = fs.readFileSync(path.join(FACTORY_DOCS, "stand-down.md"), "utf8").replace(/\s+/g, " ");
-  const terms = fs.readFileSync(path.join(SKILLS_ROOT, "orchestrator", "references", "stand-down.md"), "utf8").replace(/\s+/g, " ");
+  const terms = fs.readFileSync(path.join(skillDir("orchestrator"), "references", "stand-down.md"), "utf8").replace(/\s+/g, " ");
   const section = (orchestrator.split("\n## Stand down\n")[1] ?? "").split("\n## ")[0].replace(/\s+/g, " ");
-  assert.ok(section.includes("](../../standards/factory/stand-down.md)"), "orchestrator's Stand down no longer runs the shared contract");
+  assert.ok(section.includes("](../../docs/stand-down.md)"), "orchestrator's Stand down no longer runs the shared contract");
   assert.ok(section.includes("](references/stand-down.md)"), "orchestrator's Stand down no longer points at its terms");
   for (const text of [section, terms]) {
     assert.ok(text.includes("names no blocked or held ticket and no open question"), "orchestrator stands down with a ticket still blocked, held or open");
@@ -1197,7 +1220,7 @@ const ALL_TS_REFS = (() => {
     for (const r of c.refs) {
       if (r.crossRepo) continue;
       if (r.kind !== "ts") continue;
-      refs.add(r.relative);
+      refs.add(path.relative(REPO_ROOT, path.join(SKILL_HOMES[c.name]!.root, r.relative)));
     }
   }
   return [...refs].sort();
