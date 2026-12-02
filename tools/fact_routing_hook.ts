@@ -10,11 +10,12 @@
  * Reads the PostToolUse payload on stdin. When the written file is a
  * `<config dir>/projects/<project>/memory/<name>.md` auto-memory (config dir:
  * $CLAUDE_CONFIG_DIR, else ~/.claude) that reads like a fleet fact for the
- * vault-ecosystem corpus, it hands the model a one-line advisory as PostToolUse
+ * vault-ecosystem corpus, it hands the model an advisory as PostToolUse
  * `additionalContext` on stdout; plain stdout or stderr from a PostToolUse hook
  * never reaches the model. The writing session holds the fact's context, so the
- * advisory asks it to route the fact now or keep it; the hook writes nothing and
- * keeps no record of the flag. It never names an agent file as a target. It is
+ * advisory asks it to route the fact or keep it, and to remove sensitive details
+ * before any move. The hook writes nothing, keeps no record of the flag, and
+ * never names an agent file as a target. It is
  * ADVISORY: it never blocks the tool and always exits 0, and it prints nothing
  * when no fact matches.
  *
@@ -28,7 +29,9 @@ import {
   classifyMemory,
   defaultCorpusPath,
   isAutoMemoryPath,
+  memoryFields,
   resolveFleetSlugs,
+  sensitiveKinds,
   FALLBACK_SLUGS,
 } from "./fact_routing_hook_lib.ts";
 
@@ -69,7 +72,14 @@ function main(): void {
   const fellBack = corpusSlugs.length === 0;
   const flag = classifyMemory(content, fp, fellBack ? FALLBACK_SLUGS : corpusSlugs);
   if (!flag) return; // no fact matched: say nothing
-  const advisories = [
+  // Keep the field boundary so words in two fields do not form one reference.
+  const kinds = [...new Set(memoryFields(content).flatMap(sensitiveKinds))];
+  // A path or a slug in the reason can repeat a value from the memory.
+  const advisories = kinds.length > 0 ? [
+    `↳ fact-routing: This memory may belong in the vault-ecosystem corpus if it says how fleet repos relate or when to reach one. ` +
+      `Nothing records this flag for later.`,
+    `↳ fact-routing: Sensitive details found (${kinds.join(", ")}). Remove these details before moving the fact.`,
+  ] : [
     `↳ fact-routing: ${path.basename(fp)} looks like it belongs in the vault-ecosystem corpus (${flag.reason}). ` +
       `Move it there now only if it says how fleet repos relate or when to reach one; else keep it here. ` +
       `Nothing records this flag for later.`,
@@ -77,8 +87,9 @@ function main(): void {
   // A flag raised on the built-in list says so: a reader that no longer
   // understands the corpus layout must not hide behind that list.
   if (fellBack) {
+    const location = kinds.length > 0 ? "the configured corpus path" : corpusPath;
     advisories.push(
-      `↳ fact-routing: no fleet entity found under ${corpusPath} (repos/<slug>/index.md, systems/<slug>/index.md), ` +
+      `↳ fact-routing: no fleet entity found under ${location} (repos/<slug>/index.md, systems/<slug>/index.md), ` +
         `so this ran on the built-in list of ${FALLBACK_SLUGS.length} slugs: the checkout is missing, or laid out in a way this hook cannot read.`,
     );
   }

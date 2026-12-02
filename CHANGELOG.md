@@ -5,6 +5,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 ## [Unreleased]
 
 ### Fixed
+<!-- idun:pr-merge pr=586 runId=586 sha=8afa8dad -->
+- stark-ops fact-routing hook now warns about sensitive details in a flagged memory and tells the session to remove them before moving the fact.
 <!-- idun:pr-merge pr=582 runId=582 sha=3c7e9d72 -->
 - stark-factory: an Executor heads its Run notes with the launch id from the run file's name, not the `epic` field, so a `--tickets` run no longer groups under a ticket id.
 <!-- idun:pr-merge pr=581 runId=581 sha=512ad3c2 -->

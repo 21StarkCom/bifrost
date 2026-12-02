@@ -65,6 +65,31 @@ export function descriptionOf(content: string): string {
   return m ? m[1].trim() : "";
 }
 
+/** The description and body are the text of a memory's fact. */
+export function memoryFields(content: string): [description: string, body: string] {
+  return [descriptionOf(content), bodyOf(content)];
+}
+
+/** Return each kind of sensitive detail once, without returning a value. */
+export function sensitiveKinds(text: string): string[] {
+  const kinds = new Set<string>();
+  // Only the domain distinguishes the two address kinds. Skip the two SSH
+  // remote forms, ssh://user@host/path and user@host:path.
+  const address = /(ssh:\/\/[^\s@]*)?[\p{L}\p{M}\p{N}_!#$%&'*+/=?^`{|}~-]@([\p{L}\p{M}\p{N}-]+(?:\.[\p{L}\p{M}\p{N}-]+)+)(:\S)?/giu;
+  for (const [, sshScheme, domain, sshPath] of text.matchAll(address)) {
+    if (sshScheme || sshPath) continue;
+    const lower = domain.toLowerCase();
+    kinds.add(lower.endsWith(".iam.gserviceaccount.com") || lower.endsWith(".iam")
+      ? "service-account address"
+      : "email address");
+  }
+  if (/(?<![a-f\d])[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}(?![a-f\d])/i.test(text)) kinds.add("UUID-shaped id");
+  if (/\d{9,}/.test(text)) kinds.add("long digit run");
+  if (/(?<![\p{L}\p{Nd}_-])(?:sk-|ghp_|github_pat_|xox(?!o)|AKIA|-----BEGIN)/u.test(text)) kinds.add("key prefix");
+  if (/(?<![\p{L}\p{Nd}_])m[ií]mir\s+(?:item|get)(?![\p{L}\p{Nd}_])/iu.test(text.normalize())) kinds.add("Mímir reference");
+  return [...kinds];
+}
+
 // Product-level "which thing / when to reach / how the fleet connects" language.
 // Selection phrasing only: "is a", "is the", "owns" and a bare "instead of" turn
 // up in any note that names a repo, so they say nothing about its class.
@@ -133,7 +158,7 @@ export function classifyMemory(
   // Scan the description (where the memory schema puts the one-line fact) as
   // well as the body — a fact stated mainly in the frontmatter would otherwise
   // slip through.
-  const text = (descriptionOf(content) + "\n" + bodyOf(content)).trim();
+  const text = memoryFields(content).join("\n").trim();
   const slugs = fleetSlugsMentioned(text, fleetSlugs);
   if (slugs.length === 0) return null;
 

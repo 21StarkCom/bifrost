@@ -18,6 +18,7 @@ import {
   claudeConfigDir,
   isAutoMemoryPath,
   resolveFleetSlugs,
+  sensitiveKinds,
   defaultCorpusPath,
   FALLBACK_SLUGS,
   SCAFFOLD_NAMES,
@@ -34,6 +35,36 @@ test("frontmatterType reads the type; bodyOf strips frontmatter", () => {
   assert.equal(frontmatterType(c), "project");
   assert.equal(bodyOf(c).trim(), "hello body");
   assert.equal(frontmatterType("no frontmatter here"), undefined);
+});
+
+test("sensitiveKinds returns each kind once and keeps service accounts out of the email kind", () => {
+  assert.deepEqual(sensitiveKinds("worker@demo.IAM, worker@demo.invalid.iam.gserviceaccount.com"), ["service-account address"]);
+  assert.deepEqual(sensitiveKinds("worker@demo.iam.example, someone@example.com"), ["email address"]);
+  assert.deepEqual(
+    sensitiveKinds("a+b@example.com, b@example.com, worker@demo.iam, deadbeef-aaaa-bbbb-cccc-ddddeeeeffff, 000000000, MÍMIR item, mimir GET"),
+    ["email address", "service-account address", "UUID-shaped id", "long digit run", "Mímir reference"],
+  );
+  assert.deepEqual(sensitiveKinds("mi\u0301mir get"), ["Mímir reference"]);
+  assert.deepEqual(sensitiveKinds("00000000, 000000000"), ["long digit run"]);
+  assert.deepEqual(sensitiveKinds("00000000, mimir can get items, mimir items, amimir get"), []);
+});
+
+test("sensitiveKinds detects key prefixes at the start of a token", () => {
+  for (const prefix of ["sk-", "ghp_", "github_pat_", "xox", "AKIA", "-----BEGIN"]) {
+    assert.deepEqual(sensitiveKinds(prefix), ["key prefix"], prefix);
+    assert.deepEqual(sensitiveKinds(`(${prefix}demo)`), ["key prefix"], prefix);
+    for (const preceding of ["a", "7", "-", "_", "é"]) {
+      assert.deepEqual(sensitiveKinds(preceding + prefix), [], preceding + prefix);
+    }
+  }
+  assert.deepEqual(sensitiveKinds("task- xoxo"), []);
+});
+
+test("sensitiveKinds accepts international email addresses and ignores Git SSH remotes", () => {
+  for (const address of ["josé@example.com", "team@bücher.example", "contact@example.com: next steps"]) {
+    assert.deepEqual(sensitiveKinds(address), ["email address"], address);
+  }
+  assert.deepEqual(sensitiveKinds("git@example.com:demo/alfred.git ssh://git@example.com/demo/alfred.git"), []);
 });
 
 test("fleetSlugsMentioned is whole-word and hyphen-safe (no substring hits)", () => {

@@ -66,7 +66,37 @@ test("a flagged memory's advisory reaches the model as additionalContext, and th
     );
     assert.deepEqual(filesUnder(cfg), ONLY_THE_MEMORY);
     assert.doesNotMatch(out.hookSpecificOutput.additionalContext, FALLBACK_NOTE);
+    assert.doesNotMatch(out.hookSpecificOutput.additionalContext, /Sensitive details/);
   });
+});
+
+test("a flagged memory's advisory names the kinds from its description and body, without values", () => {
+  const email = "josé@example.com";
+  const id = "deadbeef-aaaa-bbbb-cccc-ddddeeeeffff";
+  const content = MEMORY.replace("tool for tickets", `tool for tickets (${email})`) + `Reference: ${id}\n`;
+  withMemory(".claude", (home, cfg, memory) => {
+    const namedMemory = path.join(path.dirname(memory), `${id}.md`);
+    fs.renameSync(memory, namedMemory);
+    const r = run(home, namedMemory, { ATLAS_ECOSYSTEM_PATH: path.join(home, email) });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stderr, "");
+    const advisory = advisoryOf(r.stdout);
+    assert.match(advisory, /\n↳ fact-routing: Sensitive details found \(email address, UUID-shaped id\)\. Remove these details before moving the fact\.\n/);
+    assert.match(advisory, /no fleet entity found under the configured corpus path/);
+    assert.ok(!advisory.includes(email));
+    assert.ok(!advisory.includes(id));
+    assert.ok(!advisory.includes("Move it there now"));
+    assert.deepEqual(filesUnder(cfg), [...ONLY_THE_MEMORY.slice(0, -1), `projects/p/memory/${id}.md`]);
+  }, content);
+});
+
+test("Mímir and a command word in different fields do not form a reference", () => {
+  const content = "---\nname: probe\ndescription: Reach for alfred or Mímir\ntype: project\n---\nGet a tracker with alfred.\n";
+  withMemory(".claude", (home, _cfg, memory) => {
+    const r = run(home, memory);
+    assert.equal(r.status, 0, r.stderr);
+    assert.doesNotMatch(advisoryOf(r.stdout), /Sensitive details/);
+  }, content);
 });
 
 test("slugs come from the corpus checkout's entity folders, not the built-in list", () => {
@@ -100,13 +130,13 @@ test("with no corpus the hook falls back to the built-in list, and a flag says s
   }, FIXTURE_ONLY);
 });
 
-test("an unflagged memory under a readable corpus prints nothing", () => {
+test("an unflagged memory with an email address prints nothing", () => {
   withMemory(".claude", (home, cfg, memory) => {
     const r = run(home, memory);
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stdout, "");
     assert.deepEqual(filesUnder(cfg), ONLY_THE_MEMORY);
-  }, "---\nname: probe\ntype: project\n---\nRemember to buy milk.\n");
+  }, "---\nname: probe\ntype: project\n---\nRemember someone@example.com.\n");
 });
 
 test("CLAUDE_CONFIG_DIR moves the memory root", () => {
