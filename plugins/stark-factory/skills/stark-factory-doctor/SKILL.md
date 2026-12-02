@@ -54,7 +54,7 @@ check reads the ticketctl map of that repo.
 2. Run the block as one shell command, from the checkout of the repo.
 
    ```sh
-   SKILLS="$(cd "<base directory>/.." && pwd -P)"
+   SKILLS="$(realpath "<base directory>/..")"
    red=0
    ok() { printf '✅ %s\n' "$1"; }
    bad() { printf '❌ %s. Fix: %s\n' "$1" "$2"; red=$((red + 1)); }

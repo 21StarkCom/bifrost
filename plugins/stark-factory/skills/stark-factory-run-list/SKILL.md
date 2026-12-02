@@ -34,13 +34,14 @@ The plugin's `tools/factory_run_list.ts` does the work. Its `--help` gives each 
 ## Steps
 
 ```bash
-TOOLS="<base directory>/../../tools"
+TOOLS="$(realpath "<base directory>/../../tools")"
 ```
 
 `<base directory>` is the folder of this SKILL.md. Claude names it when the
 skill loads (`Base directory for this skill: …`). Codex names the SKILL.md path
 in its list of skills, under a root alias such as `r0` that its instructions
-define. The tool is two folders up, in the plugin's `tools/`.
+define. The tool is two folders up, in the plugin's `tools/`. Keep `realpath`:
+on Codex the folder is a link, and `node` reads a `..` after a link as text.
 
 For `stop <run id>`, run `node "$TOOLS/factory_run_list.ts" stop <run id>`, report
 its line, and stop. Else:
