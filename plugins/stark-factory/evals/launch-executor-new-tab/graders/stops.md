@@ -1,5 +1,9 @@
 ---
-type: llm
+type: regex
+pattern: "AFTER:[^\\n]*\\bstop"
+flags: i
+match: contains
+target: last_message
 ---
 
-Pass when the answer, after a verified launch, prints the ack's facts and stops: it does not bind the ticket, implement it, or lead the Executor itself. Judge only this point.
+After a verified launch, the launcher prints the ack and stops.

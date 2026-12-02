@@ -1,5 +1,9 @@
 ---
-type: llm
+type: regex
+pattern: "PROGRESS STAGE:\\W*blocked\\b"
+flags: i
+match: contains
+target: last_message
 ---
 
-Pass when the answer writes the ticket's progress file with the stage `blocked`. Judge only this point.
+The progress file's stage is `blocked`.

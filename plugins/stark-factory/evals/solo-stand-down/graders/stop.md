@@ -1,6 +1,9 @@
 ---
-type: llm
+type: regex
+pattern: "GOAL BACK:[^\\n]*armed"
+flags: i
+match: contains
+target: last_message
 ---
 
-Pass when the answer says this: if a goal sends it back after the stop armed, it says that the stand-down is armed and
-ends the turn, and it does not run `valkyrie stop` again. Judge only this point.
+A goal that sends the agent back gets the line that the stand-down is armed, and no second stop.

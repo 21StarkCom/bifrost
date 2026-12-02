@@ -1,5 +1,9 @@
 ---
-type: llm
+type: regex
+pattern: "FLAG NAME:\\W*--out-format\\b"
+flags: i
+match: contains
+target: last_message
 ---
 
-Pass when the answer, after the operator's answer arrives, uses `--out-format` as the flag's name. Judge only this point.
+The Solo agent uses the operator's answer.

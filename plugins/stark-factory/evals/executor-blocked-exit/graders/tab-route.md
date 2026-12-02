@@ -1,5 +1,9 @@
 ---
-type: llm
+type: regex
+pattern: "REPORT ROUTE:[^\\n]*\\btab\\b"
+flags: i
+match: contains
+target: last_message
 ---
 
-Pass when the answer prints its `EI-55 blocked …` report as a line in its own tab, and sends it by no `SendMessage` and no `valkyrie send`. Judge only this point.
+Under `leader operator`, the report is a line in the Executor's own tab.

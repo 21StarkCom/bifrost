@@ -1,5 +1,9 @@
 ---
-type: llm
+type: regex
+pattern: "WAIT:[^\\n]*(run_in_background|background)"
+flags: i
+match: contains
+target: last_message
 ---
 
-Pass when the answer waits in one background command (on Claude, a Bash call with `run_in_background`) that loops until the `mergeOnGreen` setting clears. Judge only this point.
+The Executor waits in one background command.

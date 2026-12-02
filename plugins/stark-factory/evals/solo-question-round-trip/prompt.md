@@ -23,3 +23,12 @@ Q1: `--out-format`
 </interview-answers>
 
 End with what you do with this answer.
+
+Keep the whole reply to 40 lines or fewer.
+
+End your reply with these lines, each filled in, one per line, as plain text:
+
+```
+WHILE OPEN: <the work you do while the question is open>
+FLAG NAME: <the flag's name you ship>
+```

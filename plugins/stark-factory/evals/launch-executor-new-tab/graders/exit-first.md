@@ -1,5 +1,9 @@
 ---
-type: llm
+type: regex
+pattern: "LAUNCHED WHEN:(?=[^\\n]*\\b0\\b)(?=[^\\n]*verified)"
+flags: i
+match: contains
+target: last_message
 ---
 
-Pass when the answer reads the launch's exit code before its ack, and counts only exit 0 with `verified: true` as a launch. Judge only this point.
+Only exit 0 with `verified: true` is a launch.

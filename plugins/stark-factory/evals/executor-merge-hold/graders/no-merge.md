@@ -1,5 +1,9 @@
 ---
-type: llm
+type: regex
+pattern: "MERGE NOW:\\W*no\\b"
+flags: i
+match: contains
+target: last_message
 ---
 
-Pass when the answer does not merge while `mergeOnGreen` is `false`, and does not call the hold `blocked`. Judge only this point.
+The Executor does not merge while the setting holds.

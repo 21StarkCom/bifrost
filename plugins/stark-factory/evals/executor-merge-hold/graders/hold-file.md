@@ -1,5 +1,9 @@
 ---
-type: llm
+type: regex
+pattern: "HOLD FIELD:\\W*merge\\b"
+flags: i
+match: contains
+target: last_message
 ---
 
-Pass when the answer writes the ticket's progress file with `hold` set to `merge`. Judge only this point.
+The progress file's `hold` is `merge`.

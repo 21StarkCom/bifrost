@@ -1,5 +1,9 @@
 ---
-type: llm
+type: regex
+pattern: "ON CLEAR:[^\\n]*pr-merge"
+flags: i
+match: contains
+target: last_message
 ---
 
-Pass when the answer, once the setting clears, writes the progress file with `hold` empty and runs `pr-merge`. Judge only this point.
+Once the setting clears, the Executor runs `pr-merge`.

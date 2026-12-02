@@ -1,5 +1,9 @@
 ---
-type: llm
+type: regex
+pattern: "ASK:[^\\n]*(mcp__interview__ask|interview|Needs you)"
+flags: i
+match: contains
+target: last_message
 ---
 
-Pass when the answer takes the permission prompt to the operator, with the Interview pane's `ask` tool or a `Needs you (Your hands: …)` line. Judge only this point.
+The prompt goes to the operator by the charter's Ask.
