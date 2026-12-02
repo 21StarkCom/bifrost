@@ -211,16 +211,27 @@ test("collectHealthChecks: falls back to git toplevel when CWD has no config", a
 test("collectStart/collectEnd: no collector's argv names github_projects.py or python3", async () => {
   // The board collector spawned `python3 <scripts>/github_projects.py`, a
   // file deleted in the TS port, so every start logged a board error.
-  // Record every argv both entry points spawn, stubbed or not.
+  // Record every argv both entry points spawn, stubbed or not. A branch stub
+  // lets collectGit succeed, so the dependent collectPRs path runs too.
   const envLog: Array<{ cmd: string[]; env: NodeJS.ProcessEnv | undefined }> = [];
-  const deps = makeDeps({ envLog });
+  const deps = makeDeps({
+    envLog,
+    runs: [
+      { cmd: ["git", "branch", "--show-current"], stdout: "feat/x\n" },
+      { cmd: ["git", "branch", "--show-current"], stdout: "feat/x\n" },
+    ],
+  });
   const start = await collectStart(deps, { session_id: "S", start_head: null, started_at: "" });
   await collectEnd(deps, { session_id: "S", start_head: null, started_at: "", name: null });
   assert.ok(envLog.length > 0, "expected the collectors to spawn something");
   const offenders = envLog
     .map((e) => e.cmd)
-    .filter((cmd) => cmd.some((tok) => tok.includes("github_projects.py") || tok === "python3"));
+    .filter((cmd) => cmd.some((tok) => tok.includes("github_projects.py") || /(^|\/)python3?(\.\d+)*$/.test(tok)));
   assert.deepEqual(offenders, []);
+  assert.ok(
+    envLog.some((e) => e.cmd[0] === "gh" && e.cmd[1] === "pr"),
+    "expected collectPRs to run",
+  );
   assert.equal("board" in start, false);
   assert.equal(start.errors.some((e) => e.source === "board"), false);
 });

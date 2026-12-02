@@ -338,10 +338,9 @@ export async function collectSessionState(
   deps: Deps,
   errors: ErrSlot[],
 ): Promise<SessionStateSlot | null> {
-  // Session state went pure-TS in the 2026-05-18 cutover. The Python
-  // `scripts/session_state.py` is still in place for `context_compactor.py`,
-  // but the collector talks to the TS CLI sibling under `tools/`. Same
-  // JSON shape as before so the parse path below is unchanged.
+  // Session state went pure-TS in the 2026-05-18 cutover: the collector
+  // talks to the TS CLI under `tools/`. Same JSON shape as the Python
+  // original, so the parse path below is unchanged.
   const toolsDir = `${deps.scriptsDir.replace(/\/scripts$/, "")}/tools`;
   const cmd = [
     "node",
