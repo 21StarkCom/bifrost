@@ -3,9 +3,9 @@
 Read from [the c4-design skill](../SKILL.md#4a-in-the-studio-ask-in-a-thread). The numbered items below are the
 items of the skill's step 4a.
 
-A studio that the session started (`studio_start`, or `floorplan studio` in a Bash call) has the session's inbox:
-it sends the operator's thread lines and chat questions there. A studio that another shell started has no inbox:
-its panel says **No session**.
+A studio that the session started (`studio_start`, `board_open`, or `floorplan studio` in a Bash call) has the
+session's inbox: it sends the operator's thread lines and chat questions there. A studio that another shell started
+has no inbox: its panel says **No session**.
 
 ## The studio chat
 
@@ -36,7 +36,8 @@ and for you when it is the operator's. The design is in § 5 to § 7 of the floo
    - **A question with no fixed answers:** `text` alone.
    - **On a node of a board:** give `doc` and `node` (an id that `board_read` lists) in place of `view` and
      `element`. With no `quote`, the thread takes the words of the first line of the node. A new thread takes
-     `element`, `tour` or `doc`, never two.
+     `element`, `tour` or `doc`, never two. On the flow chart of a spec, `node` is the first of the `threadNodes`
+     of the node of `graph`: a node with no text takes its own id and no `quote`.
    - **A change of the words of a document:** on a thread on a document, add `patch`
      ([boards.md](boards.md#offer-a-change-of-the-words)). The panel shows a patch card with **Accept** and
      **Discard**. Only a thread on a document takes a patch.
@@ -84,3 +85,34 @@ and for you when it is the operator's. The design is in § 5 to § 7 of the floo
    after it opens the thread again.
 7. **No inbox.** A studio that another shell started sends no messages here. Run `threads` with `status:"open"`
    at each step of your work, and answer each thread whose `waiting` is `claude`.
+
+## Run a review
+
+A review asks the operator the open questions of a design on its board, each on the node that it is about. The
+review is the threads, with no other store. The design is D7 and D9 of `docs/specs/2026-12-01-flow-review-spec.md`
+in draupnir.
+
+1. **Start the studio here.** One studio hears one session: the session that asks starts the studio of its repo
+   with `board_open` ([boards.md](boards.md#show-a-design-as-a-flow)), also when another studio runs. A session
+   that posts into the studio of another session gets no message in its inbox: it reads the answers by item 7.
+2. **Ask.** For each question, run `thread_post` with `dir`, `doc`, `node`, `title`, `text` and `choices`, by
+   item 1. Open one thread for each question.
+3. **Tell the operator** the `url` and the threads, by item 2. The Discussion tab shows the review bar, "n of m
+   answered". Back and Skip step through the questions in the order of the nodes in the flow file, and a question
+   on a node that the flow does not show comes last.
+4. **Each answer** arrives as a studio message by item 4: `The operator chose "<choice>".` Act on it. A question
+   takes one choice: floorplan refuses a second one.
+5. **Send.** The operator presses Send on the bar. It posts one message of the operator in the thread "Review" on
+   the Start node, and the message arrives in your inbox as a thread message:
+
+   ```text
+   floorplan studio: a message in thread <id> on the node <node> ("<words>") of docs/specs/<name>.md (project <dir>).
+   The operator wrote: "Review of docs/specs/<name>.md: 2 of 3 answered, 1 open"
+   Answer with the floorplan MCP tool thread_post, thread "<id>".
+   ```
+
+   It holds three counts. n (`2`) is the questions with an answer. m (`3`) is the questions: the open threads with
+   `choices`. k (`1`) is the open threads that wait for the operator, the questions with no answer included.
+6. **Resolve.** Run `thread_resolve` on each question that you acted on, with a `text` that says what you did, so
+   the next round starts with no old question. Resolve the thread "Review" too. With no open question, the bar
+   goes.

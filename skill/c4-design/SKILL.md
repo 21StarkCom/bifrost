@@ -51,7 +51,8 @@ Read the reference for the task before you edit `model/`:
 - [references/flow-kit.md](references/flow-kit.md): before you model a process (a feature, a loop, a playbook in the
   landscape) as C4 steps and decisions, or run `floorplan import`.
 - [references/boards.md](references/boards.md): when the operator wants to see, play with or change a playbook or a
-  spec: its board, its flow file, a patch of its words, a pointer.
+  spec: its board, its flow file, a patch of its words, a pointer. To show a design as a flow, write
+  `<spec>.flow.json` with `flow` (`flow/3`), then call `board_open`.
 - [references/logos.md](references/logos.md): before you give an element a logo, or when an icon name fails
   `floorplan check`.
 - [references/lenses.md](references/lenses.md): before you write a lens key of the studio panel or a flow that is a line of an element, or answer a
@@ -189,7 +190,8 @@ ask on the canvas with Huginn `annotate` (4b). With no `floorplan` MCP server, t
 #### 4a. In the studio: ask in a thread
 
 Read [references/threads.md](references/threads.md#ask-in-a-thread) and follow it. Its items 1 to 7 are this
-step's items.
+step's items. For the questions of a review on a board, follow its
+[Run a review](references/threads.md#run-a-review).
 
 #### 4b. On another page: Huginn annotate
 
