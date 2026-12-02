@@ -21,12 +21,9 @@ Keep the two in agreement, in the same PR. Both hold only current structure, com
   - `MOD_SOURCES` in `tools/repo_contracts.test.ts` names each mod. A non-`./` entry that is neither a mod nor a self-contained plugin fails.
   - A mod edit bumps its entry's `version` and its `plugin.json`'s together.
   - Check a mod with `claude plugin validate mods/<name>` and `claude plugin test mods/<name>`.
-- **A self-contained plugin** is a skill plugin in its own folder, `plugins/<name>/`: its own `.claude-plugin/plugin.json` (for `dependencies` and `userConfig`), `skills/`, `docs/` and `tools/`. Today that is stark-factory. Its entry is `"source": "./plugins/<name>"`, with no `skills:` and no inline `hooks`.
-  - `PLUGIN_SOURCES` in `tools/repo_contracts.test.ts` names each one. An edit bumps its entry's `version` and its `plugin.json`'s together.
-  - An install copies only its folder, so its files link and import only inside it. A link out of it breaks in the install.
-  - A tool there imports only its siblings. A lib or doc it shares with the root is a copy: `PLUGIN_COPIES` holds it byte for byte to its source, so change the source, then copy it.
-  - A skill there finds its tools from its base directory, `TOOLS="<base directory>/../../tools"`, never from `${CLAUDE_PLUGIN_ROOT}` or the `~/.claude/code-review` fallback.
-  - Check it with `claude plugin validate plugins/<name>`.
+- **A self-contained plugin** (stark-factory) is a skill plugin in `plugins/<name>/`, with its own `.claude-plugin/plugin.json` (`dependencies`, `userConfig`), `skills/`, `docs/` and `tools/`. Its entry: `"source": "./plugins/<name>"`, no `skills:`, no inline `hooks`. `PLUGIN_SOURCES` names each; bump both versions together.
+  - An install copies only its folder: its files link and import only inside it. A lib or doc shared with the root is a copy that `PLUGIN_COPIES` holds byte for byte: change the source, then copy it.
+  - Its skills find their tools at `<base directory>/../../tools`, never through `${CLAUDE_PLUGIN_ROOT}` or `~/.claude/code-review`.
 - **Read a mod's `README.md` before you change the mod.** It holds the mod's behavior. `mods/stark-progress/README.md` also holds the `~/.cache/stark-progress/` state contract that the worker skills write.
 - **Bump the version to ship a change.** Installs are keyed by version under `~/.claude/plugins/cache/bifrost/<plugin>/<version>/`, so an edit under an unchanged version never reaches the machine. When you touch a skill, a hook's tool or anything that tool imports, bump each plugin that owns it, in the same PR.
 - **Test against a real install** by bump → merge → `/plugin update`. Anything that resolves through this checkout (a direct `node tools/…` run, the `~/.claude/code-review` links) is live on save.
