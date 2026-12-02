@@ -234,7 +234,7 @@
         "color": "c4-system"
       },
       "description": {
-        "txt": "The skills layer of the 21Stark fleet: 34 skills in seven Claude Code plugins, the TypeScript tools that they call, three hooks and four mods, served from source as a Claude Code marketplace."
+        "txt": "The skills layer of the 21Stark fleet: 29 skills in seven Claude Code plugins, the TypeScript tools that they call, three hooks and four mods, served from source as a Claude Code marketplace."
       },
       "title": "Bifröst",
       "kind": "softwareSystem",
@@ -2481,7 +2481,7 @@
           }
         ]
       },
-      "hash": "B4_uE6G4p6GYDwLhMIBmU-igISyect3dsZGoRkHpm-s",
+      "hash": "6pLvZZR3a27LA_AWkpPMk0s9Y9ErLZ2iewZY_0nvUaQ",
       "bounds": {
         "x": 0,
         "y": 0,
@@ -2592,7 +2592,7 @@
             "size": "md"
           },
           "description": {
-            "txt": "The skills layer of the 21Stark fleet: 34 skills in seven Claude Code plugins, the TypeScript tools that they call, three hooks and four mods, served from source as a Claude Code marketplace."
+            "txt": "The skills layer of the 21Stark fleet: 29 skills in seven Claude Code plugins, the TypeScript tools that they call, three hooks and four mods, served from source as a Claude Code marketplace."
           },
           "tags": [],
           "notation": "Software System",

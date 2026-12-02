@@ -10,8 +10,9 @@
  * block as "Stop hook reported a problem", and context as "Stop hook says:",
  * and both keep the agent going for one more turn. It asks only
  * when the user's Claude config names an MCP server called `librarian`, and
- * never after the session armed `muxctl poison-pill` (a Gru, Minion or Agnes
- * that stands down): its reaper quits the session and would cut the calls off.
+ * never after the session armed `muxctl poison-pill`, by hand or through
+ * `valkyrie stop` (a stark-factory worker that stands down): its reaper quits
+ * the session and would cut the calls off.
  *
  * Fail-open by design: every fault (no transcript, a line that does not parse,
  * a state file it cannot read or write, a Claude config it cannot read)
@@ -119,19 +120,26 @@ function resultText(block: unknown): string {
  * True for tool output whose last line is the ack of an armed pill:
  * `muxctl poison-pill --json` prints one JSON object with `"armed":true` and
  * the reaper's `label` (a launchd label on macOS, a systemd unit on Linux). A
- * dry run prints neither. Tool output is not transcript structure, so a last
- * line that does not parse is no arm, not a fault.
+ * dry run prints neither. `valkyrie stop --json`, the stark-factory stand-down,
+ * prints `"armed":true` with muxctl's answer under `poisonPill`. Tool output is
+ * not transcript structure, so a last line that does not parse is no arm, not a
+ * fault.
  */
 function isArmAck(text: string): boolean {
   if (!text.includes(PILL_LABEL) && !text.includes(PILL_UNIT)) return false;
   const last = text.trimEnd().split("\n").pop() ?? "";
   try {
     const ack = JSON.parse(last);
-    const label = ack?.label;
-    return ack?.armed === true && typeof label === "string" && (label.startsWith(PILL_LABEL) || label.startsWith(PILL_UNIT));
+    return isPillAck(ack) || (ack?.armed === true && isPillAck(ack?.poisonPill));
   } catch {
     return false;
   }
+}
+
+/** True for muxctl's own answer to an armed pill: `"armed":true` and a reaper label. */
+function isPillAck(ack: { armed?: unknown; label?: unknown } | null | undefined): boolean {
+  const label = ack?.label;
+  return ack?.armed === true && typeof label === "string" && (label.startsWith(PILL_LABEL) || label.startsWith(PILL_UNIT));
 }
 
 /**

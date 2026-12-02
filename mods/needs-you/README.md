@@ -108,7 +108,7 @@ Needs you 1 of 3 answered  a: Take all picks  s: Send answers  c: Clear
   folds the band, as the engine does for any band.
 - **The help text** is one row at 120 columns, also while Claude works.
 - The band takes the slot above the prompt while it shows. Another mod's
-  band there (the `stark-progress` row) comes back when the band clears.
+  band there (the `stark-factory-progress` row) comes back when the band clears.
 
 The words for each side, by tag:
 

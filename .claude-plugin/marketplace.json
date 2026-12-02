@@ -273,7 +273,7 @@
       "name": "needs-you",
       "source": "./mods/needs-you",
       "description": "A band above the prompt for the Needs you lines asked since your last message: answer each with one key or your own words, or take all of Claude's picks at once. Your next message sends the answers and closes the band.",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "author": {
         "name": "21 Stark AI",
         "email": "engineering@21stark.com"

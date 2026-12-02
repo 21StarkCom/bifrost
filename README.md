@@ -281,13 +281,13 @@ Repos can override the enabled agents and nothing else: the walk above lives onl
 
 bifrost is the skills layer of the 21StarkCom fleet. The rest of the fleet, by name and role:
 
-- **alfred**: the STARK ticket board that /stark-ticket and /stark-rules-optimizer write to.
+- **alfred**: the STARK ticket board that /stark-ticket, /stark-author, /stark-build, /stark-bury and /stark-rules-optimizer use.
 - **ticketctl**: the ticket CLI for Jira and ClickUp that the stark-factory workers bind to and write with.
 - **mux-control** (`muxctl`): places the agents' tabs, carries their messages and tears them down.
 - **valkyrie** (in idun): launches the stark-factory workers, and watches, messages and stops them by its host contract.
 - **ghx**: opens and merges PRs.
 - **slackctl**: the Slack Lists CLI that /stark-factory-run-list writes the List of a run with.
-- **frigg**: the repo registry.
+- **frigg**: the vendor CLI that /stark-rich-text sends Slack and Jira text with.
 - **brain** (in atlas): the second-brain engine /stark-adr writes through.
 - **goldfinger**: the desktop-automation CLI. Its skill ships with goldfinger, in `Goldfinger.app`, and installs with `goldfinger skill install`.
 - **nastrond**: the graveyard /stark-bury writes to.

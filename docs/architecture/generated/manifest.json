@@ -3,7 +3,7 @@
   "inputs": {
     "floorplan.config.json": "3fadb3fc49f0030bdd90e94c613382a9c9fedb632f0a6194810c74a7f31c56ee",
     "kit/spec.c4": "5d450681d0b3a3ba7ee782a433ba78e624b5c519fc8de80af3c2152724e20ac4",
-    "model/model.c4": "ddecbf3dd880bf9d70a5b59cddc7ca8200fdcdff094b764dccbeb14d0edd640f",
+    "model/model.c4": "5cf697cada07ca332a08f9fd2eac93c8179ec125f99ff75943b7c52de0b09614",
     "model/scan/links.c4": "21d62cb74a6bac4323af11d023567b4c99b3d41153d76d81c573ad805cf8c413",
     "model/scan/logos.c4": "6400f6645e3a49cdcb5cf9ca90ca572f71eefc39ccb731eca471200a780cfc05",
     "model/scan/stack-views.c4": "d47a69bcafe911a326a667b19db85c9a6a1358fbe0d063509952df9961ac4377",
@@ -11,17 +11,17 @@
     "model/views.c4": "6d906b321839ebbb5a5dcaf44346adc3ef0988e2f88884e6eafec3dcd2d6f826"
   },
   "outputs": {
-    "generated/llms.txt": "e628bc62b5791167979c473e532eea1e76490ff37e2a5e8a864f0615b7def7b6",
+    "generated/llms.txt": "b71f7cc7e219a0e089047728d2ade03bcfc23a4375d49c0056a378cdb2f9280d",
     "generated/mermaid/containers.mmd": "e239f9d2f8654015cf73abd38394cafbc94c1f909e677b12f86a88ecd0387f25",
     "generated/mermaid/index.mmd": "eb4b512bd4d9f8782e343efaaa6352325f310e46ccbcf902c0aacd7ee551a5df",
     "generated/mermaid/stack.mmd": "ab9d60548910458b709dc3c4912cb8424ea47538ca791f8de845dba0970cab3d",
     "generated/mermaid/tools.mmd": "7d09b146265dae5a1d3bd91db9101652f658faa949524f764af211f714b8de31",
-    "generated/model.json": "5dc5b621558b5d291d0a2b8726c571b3f48a2f55d2bc8bde05b1e4aca8440868",
+    "generated/model.json": "e26980147b0a4ef90fc651c78159cf37cd81bd1f1802c4c14f33e896d654edc8",
     "generated/png/containers.png": "b427d6061d3dc90d326d2b2fe8f3253e54d55531cf1f745d00ebc11b02deb20e",
-    "generated/png/index.png": "99eba5e28ad8d31a2fac088d88d97d438aa3ee2044bf6c2dba19473596a69345",
+    "generated/png/index.png": "35cf1145c7d26e9d7bea27e6b3e53af7f671ae6ce35f227a73e0a6b35c9a0e12",
     "generated/png/stack.png": "e528df1f3429437c3834807d7ce62a9f8a94d463da6a634ca506ede63847f255",
     "generated/png/tools.png": "1af2e30f758b6344ef83dc263d8a74d7536a9fef85769436d8a99654604e926d",
-    "generated/site/404.html": "332307b0aa71f227473bfdc803dfe133602fc4d82b0ed87418b685987210afd1",
-    "generated/site/index.html": "332307b0aa71f227473bfdc803dfe133602fc4d82b0ed87418b685987210afd1"
+    "generated/site/404.html": "f17a4ffc3b67e2cc87d33c50e30e5759769e210ec1ad9d022fc17c6fcb348c0c",
+    "generated/site/index.html": "f17a4ffc3b67e2cc87d33c50e30e5759769e210ec1ad9d022fc17c6fcb348c0c"
   }
 }

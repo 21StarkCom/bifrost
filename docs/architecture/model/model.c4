@@ -14,7 +14,7 @@ model {
   }
 
   bifrost = softwareSystem 'Bifröst' {
-    description 'The skills layer of the 21Stark fleet: 34 skills in seven Claude Code plugins, the TypeScript tools that they call, three hooks and four mods, served from source as a Claude Code marketplace.'
+    description 'The skills layer of the 21Stark fleet: 29 skills in seven Claude Code plugins, the TypeScript tools that they call, three hooks and four mods, served from source as a Claude Code marketplace.'
 
     skills = container 'Skill plugins' {
       technology 'Markdown, Claude Code plugins'
