@@ -6,9 +6,9 @@ skill that an option changes reads them once, at its start.
 
 | Option | Default | What it changes |
 |---|---|---|
-| `max_workers` | `3` | The default of `--max-workers`: the Executors alive at once in each Orchestrator. The Orchestrator and the Supervisor read it. An explicit `--max-workers N` wins. |
+| `max_workers` | `3` | The default of `--max-workers`: the Executors alive at once in each Orchestrator. The Orchestrator and the Supervisor read it. An explicit `--max-workers N` wins, except a `3` that valkyrie launches: it gives the option ([the launch doc](launch.md#4-launch-once)). |
 | `code_host_cli` | `gh` | The CLI of each code-host command: [The code host](#the-code-host). |
-| `slack_list` | `false` | When `true`, a Supervisor, and an Orchestrator with no leader, start [`/stark-factory-run-list`](../skills/stark-factory-run-list/SKILL.md) at the start of each run. |
+| `slack_list` | `false` | When `true`, a Supervisor, and an Orchestrator with no leader, start [`/stark-factory-run-list`](../skills/stark-factory-run-list/SKILL.md) (`$stark-factory-run-list` on Codex) at the start of each run. |
 
 ## Read them
 
@@ -29,6 +29,8 @@ node "$(realpath "<base directory>/../../tools")/factory_options.ts"
   `{"max_workers":3,"code_host_cli":"gh","slack_list":false}`.
 - A value that is missing or bad is its default, and the tool names it on
   stderr. When the tool fails, each option is its default.
+- The tool reads only the user settings file. A value that managed settings
+  or `--settings` give does not reach it: set the option in the dialog.
 - `get <option>` prints one value, bare.
 
 To set an option, use the options dialog (`/plugin`, then the plugin, then
@@ -56,7 +58,9 @@ Open your PR as a draft, and print its URL.
 - **`ghx`:** `ghx pr-open`. It commits, pushes, and opens a draft PR.
 - **`gh`:** three commands, in order, on your ticket's branch, never on the
   base:
-  1. `git add -A`, then `git commit -m '<message>'`.
+  1. `git add -A`, then `git commit -m '<message>'`. When
+     `git status --porcelain` prints nothing, your work is committed
+     already: skip the commit.
   2. `git push -u origin HEAD`.
   3. `gh pr create --draft --base <base> --title '<title>' --body-file <file>`.
      The title names your ticket: `feat(<ticket>): <summary>`. Write the
@@ -71,7 +75,9 @@ Make the PR ready, wait for its checks, and squash-merge it.
 - **`ghx`:** `ghx pr-merge <n>`. It rebases, makes the PR ready, waits for
   green, merges, and prints the merge sha. Its exit codes are in
   [the spine's merge contention](worker-spine.md#4-the-spine).
-- **`gh`:** five commands, in order:
+- **`gh`:** five commands, in order. First read whether the base has a merge
+  queue: it has one when `mergeQueue` is not `null` in
+  `gh api graphql -f query='query { repository(owner: "<owner>", name: "<repo>") { mergeQueue(branch: "<base>") { id } } }'`.
   1. On a base with no merge queue, rebase: `git fetch origin <base>`, then
      `git rebase origin/<base>`, then `git push --force-with-lease`. A base
      with a merge queue gets no rebase: the queue tests the merge.
@@ -99,10 +105,15 @@ The merge contention of `gh`:
 - A merge that `gh` refuses because the head is behind the base
   (`mergeStateStatus` `BEHIND`), or because the head changed, is
   contention: run the five steps again.
-- A PR that is still `OPEN` after the queue wait: read
-  `gh pr view <n> --json mergeStateStatus,statusCheckRollup`. A failed check
-  or a stale base is contention: rebase, push, and run the five steps again.
-  Anything else is a `blocked` stop that names the PR.
+- A PR that is still `OPEN` after the queue wait: first read whether it is
+  still in the queue:
+  `gh api graphql -f query='query { repository(owner: "<owner>", name: "<repo>") { pullRequest(number: <n>) { isInMergeQueue } } }' --jq .data.repository.pullRequest.isInMergeQueue`.
+  - `true`: run the wait again, as it is. Never rebase or push it: a new
+    head drops it from the queue.
+  - `false`: read `gh pr view <n> --json mergeStateStatus,statusCheckRollup`.
+    A failed check or a stale base is contention: rebase, push, and run the
+    five steps again. With neither, someone took it out of the queue by
+    hand, and it stays out: a `blocked` stop that names the PR.
 
 ### `cleanup`
 

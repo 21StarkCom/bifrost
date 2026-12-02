@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
-import { type OptionSpec, coerceOption, resolveOptions, storedOptions } from "./factory_options.ts";
+import { type OptionSpec, coerceOption, installMarketplace, resolveOptions, storedOptions } from "./factory_options.ts";
 
 const tool = path.join(import.meta.dirname, "factory_options.ts");
 const manifest = JSON.parse(
@@ -19,10 +19,14 @@ function run(settings: unknown, ...args: string[]) {
   if (settings !== undefined) {
     fs.writeFileSync(path.join(config, "settings.json"), typeof settings === "string" ? settings : JSON.stringify(settings));
   }
-  const r = spawnSync(process.execPath, [tool, ...args], {
-    cwd: dir, env: { HOME: dir, PATH: "/usr/bin:/bin", CLAUDE_CONFIG_DIR: config }, encoding: "utf8", timeout: 30_000,
-  });
-  return { status: r.status, stdout: r.stdout, stderr: r.stderr };
+  try {
+    const r = spawnSync(process.execPath, [tool, ...args], {
+      cwd: dir, env: { HOME: dir, PATH: "/usr/bin:/bin", CLAUDE_CONFIG_DIR: config }, encoding: "utf8", timeout: 30_000,
+    });
+    return { status: r.status, stdout: r.stdout, stderr: r.stderr };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 test("plugin.json declares the three options the skills read, with the defaults they name", () => {
@@ -110,11 +114,24 @@ test("coerceOption reads the string forms that a settings file can hold", () => 
   assert.equal(coerceOption(s, 1), null);
 });
 
+test("installMarketplace reads the marketplace of a cache install, and null elsewhere", () => {
+  assert.equal(installMarketplace("/u/.claude/plugins/cache/bifrost/stark-factory/0.7.0", "stark-factory"), "bifrost");
+  assert.equal(installMarketplace("/u/Code/bifrost/plugins/stark-factory", "stark-factory"), null);
+  assert.equal(installMarketplace("/u/.claude/plugins/cache/bifrost/other/0.7.0", "stark-factory"), null);
+});
+
 test("storedOptions and resolveOptions survive odd settings shapes", () => {
   assert.deepEqual(storedOptions(null, "stark-factory"), { id: null, options: undefined });
   assert.deepEqual(storedOptions({ pluginConfigs: [] }, "stark-factory"), { id: null, options: undefined });
   assert.deepEqual(storedOptions({ pluginConfigs: { "stark-factory@x": {} } }, "stark-factory"), { id: "stark-factory@x", options: undefined });
   assert.deepEqual(storedOptions({ pluginConfigs: { "stark-factory-progress@x": { options: { a: 1 } } } }, "stark-factory"), { id: null, options: undefined });
+  const both = { pluginConfigs: {
+    "stark-factory@a-old": { options: { max_workers: 2 } },
+    "stark-factory@bifrost": { options: { max_workers: 6 } },
+  } };
+  assert.equal(storedOptions(both, "stark-factory", "bifrost").id, "stark-factory@bifrost");
+  assert.equal(storedOptions(both, "stark-factory", "gone").id, "stark-factory@a-old");
+  assert.equal(storedOptions(both, "stark-factory").id, "stark-factory@a-old");
   const { values, notes } = resolveOptions(manifest.userConfig, { max_workers: "", slack_list: null });
   assert.deepEqual(values, { max_workers: 3, code_host_cli: "gh", slack_list: false });
   assert.deepEqual(notes, []);

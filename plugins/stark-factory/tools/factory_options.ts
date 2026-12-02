@@ -28,7 +28,8 @@ of each option that has no valid value. Claude and Codex both read them here.
 
 Source: pluginConfigs["<plugin>@<marketplace>"].options in
 $CLAUDE_CONFIG_DIR/settings.json (default ~/.claude/settings.json), which the
-options dialog and \`claude plugin configure\` write. The defaults, types and
+options dialog and \`claude plugin configure\` write. The entry of the
+marketplace this copy was installed from comes first. The defaults, types and
 bounds come from userConfig in the plugin's .claude-plugin/plugin.json.
 `;
 
@@ -84,14 +85,23 @@ export function resolveOptions(
   return { values, notes };
 }
 
-/** The stored options of `plugin`: the first `<plugin>@<marketplace>` entry of pluginConfigs, by name. */
+/**
+ * The stored options of `plugin`: the `<plugin>@<marketplace>` entry of the
+ * marketplace this copy was installed from, when that is known and stored;
+ * else the first `<plugin>@…` entry of pluginConfigs, by name. Claude leaves an
+ * uninstalled plugin's entry in place, so the installed marketplace comes first.
+ */
 export function storedOptions(
   settings: unknown,
   plugin: string,
+  marketplace?: string | null,
 ): { id: string | null; options: Record<string, unknown> | undefined } {
   const configs = (settings as { pluginConfigs?: unknown } | null)?.pluginConfigs;
-  if (!configs || typeof configs !== "object") return { id: null, options: undefined };
-  const id = Object.keys(configs).sort().find((k) => k.startsWith(`${plugin}@`)) ?? null;
+  if (!configs || typeof configs !== "object" || Array.isArray(configs)) return { id: null, options: undefined };
+  const own = marketplace ? `${plugin}@${marketplace}` : null;
+  const id = own && Object.hasOwn(configs, own)
+    ? own
+    : Object.keys(configs).sort().find((k) => k.startsWith(`${plugin}@`)) ?? null;
   if (!id) return { id: null, options: undefined };
   const options = (configs as Record<string, { options?: unknown }>)[id]?.options;
   return { id, options: options && typeof options === "object" ? (options as Record<string, unknown>) : undefined };
@@ -99,6 +109,17 @@ export function storedOptions(
 
 function readJson(file: string): unknown {
   return JSON.parse(fs.readFileSync(file, "utf8"));
+}
+
+/**
+ * The marketplace of an install under `…/plugins/cache/<marketplace>/<plugin>/<version>`,
+ * or null for any other layout, such as a checkout or a Codex link.
+ */
+export function installMarketplace(pluginRoot: string, plugin: string): string | null {
+  const pluginDir = path.dirname(pluginRoot);
+  const marketDir = path.dirname(pluginDir);
+  if (path.basename(pluginDir) !== plugin || path.basename(path.dirname(marketDir)) !== "cache") return null;
+  return path.basename(marketDir);
 }
 
 function settingsFile(): string {
@@ -145,7 +166,8 @@ export function main(argv: string[]): number {
       process.stderr.write(`factory_options: ${file} is not readable JSON, so each option is its default: ${(err as Error).message}\n`);
     }
   }
-  const { options } = storedOptions(settings, manifest.name ?? "");
+  const plugin = manifest.name ?? "";
+  const { options } = storedOptions(settings, plugin, installMarketplace(pluginRoot, plugin));
   const { values, notes } = resolveOptions(specs, options);
   for (const note of notes) process.stderr.write(`factory_options: ${note}\n`);
 
