@@ -44,9 +44,7 @@ tells you to stop; there is no other verb.
 
 When the operator asks for a Slack List of the run, follow
 [`/stark-factory-run-list`](../stark-factory-run-list/SKILL.md) with your launch id.
-With the `slack_list` [option](#options) on, start it at step 1 with no
-request, once the run file exists. With a [leader](#leader), start none: your
-leader, a Supervisor, keeps the List of the run.
+The `slack_list` [option](#options) starts it with no request.
 
 ## New tab
 
@@ -77,15 +75,11 @@ leader's word is the one exception to the peer rules in
 ## Options
 
 Read the plugin's options once, before step 1, by
-[the options doc](../../docs/options.md#read-them). Keep the three values for
-the run:
-
-- `max_workers` is your `--max-workers` when the kickoff names none.
-- `code_host_cli` picks the CLI of each `gh` command here and in the
-  references, and the form of step 6's `cleanup`, by
-  [the code host](../../docs/options.md#the-code-host).
-- `slack_list` starts the run's Slack List at step 1, unless you have a
-  leader, by [Arguments](#arguments).
+[the options doc](../../docs/options.md#read-them), and keep them for the run:
+`max_workers` is your `--max-workers` when the kickoff names none,
+`code_host_cli` picks the CLI of each `gh` command and of step 6's
+`cleanup` ([the code host](../../docs/options.md#the-code-host)), and
+`slack_list` starts the run's Slack List at step 1.
 
 ## Protocol
 
@@ -106,11 +100,10 @@ the run:
    split. Then write the run's [progress file](#progress-pane) with every ticket in
    scope, and write it again whenever a split adds one. Append a line to the
    run's [log](#progress-pane) for the start, and for each ticket that joins
-   or splits. With the `slack_list` [option](#options) on and no
-   [leader](#leader), start the run's Slack List now, by
-   [`/stark-factory-run-list`](../stark-factory-run-list/SKILL.md) with your
-   launch id; a List that fails to start costs one line in step 6's report,
-   and never holds the run. On a Jira epic, move it to In Progress now, and at step 6 to
+   or splits. With `slack_list` on and no [leader](#leader) (a Supervisor
+   keeps its own List), start the run's Slack List now by
+   `/stark-factory-run-list <launch id>`; a failed start costs one line in
+   step 6's report. On a Jira epic, move it to In Progress now, and at step 6 to
    Done, by [the spine's Jira statuses](../../docs/worker-spine.md#jira-statuses).
    Comment on it at steps 1, 3, 4, 5 and 6, the moment each point lands, by
    [the spine's Jira progress comments](../../docs/worker-spine.md#jira-progress-comments).
