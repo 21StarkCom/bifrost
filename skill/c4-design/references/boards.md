@@ -5,15 +5,18 @@ Read from [the c4-design skill](../SKILL.md#code-keys-flows-deployments-and-logo
 A **board** is a page of the floorplan studio that shows one document of the repo, an odin playbook or a design
 spec, as flows. The operator plays a scenario on it, walks it step by step, and changes it. A board is not the C4
 model: a change of a container, a system or a relationship stays in the loop of the skill. The design is
-`docs/specs/2026-11-22-boards-spec.md` in draupnir.
+`docs/specs/2026-11-22-boards-spec.md` in draupnir, and for a design as a flow chart with a review,
+`docs/specs/2026-12-01-flow-review-spec.md`.
 
 ## When to open a board
 
-Open a board when the operator wants to see, to play with or to change a playbook or a spec. The document must
-match a glob of `boards.include` of the project config, from the git top level. The default globs are
-`playbooks/*.md` and `docs/specs/*.md`.
+Open a board when the operator wants to see, to play with or to change a playbook or a spec, and when you show a
+design as a flow ([below](#show-a-design-as-a-flow)). The document must match a glob of `boards.include` of the
+project config, from the git top level. The default globs are `agents/*/*.md`, `playbooks/*.md` and
+`docs/specs/*.md`.
 
-The board needs floorplan 0.17.0 or later: `floorplan board --help` prints the help of the verb. With an older
+The board needs floorplan 0.17.0 or later: `floorplan board --help` prints the help of the verb. A spec drawn as a
+flow chart needs 0.20.0, and the review bar 0.21.0: `floorplan --version` prints the version. With an older
 floorplan, install the new one by item 2 of the skill's "Before you start".
 
 ## The two files
@@ -24,12 +27,16 @@ floorplan, install the new one by item 2 of the skill's "Before you start".
 - **A playbook fixes its process in its text:** the front matter, the numbered steps, the rules and each `{% if %}`
   branch. The board reads them. Its flow file only refines nodes of that text, and has no `flows`: a second copy
   of the wiring would drift.
-- **A spec is prose.** You write each flow of the spec in its flow file.
+- **A spec is prose.** You write its flow in its flow file: one flow chart in `flow`
+  ([below](#show-a-design-as-a-flow)), or small flows in `flows`, one band each
+  ([below](#write-a-flow-file-of-bands)). With both keys, the board draws `flow` and warns.
 - **No flow file is needed.** With none, the board shows the automatic map of the text alone.
 
 ## The tools
 
-Pass the absolute project folder as `dir`, as for each `floorplan` MCP tool. `doc` is the path of the document from
+Pass the absolute project folder as `dir`, as for each `floorplan` MCP tool: the folder of `floorplan.config.json`,
+such as `<repo>/docs/architecture`. A repo with no project refuses: run `floorplan init` there first. `doc` is the
+path of the document from
 the git top level, with `/` between its parts and no `..`: `agents/a11y/a11y-audit.md`. Each tool refuses a doc
 outside the git top level, and a doc that no glob matches.
 
@@ -50,11 +57,101 @@ outside the git top level, and a doc that no glob matches.
    `floorplan board` does not return: run it in the background, and read its `url` and `pid` lines.
 4. The studio runs until `studio_stop` with the `pid`, or until the MCP server exits.
 
-## Write a flow file
+## Show a design as a flow
 
-1. Run `board_read` with `dir` and `doc`. It answers `{dir, doc, kind, flowFile, nodes, problems, inputs}`: each
-   node with its `id`, `kind`, `title` and `lines`, and each input of the scenario with its `id`, `label`, `type`,
-   `options` and start `value`.
+A spec whose flow file holds `flow` draws as one flow chart. Show a design to the operator on it, walk its cases,
+and ask the questions of a review there ([threads.md](threads.md#run-a-review)).
+
+1. **Have a spec.** The design is a spec, `docs/specs/<name>.md`. With no spec, write a short one first: a `#`
+   title and one line for the goal.
+2. **Write `docs/specs/<name>.flow.json`** beside it with your file tools: `"schema": "flow/3"`, the top `lanes`,
+   and the key `flow` with `nodes`, `lines` and `scenarios`, in [the form below](#the-form-of-flow).
+3. **Run `board_read`** with `dir` and `doc`. Fix the flow file, and run it again, until `problems` holds no
+   problem of the flow file ([below](#the-problems-of-flow)). `graph` lists each node of the chart with its `id`,
+   `kind`, `title`, `lane`, `out` (its ways out) and `threadNodes`.
+4. **Run `board_open`** with `dir` and `doc`, by [Open a board](#open-a-board). The chart opens in the view
+   **Down**; **Across** and **Tree** are the other views. The scenario bar lists the scenarios.
+5. **Give the operator the `url`**, and ask your questions by [threads.md](threads.md#run-a-review).
+
+### The form of `flow`
+
+```json
+{
+  "schema": "flow/3",
+  "lanes": [{ "id": "code", "title": "Planner (code)", "hint": "In the pod" },
+            { "id": "model", "title": "Models", "hint": "Haiku to match" }],
+  "flow": {
+    "nodes": [
+      { "id": "start", "kind": "start", "lane": "code", "chips": ["question"] },
+      { "id": "match", "kind": "tool", "lane": "model", "sub": "about 1 to 2 s", "tool": "match_recipe" },
+      { "id": "found", "kind": "if", "lane": "code", "title": "A recipe fits?", "quotes": ["When a recipe fits"],
+        "exits": [{ "id": "yes", "text": "recipe found" }, { "id": "no", "text": "no recipe", "tone": "warn" }] },
+      { "id": "answer", "kind": "answer", "lane": "code", "text": "Text and blocks, with the meanings it used." },
+      { "id": "loop", "kind": "stop", "lane": "model", "title": "Tool loop of today" }
+    ],
+    "lines": [{ "from": "start", "to": "match" }, { "from": "match", "to": "found" },
+              { "from": "found", "exit": "yes", "to": "answer" }, { "from": "found", "exit": "no", "to": "loop" }],
+    "scenarios": [{ "id": "known", "name": "A known question", "text": "question = AI cost of a team",
+                    "picks": { "found": "yes" }, "expect": { "end": "answer", "avoids": ["loop"] } }]
+  }
+}
+```
+
+| Key | Form |
+| --- | --- |
+| `schema` | `"flow/3"`. The board also reads `flow/1` and `flow/2`, but a key of `flow/3` in them is a fault. |
+| `lanes` | `[{ id, title, hint }]`, each key required. The chart and the bands of `flows` share the list. |
+| `flow.nodes` | `[{ id, kind, title?, quotes?, exits?, when?, limit?, tool?, lane?, sub?, chips?, text? }]` |
+| `flow.lines` | `[{ from, to, exit?, back? }]`. `exit` is the way out of a junction that the line leaves. `back: true` marks a way back to an earlier node, out of an Again. |
+| `flow.scenarios` | `[{ id, name, text?, picks?, expect }]`: named test cases. |
+
+A node:
+
+- **`kind`** is one of `start`, `answer`, `stop`, `step`, `tool`, `rules`, `if`, `switch`, `again`, `each`,
+  `join`, `send` and `wait`. `id` is new in the flow, and `board_point` and `thread_post` take it.
+- **`quotes`** binds the node to lines of the spec, each [a quote](#the-form) of its text. The node shows those
+  lines.
+- **`text`** is the words of the node when no quote binds: plain text, 600 characters at most. When its quotes
+  bind too, the spec's text wins, and `board_read` reports it.
+- **`title`** is the words on the card. With none, the card takes the title of its first quote, or the name of
+  its kind.
+- **`lane`** names an entry of the top `lanes`. The card shows the title and the colour of the lane: a lane is a
+  tag on the card, not a band.
+- **`sub`** is the second line of the card, 60 characters at most. **`chips`** are short code words on the card:
+  the params of a Start, the keys of an Answer.
+- **`exits`** are the ways out of an `if` or a `switch`, in order: `{ id, text?, tone? }`, with `tone` `warn` or
+  `bad`. An If with no `exits` has `no` and `yes`. Give each way out one line, with its `exit`.
+- **`when`** is the rule of an If in words: a spec shows it and does not test it. **`limit`** is the limit of an
+  Again or a Wait in words (`1 time`, `24 hours`). **`tool`** is the tool of a Tool step.
+
+A scenario:
+
+- **`picks`** maps the id of a junction to the id of one of its ways out. A junction that no pick names takes its
+  first way out.
+- **`expect`** holds `end`, the id of an Answer or a Stop, and can hold `passes` and `avoids`, lists of node ids.
+  The walk takes no way back. At its end the bar says "as expected", or names the first part of `expect` that
+  failed.
+- **`text`** is one line: the facts of the case.
+
+### The problems of `flow`
+
+`board_read` lists these problems of `flow`. Fix each one:
+
+- **A fault of the file**, by [the list below](#the-problems-of-a-flow-file). The board then shows the text alone.
+- **A stale quote:** no line of the spec holds the quote. Copy the words of the line again.
+- **An unknown lane:** a `lane` that the top `lanes` does not hold.
+- **A bad pick:** a pick names no junction, or no way out of it.
+- **A bad `expect`:** a node that the flow does not hold, or an `end` that is not an Answer or a Stop.
+- **Two texts:** a node with `text` whose quotes bind too.
+
+## Write a flow file of bands
+
+`flows` draws a spec as bands: small flows, one band each. The top `lanes` and `nodes` of this form refine the
+nodes of the text, in a playbook or in a spec.
+
+1. Run `board_read` with `dir` and `doc`. It answers `{dir, doc, kind, flowFile, nodes, graph, problems, inputs}`:
+   each node with its `id`, `kind`, `title` and `lines`, and each input of the scenario with its `id`, `label`,
+   `type`, `options` and start `value`.
 2. Read the document. Find each process that the operator wants to see, and each place where it goes two ways.
 3. Write `<name>.flow.json` next to the document with your own file tools, in the form below.
 4. Run `board_read` again. Fix the flow file, and run it again, until `problems` holds no problem of the flow file
@@ -96,7 +193,7 @@ The form is `flow/1` of `@21starkcom/board/core`. The reader refuses each key th
 
 | Key | Form |
 | --- | --- |
-| `schema` | `"flow/1"`. The board reads no other value. |
+| `schema` | `"flow/1"`. A file that holds `flow` is `flow/3` ([above](#the-form-of-flow)). |
 | `lanes` | Optional: `[{ id, title, hint }]`, each key required. A lane of the board, such as the person. |
 | `nodes` | Optional: `[{ quote, lane?, title?, when?, then?, exit? }]`. One entry refines one node of the text. |
 | `flows` | Optional: `[{ id, title, hint?, lanes, inputs?, nodes, edges }]`. One flow is one band of the board. |
@@ -130,8 +227,8 @@ The form is `flow/1` of `@21starkcom/board/core`. The reader refuses each key th
 `board_read` lists four problems of a flow file, and one fault that stops the reader. The message of each one names
 the flow file, or asks Claude to add the missing way of a rule. Fix each one:
 
-- **A fault of the file:** not JSON, a `schema` other than `flow/1`, a key of the wrong type, or a key that the form
-  does not name. The board then shows the text alone.
+- **A fault of the file:** not JSON, a `schema` other than `flow/1`, `flow/2` and `flow/3`, a key of `flow/3` in an
+  older schema, a key of the wrong type, or a key that the form does not name. The board then shows the text alone.
 - **A stale quote:** no node of the text holds the quote. Copy the words of the line again.
 - **An unknown lane:** a node of a flow names a lane that its flow does not have.
 - **A rule with one way out:** the rule has fewer than two edges out.
