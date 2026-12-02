@@ -56,6 +56,7 @@ Every entry in `.claude-plugin/marketplace.json` points at `./`, so an installed
 /plugin install stark-analyze@bifrost    # then stark-plan, stark-implement, stark-ops, ...
 /plugin install stark-constitution --marketplace 21StarkCom/bifrost
 /plugin install stark-design --marketplace 21StarkCom/bifrost
+/plugin install stark-factory --marketplace 21StarkCom/bifrost
 /plugin install stark-implement --marketplace 21StarkCom/bifrost
 /plugin install stark-plan --marketplace 21StarkCom/bifrost
 /plugin install stark-write --marketplace 21StarkCom/bifrost

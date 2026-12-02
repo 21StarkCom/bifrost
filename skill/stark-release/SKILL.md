@@ -27,7 +27,7 @@ Must be on a clean main branch:
 ```bash
 # Use user's PAT for all release operations (PRs, tags, releases show as user)
 unset GH_TOKEN
-REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner)
+REPO=$(ghx repo view --json nameWithOwner -q .nameWithOwner)
 
 git checkout main && git pull --rebase origin main
 git status --porcelain  # must be empty
@@ -266,8 +266,8 @@ A release PR needs no ticket.
 ```bash
 NOTES=$(mktemp)   # write the CHANGELOG section of v${NEXT_VERSION} into this file
 ghx pr-open --no-ticket --title "release: v${NEXT_VERSION}" --body-file "$NOTES"
-PR=$(gh pr view --json number -q .number)
-gh pr diff "$PR" --name-only   # only CHANGELOG.md and the version files
+PR=$(ghx pr view --json number -q .number)
+ghx pr diff "$PR" --name-only   # only CHANGELOG.md and the version files
 ghx pr-merge "$PR" --skip-changelog
 ```
 
@@ -282,7 +282,7 @@ ghx pr-merge "$PR" --skip-changelog
 
 ```bash
 git fetch origin main
-MERGE_SHA=$(gh pr view "$PR" --json mergeCommit -q .mergeCommit.oid)
+MERGE_SHA=$(ghx pr view "$PR" --json mergeCommit -q .mergeCommit.oid)
 git merge-base --is-ancestor "$MERGE_SHA" origin/main   # must succeed
 git tag -a "v${NEXT_VERSION}" "$MERGE_SHA" -m "Release v${NEXT_VERSION}
 
@@ -308,11 +308,11 @@ if grep -lE '^\s*-\s*"v\*\.\*\.\*"' .github/workflows/*.y*ml 2>/dev/null | \
   echo "Tag-triggered release workflow detected — workflow will create the GH Release."
   RELEASE_URL="https://github.com/${REPO}/releases/tag/v${NEXT_VERSION}"
 else
-  gh release create v${NEXT_VERSION} \
+  ghx release create v${NEXT_VERSION} \
     --repo $REPO \
     --title "v${NEXT_VERSION}" \
     --notes "[CHANGELOG content for this version, formatted as markdown]"
-  RELEASE_URL="(from gh release create output)"
+  RELEASE_URL="(from ghx release create output)"
 fi
 ```
 
@@ -346,6 +346,6 @@ Tagged:     [merge commit hash]
 | Tag already exists | When it points at `origin/main`, stop: the release exists. Otherwise take the next free version of the same bump, and name the taken tag in the summary. |
 | `ghx pr-merge` fails (red check, conflict) | Fix the cause on the release branch, push with `ghx pr-open`, and run `ghx pr-merge` again. |
 | Tag push fails | Run `git fetch --tags origin`. When the tag is there, use the "Tag already exists" row; otherwise push the tag again. |
-| `gh` auth fails | Verify `gh auth status` — user's PAT must be active |
+| `gh` auth fails | Verify `ghx auth status` — user's PAT must be active |
 | Release workflow + skill both try to create the GH Release | Skill must skip Step 9 when `.github/workflows/*.yml` has a `v*.*.*` tag trigger that runs `gh release create`. See Step 9. |
 | TF drift detected (Step 1.5) | Stop. A `terraform apply` run by hand needs the operator's GO: end on `Needs you (GO: terraform apply in infra/terraform)`, then re-run `/stark-release`. Do not skip the check: CD's drift check runs after the migration and leaves the env half-deployed. |

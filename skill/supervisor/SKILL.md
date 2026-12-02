@@ -177,7 +177,7 @@ rules for a line. A write that fails costs one line and never holds the run.
      down. Part 1 of the tick, which ran before you act on this wake, finds
      the free slot.
 6. **Relay a cleared shared block.** When a shared-block ticket reaches done,
-   confirm its PR is `MERGED` (`gh pr view <url> --json state`). Then tell
+   confirm its PR is `MERGED` (`ghx pr view <url> --json state`). Then tell
    each Orchestrator that waits on it, by [the route](#the-route), to rerun
    its `start`.
 7. **Fill a free slot.** A slot is free when an Orchestrator deletes its run

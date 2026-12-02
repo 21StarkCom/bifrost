@@ -12,8 +12,8 @@ keep them for the rest of the run:
   either alone can show nothing while the other requires a check:
 
   ```
-  gh api repos/<owner>/<repo>/rules/branches/<base> --jq '[.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context]'
-  gh api repos/<owner>/<repo>/branches/<base> --jq '.protection.required_status_checks.contexts'
+  ghx api repos/<owner>/<repo>/rules/branches/<base> --jq '[.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context]'
+  ghx api repos/<owner>/<repo>/branches/<base> --jq '.protection.required_status_checks.contexts'
   ```
 
   The second reads classic protection through the branch itself, which needs

@@ -8,7 +8,7 @@ repo's first Executor (step 3). An Executor merges on its own and says nothing
 before it does, so a hold sent any later can arrive after its merge ran:
 
 ```
-gh api graphql -f query='query { repository(owner: "<owner>", name: "<repo>") { mergeQueue { id } } }'
+ghx api graphql -f query='query { repository(owner: "<owner>", name: "<repo>") { mergeQueue { id } } }'
 ```
 
 `<owner>` and `<repo>` are GitHub's, from the `remote` of the urd record

@@ -35,7 +35,7 @@
       "name": "stark-constitution",
       "source": "./",
       "description": "Project setup, decision records, and session priming — scaffold a dev-docs/standards structure (template/backfill/upgrade modes), record architecture decisions (ADRs) under docs/adr/, write anything an agent reads and put each line where it loads (CLAUDE.md, AGENTS.md, .claude/rules, skills, memory), review agent files and memory notes clause by clause against the agent-doc playbook (.claude/rules, CLAUDE.md, AGENTS.md, skills, memory), and assign a session persona. Maps to spec-kit's constitution phase.",
-      "version": "0.12.0",
+      "version": "0.12.1",
       "author": {
         "name": "21 Stark AI",
         "email": "engineering@21stark.com"
@@ -61,7 +61,7 @@
       "name": "stark-design",
       "source": "./",
       "description": "Design-token architecture — build, name, theme, and govern a design-token system the way the field's canonical sources converge on it. Covers the three-tier model (primitive/semantic/component), naming grammar, OKLCH color scales, DTCG authoring, Style Dictionary pipelines, dark-mode/multi-brand/density theming, CSS-variable distribution, WCAG contrast gates, and token semver/deprecation. Also the floorplan C4 design loop: propose a model change, check it, render it, show it in the studio, ask in a studio thread or with Huginn annotate, and accept it; open the board of a playbook or a spec, write its flow file, show a design as a flow chart and run a review with questions on its nodes, and offer a patch or point at a node; and write the lens keys of the studio panel. Also the design bible: run its loop on a small surface, such as Huginn's popup (the user's jobs, a walk of today's panel, the challenge of each element, three structures, the look, the build, and rounds of stark-eye and a fresh critic); or load the rules and the playbook for one page type, such as a landing page, and run each rule's Check on the built page.",
-      "version": "0.6.1",
+      "version": "0.6.2",
       "author": {
         "name": "21 Stark AI",
         "email": "engineering@21stark.com"
@@ -87,7 +87,7 @@
       "name": "stark-factory",
       "source": "./",
       "description": "The ticket worker family for Jira tickets, run with ticketctl: the Orchestrator drives an epic or a list of tickets to done with one Executor per ticket, the Supervisor drives a list of epics with one Orchestrator for each, a Solo agent runs one ticket alone and unattended, stark-factory-ticket writes the tickets, and stark-factory-run-list mirrors an Orchestrator or Supervisor run in a Slack List. Install it beside stark-ops, which keeps its hooks and its other skills.",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "author": {
         "name": "21 Stark AI",
         "email": "engineering@21stark.com"
@@ -112,7 +112,7 @@
       "name": "stark-implement",
       "source": "./",
       "description": "Implement from an accepted spec. /stark-build runs one fresh headless session per task gated by checks the agent cannot edit, with a held-out e2e gate, one cross-vendor advisory review, and one bounded fix round for medium+ findings.",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "author": {
         "name": "21 Stark AI",
         "email": "engineering@21stark.com"
@@ -132,7 +132,7 @@
       "name": "stark-ops",
       "source": "./",
       "description": "Repository operations beyond the spec-driven pipeline — coordinate Minions with Gru, cut releases, run session start/end, hand off work across sessions, mirror a Gru or Super-Gru run in a Slack List, run one ticket solo and unattended with Agnes, send rich text to Slack, Jira and GitHub with the fleet commands, with no code that builds Block Kit or ADF, and send each task on an Office or PDF file to the plume tools, with no Python.",
-      "version": "0.72.1",
+      "version": "0.72.2",
       "author": {
         "name": "21 Stark AI",
         "email": "engineering@21stark.com"

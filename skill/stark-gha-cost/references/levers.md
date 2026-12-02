@@ -32,7 +32,7 @@ Key consequences:
 ## Visibility first — public repos are free
 
 **Public repos get unlimited free GitHub-hosted Actions minutes AND storage.**
-Check `gh api repos/O/R --jq .visibility` before treating any Actions usage as a
+Check `ghx api repos/O/R --jq .visibility` before treating any Actions usage as a
 cost. A public repo won't even appear as an Actions charge in the billing
 breakdown — so if its bill looks high, the cost is a **downstream resource**, not
 the run (next section).
@@ -69,7 +69,7 @@ right-sizing the resource will.
    Only matters once you require PR approvals, but future-proofs cheaply.
 3. **Disable CodeQL default setup if you don't use Code Security.** It burns
    Actions minutes (one analysis job per language) for a feature you turned off.
-   `gh api -X PATCH repos/OWNER/REPO/code-scanning/default-setup -f state=not-configured`.
+   `ghx api -X PATCH repos/OWNER/REPO/code-scanning/default-setup -f state=not-configured`.
    Also prune redundant languages (`javascript` + `javascript-typescript` +
    `typescript` overlap).
 4. **Reduce over-frequent crons.** An hourly stale/heartbeat cron is 720 runs/mo;
@@ -136,7 +136,7 @@ right-sizing the resource will.
   off** — it reflects product availability. The **org-tier** default is the real
   cost switch. Same for `secret_scanning_validity_checks_enabled` (won't persist
   at enterprise scope → perpetual diff; leave false).
-- **`gh issue/pr list` defaults to 30 items** — pass `--limit 200` before
+- **`ghx issue/pr list` defaults to 30 items** — pass `--limit 200` before
   trusting a completeness/count check.
 - **Disabling a workflow tied to a REQUIRED status check freezes the repo.** The
   required check never reports → no PR can merge; `enforce_admins: true` blocks

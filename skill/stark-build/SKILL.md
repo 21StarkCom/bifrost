@@ -265,7 +265,7 @@ says.
    tasks green/deviation counts, per-task check tails, evidence dir path,
    e2e outcome, blocks histogram.
 3. e2e green + CI green + advisory posted + no medium+ finding left open
-   → flip ready (`gh pr ready <n>`) unless `--stay-draft`. Anything red, or
+   → flip ready (`ghx pr ready <n>`) unless `--stay-draft`. Anything red, or
    any medium+ still open (unfixed, rejected by the fix session, or regressed)
    → stays draft. A rejection by the fix session is a claim: the runner closes
    it with a reply on its thread.

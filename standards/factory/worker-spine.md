@@ -568,7 +568,7 @@ steps 2, 4 and 5 each re-read the base and the tags:
    PR opened on `GITHUB_TOKEN` starts no workflow, so with no CI run on its
    head, run the repo's test command in your worktree; approve a run held
    `action_required` only when the chain itself does), then merge it as the
-   chain says, its required checks green (`gh pr merge <n> --squash
+   chain says, its required checks green (`ghx pr merge <n> --squash
    --match-head-commit <sha>`, `<sha>` the head you checked; `ghx pr-merge`
    refuses it, exit 37). Never push to the base: a chain step that does
    becomes this bump PR, and the tag goes on its merge commit.
@@ -580,12 +580,12 @@ steps 2, 4 and 5 each re-read the base and the tags:
    step 4 opened one), so a release script builds that commit. Then a tag
    (`git tag <tag> <merge sha>`, then `git push origin <tag>`, a tag, never a
    branch), a workflow dispatch, or the repo's release script. Watch every
-   run it starts to `completed`: `gh run list --commit <merge sha> --json
+   run it starts to `completed`: `ghx run list --commit <merge sha> --json
    databaseId,name,status,conclusion,url`, rechecking for two minutes for runs
    to appear. A run `waiting` on an environment's approval your launch
-   covers: read `gh api repos/<o>/<r>/actions/runs/<id>/pending_deployments`
+   covers: read `ghx api repos/<o>/<r>/actions/runs/<id>/pending_deployments`
    and approve each environment whose `current_user_can_approve` is `true`
-   (`gh api -X POST repos/<o>/<r>/actions/runs/<id>/pending_deployments -f
+   (`ghx api -X POST repos/<o>/<r>/actions/runs/<id>/pending_deployments -f
    state=approved -f comment='STARK-n release' -F
    'environment_ids[]=<environment.id>'`). One you cannot approve, one not
    `completed` after 60 minutes, and a failed run are `blocked`, naming its

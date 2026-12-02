@@ -42,7 +42,7 @@ missing or wrong in your report.
 The clone is `~/Code/21Stark/vault-docs`. Each path below is relative to it.
 
 1. When `~/Code/21Stark/vault-docs` does not exist, clone it:
-   `gh repo clone aryeh-stark/vault-docs ~/Code/21Stark/vault-docs`. When
+   `ghx repo clone aryeh-stark/vault-docs ~/Code/21Stark/vault-docs`. When
    `design-bible/challenge.md` does not exist in it, the clone is older than
    the loop: run `git pull --ff-only` in the clone. When the clone or the
    pull fails, or `design-bible/ATLAS.md` is still missing, print
