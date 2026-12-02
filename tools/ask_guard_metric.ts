@@ -12,6 +12,8 @@
  * the same folder, subagent folders skipped) and counts the turns that end on a
  * question: tagged by the root rules (`Needs you (<tag>): …`) or untagged.
  * Each untagged question points to a rule to fix, so it lists the newest.
+ * It counts apart the questions asked with the `AskUserQuestion` tool, which no
+ * turn end's text holds, and lists the newest of them too.
  *
  *   ask_guard_metric.ts [--week YYYY-MM-DD] [--json] [--notify]
  *   ask_guard_metric.ts --install-schedule | --uninstall-schedule
@@ -37,8 +39,8 @@ export const USAGE = `usage: ask_guard_metric.ts [--week YYYY-MM-DD] [--json] [-
 
 Counts one week (7 local days) of prompts and one-word replies in
 ~/.claude/history.jsonl, beside the baseline, and the turns that end on a
-question, tagged (Needs you (<tag>): …) or untagged, in the transcripts
-~/.claude/projects/*/*.jsonl.
+question, tagged (Needs you (<tag>): …) or untagged, and the AskUserQuestion
+calls, in the transcripts ~/.claude/projects/*/*.jsonl.
 
   --week YYYY-MM-DD     first day of the week (default: the 7 days before today)
   --json                print the result as JSON
@@ -158,10 +160,30 @@ export function isPrompt(row: any): boolean {
   return texts.length > 0 && !texts.some((t) => /^<(?!pasted_content[\s>])/.test(t.trimStart()));
 }
 
-/** The turn ends of one transcript, in file order. A later `tool_use` cancels a
- * text, across the lines one API message spans; sidechain lines are skipped. */
-export function turnEnds(lines: Iterable<string>): TurnEnd[] {
+/** The name of the tool that asks the operator a question in a dialog. */
+export const ASK_TOOL = "AskUserQuestion";
+
+/** One `AskUserQuestion` call: its `tool_use` id, the line's time, and its first question. */
+export interface AskCall {
+  id: string;
+  ts: number;
+  cwd: string;
+  sessionId: string;
+  question: string;
+}
+
+/** The first question of an `AskUserQuestion` input, on one line, or "" when it has none. */
+function firstQuestion(input: any): string {
+  const q = Array.isArray(input?.questions) ? input.questions[0]?.question : undefined;
+  return typeof q === "string" ? q.replace(/\s+/g, " ").trim() : "";
+}
+
+/** The turn ends and the `AskUserQuestion` calls of one transcript, in file order.
+ * A later `tool_use` cancels a text, across the lines one API message spans, so a
+ * turn that ends on a call is no turn end; sidechain lines are skipped. */
+export function readTranscript(lines: Iterable<string>): { ends: TurnEnd[]; asks: AskCall[] } {
   const out: TurnEnd[] = [];
+  const asks: AskCall[] = [];
   let last: TurnEnd | undefined;
   for (const line of lines) {
     // A tool result (often the largest line) never moves a turn end: skip it unparsed.
@@ -180,6 +202,10 @@ export function turnEnds(lines: Iterable<string>): TurnEnd[] {
       for (const b of blocks) {
         if (b?.type === "tool_use") {
           last = undefined;
+          if (b.name !== ASK_TOOL || typeof b.id !== "string") continue;
+          const ts = Date.parse(row.timestamp);
+          if (Number.isNaN(ts)) continue;
+          asks.push({ id: b.id, ts, cwd: String(row.cwd ?? ""), sessionId: String(row.sessionId ?? ""), question: firstQuestion(b.input) });
         } else if (b?.type === "text" && typeof b.text === "string" && b.text.trim() && typeof row.uuid === "string") {
           const ts = Date.parse(row.timestamp);
           if (Number.isNaN(ts)) continue;
@@ -192,7 +218,12 @@ export function turnEnds(lines: Iterable<string>): TurnEnd[] {
     }
   }
   if (last) out.push(last);
-  return out;
+  return { ends: out, asks };
+}
+
+/** The turn ends of one transcript, in file order. */
+export function turnEnds(lines: Iterable<string>): TurnEnd[] {
+  return readTranscript(lines).ends;
 }
 
 /** What every tagged question line starts with; the needs-you mod reads the same lead. */
@@ -228,6 +259,8 @@ export interface QuestionCounts {
   turnEnds: number;
   tagged: Record<QuestionKind, number>;
   untagged: Untagged[];
+  /** The `AskUserQuestion` calls inside the week, each `tool_use` id once. */
+  asks: AskCall[];
   /** The oldest turn end read, inside the week or not (ms), when there is one. */
   oldest?: number;
   /** A transcript last changed before the week's start is on disk, so the transcripts reach its first day. */
@@ -236,14 +269,22 @@ export interface QuestionCounts {
 
 const noKinds = () => Object.fromEntries(QUESTION_KINDS.map((k) => [k, 0])) as Record<QuestionKind, number>;
 
-/** Count the turn ends of each transcript inside the week, each `uuid` once. */
+/** Count the turn ends of each transcript inside the week, each `uuid` once,
+ * and the `AskUserQuestion` calls inside it, each `tool_use` id once. */
 export function countQuestions(transcripts: Iterable<Iterable<string>>, week: Week): QuestionCounts {
-  const out: QuestionCounts = { turnEnds: 0, tagged: noKinds(), untagged: [] };
+  const out: QuestionCounts = { turnEnds: 0, tagged: noKinds(), untagged: [], asks: [] };
   const from = week.start.getTime();
   const to = week.end.getTime();
   const seen = new Set<string>();
+  const seenAsks = new Set<string>();
   for (const lines of transcripts) {
-    for (const t of turnEnds(lines)) {
+    const { ends, asks } = readTranscript(lines);
+    for (const a of asks) {
+      if (a.ts < from || a.ts >= to || seenAsks.has(a.id)) continue;
+      seenAsks.add(a.id);
+      out.asks.push(a);
+    }
+    for (const t of ends) {
       if (seen.has(t.uuid)) continue;
       seen.add(t.uuid);
       if (out.oldest === undefined || t.ts < out.oldest) out.oldest = t.ts;
@@ -328,6 +369,10 @@ export interface QuestionReport {
   coverage: { oldest: string | null; whole_week: boolean; days: { from: string; last: string } | null };
   /** Up to 10 untagged questions, newest first: local date, last segment of `cwd`, session, line cut to 160 characters. */
   newest_untagged: { date: string; folder: string; session: string; line: string }[];
+  /** `AskUserQuestion` calls inside the week: a count of its own, never part of `untagged`. */
+  ask_user_question: number;
+  /** Up to 10 of those calls, newest first: local date, last segment of `cwd`, session, first question cut to 160 characters. */
+  newest_ask_user_question: { date: string; folder: string; session: string; question: string }[];
 }
 
 export interface Result {
@@ -373,6 +418,11 @@ export function result(week: Week, p: PromptCounts, base: PromptCounts, q: Quest
         .sort((x, y) => y.ts - x.ts)
         .slice(0, 10)
         .map((u) => ({ date: day(new Date(u.ts)), folder: path.basename(u.cwd), session: u.sessionId, line: cut(u.line, 160) })),
+      ask_user_question: q.asks.length,
+      newest_ask_user_question: [...q.asks]
+        .sort((x, y) => y.ts - x.ts)
+        .slice(0, 10)
+        .map((a) => ({ date: day(new Date(a.ts)), folder: path.basename(a.cwd), session: a.sessionId, question: cut(a.question, 160) })),
     },
   };
 }
@@ -407,12 +457,19 @@ export function render(r: Result): string {
     `  turn ends         ${n(q.turn_ends)}`,
     `  tagged questions  ${n(taggedTotal(q))} (${tagged(q)})`,
     `  untagged          ${n(q.untagged)}`,
+    `  ${ASK_TOOL}   ${n(q.ask_user_question)}`,
     `  coverage          ${q.coverage.oldest ? `oldest turn end read ${q.coverage.oldest}` : "no turn end read"}`,
     ...(note ? [`  ${note}`] : []),
     ...(q.newest_untagged.length
       ? [
           `  untagged questions, newest first (${q.newest_untagged.length} of ${n(q.untagged)}):`,
           ...q.newest_untagged.flatMap((u) => [`    ${[u.date, u.folder, u.session].filter(Boolean).join("  ")}`, `      ${u.line}`]),
+        ]
+      : []),
+    ...(q.newest_ask_user_question.length
+      ? [
+          `  ${ASK_TOOL} calls, newest first (${q.newest_ask_user_question.length} of ${n(q.ask_user_question)}):`,
+          ...q.newest_ask_user_question.flatMap((a) => [`    ${[a.date, a.folder, a.session].filter(Boolean).join("  ")}`, `      ${a.question}`]),
         ]
       : []),
   ].join("\n");
@@ -455,14 +512,15 @@ function installSchedule(): number {
   });
 }
 
-/** The push body: the week, the baseline, the question counts and the 5 newest untagged questions. */
+/** The push body: the week, the baseline, the question counts with the `AskUserQuestion` calls,
+ * and the 5 newest untagged questions. */
 export function notifyBody(r: Result): string {
   const q = r.questions;
   const note = coverageNote(q);
   return [
     `Week ${r.week.start} to ${r.week.last}: ${n(r.prompts)} prompts, ${r.go} go. ` +
       `Baseline ${BASELINE.week}: ${BASELINE.replies} replies, ${BASELINE.go} go, ${n(BASELINE.prompts)} prompts.`,
-    `Questions: ${n(taggedTotal(q))} tagged (${tagged(q)}), ${n(q.untagged)} untagged.` + (note ? ` Note: ${note}.` : ""),
+    `Questions: ${n(taggedTotal(q))} tagged (${tagged(q)}), ${n(q.untagged)} untagged, ${n(q.ask_user_question)} ${ASK_TOOL}.` + (note ? ` Note: ${note}.` : ""),
     ...q.newest_untagged.slice(0, 5).map((u) => `${[u.date, u.folder].filter(Boolean).join(" ")}: ${u.line}`),
   ].join("\n");
 }
