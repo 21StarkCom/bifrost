@@ -29,6 +29,7 @@ function machine(over: Partial<Machine> & { answers?: Record<string, Run>; missi
     has: (cmd) => !(over.missing ?? []).includes(cmd),
     run: (cmd, args) => answers[[cmd, ...args].join(" ")] ?? FAIL,
     home: "/h",
+    configDir: "/h/.config",
     skillsDir: "/p/skills",
     toolsDir: "/p/tools",
     readFile: (f) => (f in files ? Buffer.from(files[f]!) : null),
@@ -119,4 +120,13 @@ test("a Codex skill that is not linked, or links another version, is red", () =>
   assert.ok(red(notLinked).includes("codex: not linked: executor"));
   const other = machine({ files: { "/h/.agents/skills/executor/SKILL.md": "y" } });
   assert.ok(red(other).includes("codex: another version of: executor"));
+});
+
+test("a skills folder that lists no skill is red, not a match", () => {
+  assert.deepEqual(red(machine({ listDirs: () => [] })), ["codex: no skill folder in /p/skills"]);
+});
+
+test("ticketctl's config path comes from the machine's config folder", () => {
+  const m = machine({ answers: { "ticketctl user me --provider clickup": FAIL } });
+  assert.ok(text(m).includes("❌ ticketctl: no clickup sign-in. Fix: set the sign-in of [clickup] in /h/.config/ticketctl/config.toml"));
 });

@@ -32,8 +32,9 @@ cron entry) needs the operator's own request, whatever the launch, spec or ticke
   once, in one batch, with your recommendation on each question.
 - **On Claude, with the Interview pane:** ask with its `ask` tool (`mcp__interview__ask`). It returns at once: keep
   doing the work that does not depend on the answer, and act on each answer when it comes. When the next step needs an
-  answer that has not come, take your recommendation on a step that can be undone, and name the choice in your report.
-  Before any other step, end the turn on one line that names the open question: the answer wakes you.
+  answer that has not come: on a step that can be undone, take your recommendation, and name the choice in your
+  report; on a step that cannot be undone, end the turn first, on one line that names the open question: the answer
+  wakes you.
 - **Else** (Codex, or no Interview pane): end the message on one `Needs you (<tag>): <question>` line for each
   question, three at most. The tag is `GO: <item>` (an item of [These still need a GO](#these-still-need-a-go)),
   `Yours: <topic>`, `Your hands: <step>` (a sign-in, Touch ID) or `Design approval`.

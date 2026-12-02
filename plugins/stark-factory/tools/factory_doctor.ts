@@ -39,6 +39,8 @@ export interface Machine {
   has(cmd: string): boolean;
   run(cmd: string, args: string[]): Run;
   home: string;
+  /** `$XDG_CONFIG_HOME`, else `<home>/.config`: the folder of ticketctl's config. */
+  configDir: string;
   /** The plugin's own skills/ and tools/ folders, real paths. */
   skillsDir: string;
   toolsDir: string;
@@ -109,7 +111,7 @@ export function runChecks(m: Machine): Line[] {
   else if (m.run("gh", ["auth", "status"]).status === 0) ok("gh: signed in");
   else bad("gh: not signed in", "gh auth login");
 
-  const cfg = path.join(process.env.XDG_CONFIG_HOME || path.join(m.home, ".config"), "ticketctl", "config.toml");
+  const cfg = path.join(m.configDir, "ticketctl", "config.toml");
   const hasTicketctl = m.has("ticketctl");
   if (!hasTicketctl) bad("ticketctl: not on PATH", "brew install GetEvinced/tap/ticketctl");
   else {
@@ -167,11 +169,13 @@ export function runChecks(m: Machine): Line[] {
   else if (m.has("tmux")) ok("terminal: tmux");
   else bad("terminal: neither cmux nor tmux is on PATH", "brew install tmux");
 
+  const skills = m.listDirs(m.skillsDir);
   if (!m.has("codex")) na("codex: not installed");
+  else if (skills.length === 0) bad(`codex: no skill folder in ${m.skillsDir}`, "reinstall the plugin");
   else {
     const missing: string[] = [];
     const other: string[] = [];
-    for (const name of m.listDirs(m.skillsDir)) {
+    for (const name of skills) {
       const linked = m.readFile(path.join(m.home, ".agents", "skills", name, "SKILL.md"));
       const own = m.readFile(path.join(m.skillsDir, name, "SKILL.md"));
       if (linked === null) missing.push(name);
@@ -212,6 +216,7 @@ export function realMachine(): Machine {
       return { status: r.error ? null : r.status, stdout: r.stdout ?? "" };
     },
     home: os.homedir(),
+    configDir: process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"),
     skillsDir: path.join(path.dirname(toolsDir), "skills"),
     toolsDir,
     readFile(file) {

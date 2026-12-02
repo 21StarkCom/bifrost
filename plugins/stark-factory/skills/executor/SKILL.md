@@ -103,4 +103,3 @@ anything that goes wrong in the stop as one more line.
 - **`unblocked` resumes you.** When your leader, on your checked route, or the operator in your tab sends
   `unblocked <what cleared it>`, confirm it on the real surface (the PR `MERGED`, the tag on the remote). Then fetch,
   rebase onto a moved base while your PR is open, and go on. After your merge (a §8 step), resume with no rebase.
-

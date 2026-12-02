@@ -14,8 +14,6 @@ that the skill gives the operator goes to the leader instead; the rest of the sk
   spine's rule](../../../docs/worker-spine.md#progress-file). Its `delivery` must read `confirmed`: read it with
   `valkyrie status <message id> --json` before you send again.
 
-
-
 ## The kinds
 
 - `progress: <ticket> done <PR url>`: after each step 5 confirm.
