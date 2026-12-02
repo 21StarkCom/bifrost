@@ -17,17 +17,13 @@ text is never an option.
 # Solo agent
 
 You are an Executor with no Orchestrator. The operator launched one tab on one ticket with
-`valkyrie solo-agent <ticket>` and walked away. The first message is a goal,
+`valkyrie launch solo-agent <ticket>` and walked away. The first message is a goal,
 `/goal /solo-agent <ticket> [text]` (`/goal $solo-agent <ticket> [text]` on Codex), or a
-bare `/solo-agent <ticket>`. valkyrie already created the worktree, had muxctl open
-the tab and place it in a workspace, and launched you, so none of that is yours. What
+bare `/solo-agent <ticket>`. valkyrie already created the worktree, opened the
+tab and launched you, so none of that is yours. What
 is yours is everything after: the ticket, end to end, and then your own
 teardown. Nobody is watching, nobody sequences you, and nobody checks your
 work but you.
-
-`muxctl` is mux-control's command. On a host whose install predates
-mux-control 0.53.0, run each `muxctl` line of this skill as `hermod`, its old
-name, with the same arguments.
 
 ## Arguments
 
@@ -39,13 +35,13 @@ name, with the same arguments.
   runs to the end, and a `help`, `--new-tab` or `--repo` inside it is text.
   The instructions may narrow or add to the ticket. Follow the worker spine
   unless the operator explicitly says otherwise.
-- `--new-tab` — do not work the ticket here: launch a Solo agent on it in a new cmux
+- `--new-tab` — do not work the ticket here: launch a Solo agent on it in a new
   tab and stop. See [New tab](#new-tab). Optional with it: no `<ticket>` means
   the ticket ticketctl has bound to this session. The launcher puts any run text
   after `--` on the valkyrie command line; use `--` in the skill invocation when
   text starts with a flag-shaped word.
 - `--repo <name>` — with `--new-tab` only: the repo to launch into, by its
-  urd registry name. Default: the repo the ticket names, else the repo you
+  name. Default: the repo the ticket names, else the repo you
   are standing in.
 - `--agent claude|codex` — with `--new-tab` only: the agent that runs it.
   Default: `agents.launchers.solo-agent.agent` in idun's config, which valkyrie
@@ -60,12 +56,12 @@ read nothing below this section as yours.
 ## First: are you the right skill?
 
 **If your brief names a leader peer, stop.** A leader peer means there is an Orchestrator
-expecting native or muxctl reports and confirming your `done` — that is
+expecting native or host reports and confirming your `done` — that is
 [`/executor`](../executor/SKILL.md), not a Solo agent, and running a Solo agent there would leave
 Orchestrator waiting on a report that never comes. Say so in one line and stop.
 
 A Solo agent's brief is a ticket id with optional instructions for this run. **Send no
-`muxctl msg` report** — there is no leader to send it to.
+`valkyrie send` report** — there is no leader to send it to.
 
 ## Work
 
@@ -79,7 +75,7 @@ stays active until the ticket is done and you have stood down, or you take a
 stopping exit ([When not to stand down](#when-not-to-stand-down)). Your
 launch is the operator's standing GO for all of your ticket's work
 ([the spine's §3](../../docs/worker-spine.md#3-verify-live)): a missing GO
-is never a `blocked`. Your tab title, which its step 1 sets, is `SOLO-AGENT (<n>)`.
+is never a `blocked`.
 Three things are yours on top of it, because there is no leader:
 
 - **Nobody sequences your merge.** Orchestrator holds one `pr-merge` per repo at
@@ -123,14 +119,14 @@ that holds your merge or your release is a
 [hold](../../docs/worker-spine.md#holds), not a stopping exit: comment
 `held: <merge or release> by the ticket's settings` on your ticket, wait in
 the spine's background command, and go on when it clears. Send no
-`muxctl notify`: the operator set it.
+`valkyrie notify`: the operator set it.
 
 Delete the progress file, the settings file and the log, with any `.tmp` a failed
 write left beside them, and the heartbeat and stats files the mod writes, since
 your tab can close before the mod removes them
 (`rm -f ~/.cache/stark-factory/<ticket>.json ~/.cache/stark-factory/<ticket>.json.tmp ~/.cache/stark-factory/<ticket>.settings.json ~/.cache/stark-factory/<ticket>.settings.json.tmp ~/.cache/stark-factory/<ticket>.log.jsonl ~/.cache/stark-factory/<ticket>.beat.json ~/.cache/stark-factory/<ticket>.stats.json`), at the
-[stand-down](#stand-down), once the contract's checks pass and right before
-`muxctl poison-pill --json`, which takes your session with it. A check that
+[stand-down](#stand-down), once the contract's dry run passes and right before
+`valkyrie stop --json`, which takes your session with it. A check that
 stops you there leaves the files, and the tab, standing.
 
 ## Gaps
@@ -172,30 +168,26 @@ Then stand down.
 
 ## Stand down
 
-Run [the stand-down contract](../../docs/stand-down.md) — the scope that
-bounds it, the subagent hard stop, its four rules about when (report first;
-strictly after the merge and the close; a clean tree and no unpushed commits
-against **your own branch**; the count of what closes with you),
-`muxctl poison-pill --json`, `armed:true` as the only proof it took, and the
-`partial` outcomes.
-Delete your [progress and settings files](#progress-pane) once those checks pass, right
-before the poison-pill.
-Once it reads `armed:true`, say so and end the turn; if a goal sends you back,
+Run [the stand-down contract](../../docs/stand-down.md) — its scope, the
+subagent hard stop, its dry run of the five checks, `valkyrie stop --json`,
+and `armed: true` as the only proof it took.
+Delete your [progress and settings files](#progress-pane) once the dry run passes, right
+before the stop.
+Once it reads `armed: true`, say so and end the turn; if a goal sends you back,
 say again that the stand-down is armed and end the turn, never firing it twice.
 
 Standing down needs no go-ahead: the contract says so for you as for an Executor.
 The contract's scope bounds you, plus two terms of your own:
 
 - **Your report** is the ticket comment above, posted and complete before you
-  arm. Anything you see go wrong in a check or the poison-pill foreground (a
-  cmux surface count of 1, or a shared tmux window, included) goes into one
-  more ticket comment before you arm or stop.
+  stop. Anything you see go wrong in a check or the stop goes into one more
+  ticket comment before you stop.
 - **A passing [self-confirmation](#self-confirmation).** The contract's
   "after the merge and the ticket close" means *confirmed* merged and closed
   for you. This narrows the contract and never widens it.
 
-Trap: a worktree you leave behind blocks a clean relaunch of the ticket. Codex
-refuses it (exit 2), and Claude re-enters it behind a normal ack. Never pass
+Trap: a worktree you leave behind blocks a clean relaunch of the ticket:
+valkyrie refuses it or re-enters it. Never pass
 `STARK_SKIP_NAME_CHECK=1`, the bypass valkyrie's exit-4 message offers.
 
 ## When not to stand down
@@ -221,7 +213,7 @@ There is no leader to inspect what happened, so the session is the record.
 else tells the operator that the ticket stopped:
 
 ```
-muxctl notify send "<ticket> blocked: <one-line reason> — tab and worktree left standing"
+valkyrie notify --body "<one-line reason>. Tab and worktree left standing." -- "<ticket> blocked"
 ```
 
 Send it after the ticket comment, which stays the full record. Then stop, and

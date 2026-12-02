@@ -14,6 +14,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - stark-factory now ships as its own plugin (0.6.0) with dependencies on its progress pane and Interview mod, three user options, and a `/stark-factory-doctor` setup check.
 
 ### Added
+<!-- idun:pr-merge pr=580 runId=580 sha=6e4bf4fe -->
+- stark-factory leaders wake on `valkyrie watch` events and launch, route and stand down through valkyrie's host contract v1; no `muxctl`, no timer polling.
 <!-- idun:pr-merge pr=578 runId=578 sha=2a497fc3 -->
 - stark-factory-progress 0.3.2: README no longer says the pane lacks an EI epic title; only a missing `ticketctl` hides it.
 - stark-factory 0.8.0: one spine section runs STARK (ClickUp) and EI (Jira) tickets on ticketctl's normalized states and each provider's write gate; `/stark-factory-ticket` loads a reference for each provider, the doctor checks each provider's sign-in, and the run list reads `canonical_state`.

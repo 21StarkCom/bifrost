@@ -563,6 +563,9 @@ const SHARED_WORKER_DOCS = ["launch.md", "stand-down.md", "worker-spine.md"];
 // pane-count guards below all walk it — a doc dir added to one and not the
 // other is a copy nothing reads.
 const SHARED_DOC_DIRS = ["standards", "plugins/stark-factory/docs"];
+// The dirs whose stand-down.md still counts panes by hand. The stark-factory
+// copy stands down by `valkyrie stop`, which runs the count in code (STARK-21032).
+const PANE_COUNT_DOC_DIRS = ["standards"];
 
 const LINK_SOURCES: { label: string; file: string; res: RegExp[] }[] = [
   ...SKILLS.map((name) => ({
@@ -637,7 +640,7 @@ function fencedLines(text: string): string[] {
     .filter((line, i) => prose[i] !== line && !FENCE_RE.test(line));
 }
 
-for (const dir of SHARED_DOC_DIRS) {
+for (const dir of PANE_COUNT_DOC_DIRS) {
   test(`skill smoke: ${dir}/stand-down.md — pane count is workspace-stamp independent`, () => {
     const text = fs.readFileSync(
       path.join(REPO_ROOT, ...dir.split("/"), "stand-down.md"),
@@ -689,7 +692,7 @@ for (const dir of SHARED_DOC_DIRS) {
 // cannot stand in for it, since its tmux transport makes every pane a cmux pane of
 // one surface. Claude's worktree guard refuses a `tmux` line carrying a variable,
 // and a subagent inherits `$TMUX_PANE` as it does `$CMUX_SURFACE_ID`.
-for (const dir of SHARED_DOC_DIRS) {
+for (const dir of PANE_COUNT_DOC_DIRS) {
   test(`skill smoke: ${dir}/stand-down.md — the count tries cmux, then tmux`, () => {
     const text = fs.readFileSync(path.join(REPO_ROOT, ...dir.split("/"), "stand-down.md"), "utf8");
     const commands = fencedLines(text).map((line) => line.trim());
@@ -1026,7 +1029,7 @@ test("skill smoke: gru — stands down only in its own worktree, after a finishe
 //     `solo-agent` copy `gru`, `minion` and `agnes` under new names, and
 //     `plugins/stark-factory/docs/` copies their three shared docs. Each case above that
 //     names an original file has its copy here, on the copied files. The link
-//     check and the pane-count guards reach `plugins/stark-factory/docs/` through
+//     check reaches `plugins/stark-factory/docs/` through
 //     SHARED_DOC_DIRS.
 // ---------------------------------------------------------------------------
 
@@ -1035,10 +1038,10 @@ const FACTORY_LAUNCH_DOC = path.join(FACTORY_DOCS, "launch.md");
 const FACTORY_WORKERS = ["solo-agent", "orchestrator", "executor"];
 
 test("skill smoke: plugins/stark-factory/docs/launch.md — Orchestrator is never launched on a ticket it works", () => {
-  const lines = fencedLaunchLines(FACTORY_LAUNCH_DOC, /^\s*valkyrie orchestrator\b/);
-  assert.equal(lines.length, 1, "expected exactly one fenced `valkyrie orchestrator` launch form");
+  const lines = fencedLaunchLines(FACTORY_LAUNCH_DOC, /^\s*valkyrie launch orchestrator\b/);
+  assert.equal(lines.length, 1, "expected exactly one fenced `valkyrie launch orchestrator` launch form");
   for (const line of lines) {
-    for (const operand of gruLaunchOperands(line, "orchestrator")) {
+    for (const operand of gruLaunchOperands(line, "launch orchestrator")) {
       assert.match(
         operand,
         /^(<epic>|--tickets\s+\S+)$/,
@@ -1056,7 +1059,7 @@ test("skill smoke: the stark-factory worker skills point --new-tab at their one 
     const text = fs.readFileSync(path.join(skillDir(name), "SKILL.md"), "utf8");
     assert.ok(text.includes("](../../docs/launch.md)"), `skill/${name} no longer points --new-tab at plugins/stark-factory/docs/launch.md`);
     assert.deepEqual(
-      fencedLaunchLines(path.join(skillDir(name), "SKILL.md"), /^\s*valkyrie (orchestrator|executor|solo-agent)\b/),
+      fencedLaunchLines(path.join(skillDir(name), "SKILL.md"), /^\s*valkyrie (launch )?(orchestrator|executor|solo-agent)\b/),
       [],
       `skill/${name} carries its own fenced valkyrie launch line again`,
     );
@@ -1070,15 +1073,38 @@ for (const file of ["plugins/stark-factory/skills/solo-agent/SKILL.md", "plugins
   });
 }
 
-test("skill smoke: plugins/stark-factory/docs — the poison-pill reaper does not wait for idle", () => {
-  const standDown = fs.readFileSync(path.join(FACTORY_DOCS, "stand-down.md"), "utf8").replace(/\s+/g, " ");
-  assert.ok(standDown.includes("`--timeout` (30 s by default)"), "stand-down.md no longer names the reaper's timeout");
-  assert.ok(standDown.includes("closes the tab before it touches the worktree"), "stand-down.md no longer says the reaper closes the tab first");
-  assert.doesNotMatch(
-    standDown,
-    /waits for you to go \**idle|idle detection|simply sits there|gives up \**before\** closing the tab/,
-    "stand-down.md describes the pre-forced reaper again",
-  );
+// The factory runs on host contract v1 (STARK-21032): the host's verbs launch,
+// watch, message and stop each worker, so no factory file names the backend,
+// reads a screen to guess a state, or wakes on a timer.
+const factoryFiles = (dir: string): string[] =>
+  fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return factoryFiles(full);
+    return /\.(md|ts|json)$/.test(entry.name) ? [full] : [];
+  });
+
+test("skill smoke: plugins/stark-factory — no file names the backend, a screen read or a timer wake", () => {
+  const files = factoryFiles(path.join(PLUGINS_ROOT, "stark-factory"));
+  assert.ok(files.length > 20, "the factory walk found too few files to mean anything");
+  for (const file of files) {
+    const text = fs.readFileSync(file, "utf8");
+    for (const banned of ["muxctl", "capture-pane", "read-screen", "sleep 600", "poison-pill"]) {
+      assert.ok(!text.includes(banned), `${path.relative(REPO_ROOT, file)} names \`${banned}\`: use the host contract's verbs`);
+    }
+  }
+});
+
+test("skill smoke: plugins/stark-factory/docs — the stand-down keeps only the agent's rules, and stops by valkyrie stop", () => {
+  const raw = fs.readFileSync(path.join(FACTORY_DOCS, "stand-down.md"), "utf8");
+  assert.ok(raw.trimEnd().split("\n").length <= 60, "stand-down.md grew past 60 lines: the host's stop holds the mechanics");
+  const standDown = raw.replace(/\s+/g, " ");
+  assert.ok(fencedLines(raw).some((line) => line.trim() === "valkyrie stop --json"), "stand-down.md lost its fenced `valkyrie stop --json`");
+  assert.ok(standDown.includes("`valkyrie stop --dry-run --json`"), "stand-down.md no longer reads the checks before it reports");
+  assert.ok(standDown.includes("**Report first, then stop.**"), "stand-down.md no longer reports before the stop");
+  assert.ok(standDown.includes("`armed: true` is the only proof it took"), "stand-down.md lost its one proof");
+  assert.ok(standDown.includes("**Never run it twice.**"), "stand-down.md no longer forbids a second stop");
+  assert.ok(standDown.includes("**Never on `blocked` or `follow-up … stopping`.**"), "stand-down.md stands down on a stopping exit");
+  assert.ok(standDown.includes("**Never from a subagent.**") && standDown.includes("`$TMUX_PANE`"), "stand-down.md lost its subagent hard stop");
 });
 
 test("skill smoke: plugins/stark-factory/docs — the standing GO lives in the spine's §3", () => {
@@ -1130,29 +1156,15 @@ test("skill smoke: plugins/stark-factory/docs — the progress-file rule lives i
   }
 });
 
-test("skill smoke: plugins/stark-factory/docs — the spine titles a cmux tab, else a tmux window", () => {
+test("skill smoke: plugins/stark-factory/docs — the launch titles the tab, and no worker renames it", () => {
   const spine = fs.readFileSync(path.join(FACTORY_DOCS, "worker-spine.md"), "utf8");
-  assert.match(spine, /^### Title your tab$/m, "worker-spine.md lost its Title your tab heading, which the worker skills anchor");
-  const section = /^### Title your tab\n([\s\S]*?)^### /m.exec(spine)?.[1] ?? "";
-  const lines = section.split("\n").map((line) => line.trim());
-  const cmux = lines.indexOf(`muxctl rename <surface UUID> "<ROLE> (<n>)"`);
-  const panes = lines.indexOf(`tmux display -p -t <pane id> '#{window_panes}'`);
-  const tmux = lines.indexOf(`tmux rename-window -t <pane id> "<ROLE> (<n>)"`);
-  assert.ok(cmux >= 0, "worker-spine.md's Title your tab lost its cmux rename");
-  assert.ok(panes >= 0, "worker-spine.md's Title your tab lost its tmux pane count");
-  assert.ok(tmux >= 0, "worker-spine.md's Title your tab lost its tmux rename");
-  assert.ok(cmux < panes && panes < tmux, "worker-spine.md's Title your tab must try cmux, then count the tmux window's panes, then rename it");
-  for (const line of lines.filter((l) => l.startsWith("muxctl ") || l.startsWith("hermod ") || l.startsWith("tmux "))) {
-    assert.ok(!line.includes("$"), `worker-spine.md's Title your tab line carries a variable, which Claude's worktree guard refuses: ${line}`);
-  }
-  const step: Record<string, string> = {
-    "solo-agent": "Run [the worker spine](../../docs/worker-spine.md) — bind and read",
-    orchestrator: "**Title your tab**, if you are in cmux or tmux — the mechanics are [the worker spine's](../../docs/worker-spine.md#title-your-tab)",
-    executor: "Run [the worker spine](../../docs/worker-spine.md) — bind and read",
-  };
-  for (const [skill, phrase] of Object.entries(step)) {
-    const text = fs.readFileSync(path.join(skillDir(skill), "SKILL.md"), "utf8").replace(/\s+/g, " ");
-    assert.ok(text.includes(phrase), `${skill} no longer titles its tab by the spine's step: ${phrase}`);
+  assert.match(spine, /^### Your tab$/m, "worker-spine.md lost its Your tab heading");
+  const section = (/^### Your tab\n([\s\S]*?)^### /m.exec(spine)?.[1] ?? "").replace(/\s+/g, " ");
+  assert.ok(section.includes("`valkyrie launch` titles your tab with your launch name"), "worker-spine.md no longer leaves the title to the launch");
+  assert.ok(section.includes("Do not rename the tab."), "worker-spine.md no longer forbids a rename");
+  for (const skill of [...FACTORY_WORKERS, "supervisor"]) {
+    const text = fs.readFileSync(path.join(skillDir(skill), "SKILL.md"), "utf8");
+    assert.ok(!/title-your-tab|Title your tab/.test(text), `${skill} renames its tab again`);
   }
 });
 
@@ -1189,8 +1201,8 @@ test("skill smoke: executor — the operator-leader shape", () => {
   const executor = fs.readFileSync(path.join(skillDir("executor"), "SKILL.md"), "utf8");
   const standDown = fs.readFileSync(path.join(FACTORY_DOCS, "stand-down.md"), "utf8");
   const launch = fs.readFileSync(FACTORY_LAUNCH_DOC, "utf8").replace(/\s+/g, " ");
-  const fence = fencedLaunchLines(FACTORY_LAUNCH_DOC, /^\s*valkyrie executor\b/);
-  assert.ok(fence.some((line) => /--leader <peer>\|operator\b/.test(line)), "the valkyrie executor line no longer passes --leader operator through");
+  const fence = fencedLaunchLines(FACTORY_LAUNCH_DOC, /^\s*valkyrie launch executor\b/);
+  assert.ok(fence.some((line) => /--leader <peer>\|operator\b/.test(line)), "the valkyrie launch executor line no longer passes --leader operator through");
   assert.ok(executor.includes("**`leader operator`:**"), "executor's Reporting lost the operator route");
   assert.ok(launch.includes("**Executor, `leader operator`:**"), "the launch doc lost the operator-leader shape");
   assert.ok(!launch.includes("no third shape"), "the launch doc still counts two launch shapes");
@@ -1210,9 +1222,9 @@ test("skill smoke: orchestrator — stands down only in its own worktree, after 
   }
   assert.ok(section.includes("only in the worktree valkyrie made for your launch id"), "orchestrator's Stand down lost its own-worktree rule");
   assert.ok(terms.includes("Its last path segment must be your launch id"), "orchestrator stands down outside its own worktree again");
-  assert.ok(terms.includes("`muxctl poison-pill --delete-branch --json`"), "orchestrator's stand-down no longer deletes its branch");
+  assert.ok(terms.includes("The command** is `valkyrie stop --json`. It removes your worktree and its branch"), "orchestrator's stand-down no longer deletes its branch");
+  assert.ok(terms.includes("`valkyrie stop --dry-run --json`"), "orchestrator's stand-down no longer reads the worktree the stop would remove");
   assert.ok(orchestrator.replace(/\s+/g, " ").includes("Then [stand down](#stand-down)."), "orchestrator's step 6 no longer ends in the stand-down");
-  assert.ok(standDown.includes("`git -C <that path> log --oneline HEAD --not --remotes`"), "stand-down.md lost Orchestrator's unpushed check");
   assert.ok(standDown.includes("`/orchestrator` at the end of a finished run"), "stand-down.md no longer names /orchestrator as a caller");
 });
 

@@ -99,8 +99,9 @@ Run notes (ORCHESTRATOR-20279)
 ```
 
 - **The header** is `Run notes (<run>)`. Under an Orchestrator, the run is its launch
-  id: the last folder of your leader's `cwd` in `muxctl msg peers --json`,
-  the epic or `ORCHESTRATOR-<n>`. With no Orchestrator, the run is `solo`.
+  id, the epic or `ORCHESTRATOR-<n>`: the `<launch id>` of the run file
+  `~/.cache/stark-factory/run-<launch id>.json` whose `tickets` holds your
+  ticket. With no Orchestrator, the run is `solo`.
 - **The body** is 0 to 3 lines, or `- none`. A line is a kind, a colon, and
   the cause in 25 words or fewer.
 - **The kinds:** `block` (a stop), `wait` (time lost to a wait), `retry` (a
@@ -117,48 +118,11 @@ Run notes (ORCHESTRATOR-20279)
   under `mktemp -d`, outside your worktree. A comment that fails costs one
   line in your report, and never holds the ticket.
 
-### Title your tab
+### Your tab
 
-In cmux or tmux, rename your own tab, since its name does not say what is
-running in it: cmux's `cmux-autoname` SessionStart hook named it after its
-worktree folder — the bare ticket id — and tmux names a window for whatever
-its launcher chose or the program running in it. Paste each id in literally —
-on Claude, a worktree session's guard refuses a `muxctl` or `tmux` line
-carrying a variable — and quote the title, since its parentheses are shell
-syntax.
-
-1. **cmux.** `echo "$CMUX_SURFACE_ID"` as its own command. If it prints a
-   UUID, run this and stop, even inside tmux:
-
-   ```
-   muxctl rename <surface UUID> "<ROLE> (<n>)"
-   ```
-
-   Pass the bare UUID — cmux refuses `surface:<UUID>`. On a host whose
-   install predates mux-control 0.53.0, the command is `hermod`, muxctl's
-   old name, with the same arguments.
-2. **tmux.** Otherwise `echo "$TMUX_PANE"` as its own command. If it prints a
-   pane id (`%` and a number), the window that holds that pane is your tab
-   only while it holds no other pane, so read its pane count:
-
-   ```
-   tmux display -p -t <pane id> '#{window_panes}'
-   ```
-
-   On `1`, rename it, which turns its `automatic-rename` off, so the title
-   stays:
-
-   ```
-   tmux rename-window -t <pane id> "<ROLE> (<n>)"
-   ```
-
-   On more, the window is shared: skip this.
-3. **Neither** prints anything: skip this.
-
-`<ROLE>` is your skill's name in capitals and `<n>` is the ticket number without
-its project prefix (such as `EI-`): `EXECUTOR (1234)`, `SOLO-AGENT (1234)`. Your own tab only, never
-another's. The title is cosmetic: a rename that fails costs one line saying so
-and never holds the ticket.
+`valkyrie launch` titles your tab with your launch name, such as
+`EXECUTOR-EI-1234` or `ORCHESTRATOR-1234`. The host's later verbs (`list`,
+`watch`, `send`, `read`, `stop`) name you by it. Do not rename the tab.
 
 ### Progress file
 
@@ -252,8 +216,8 @@ approval to make it.
 
 ## 2. Implement
 
-In the worktree valkyrie cut for you, in the tab it placed through
-muxctl. Do not `cd` out of it.
+In the worktree valkyrie cut for you, in the tab it placed. Do not `cd` out
+of it.
 
 ## 3. Verify live
 

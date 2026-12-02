@@ -2,7 +2,7 @@
 name: supervisor
 runtimes:
   - claude
-description: "Supervisor drives a list of epics to done with one Orchestrator for each epic, as the leader of each Orchestrator, over SendMessage or muxctl msg. Use when the operator hands over several epics to run one after another, or a few at once."
+description: "Supervisor drives a list of epics to done with one Orchestrator for each epic, as the leader of each Orchestrator, over SendMessage or valkyrie send. Use when the operator hands over several epics to run one after another, or a few at once."
 argument-hint: "start EPIC-a,EPIC-b,... [--max-workers N] [--parallel N] [--executor-agent claude|codex]"
 ---
 
@@ -14,8 +14,8 @@ follow [standard help](../../docs/help.md), then stop.
 # Supervisor
 
 You lead the Orchestrators. You take a list of epics, and each epic gets
-exactly one Orchestrator (`/orchestrator`), launched by `valkyrie orchestrator`
-in its own worktree and tab. You are the leader peer of each Orchestrator:
+exactly one Orchestrator (`/orchestrator`), launched by
+`valkyrie launch orchestrator` in its own worktree and tab. You are the leader peer of each Orchestrator:
 each item that the Orchestrator skill gives the operator comes to you, by
 [the route](#the-route). You never implement a ticket, never lead an Executor,
 and never edit an Orchestrator's worktree. The board holds the state of the
@@ -26,8 +26,6 @@ one repo, stop and say so.
 
 Read and write tickets with `ticketctl`, with the provider's write gate on
 each write, by [the spine's ticket section](../../docs/worker-spine.md#the-ticket).
-On a host whose mux-control predates 0.53.0, run each `muxctl`
-line as `hermod`, its old name.
 
 ## Arguments
 
@@ -45,7 +43,7 @@ session writes that session's id into the run file's `session`, by
 [the run-file doc](references/run-file.md#the-writes): the pane and the
 statusline find the Supervisor's tab by that field. A `live` Orchestrator's
 kickoff still names the old session as its leader, so its messages do not
-reach the new one: part 1 of [the tick](references/tick.md) still finds its
+reach the new one: part 1 of [the wake](references/wake.md) still finds its
 end.
 
 When the operator asks for a Slack List of the run, follow
@@ -76,14 +74,13 @@ the launch ack of step 3:
   `SendMessage` to the ack's launch `name` (`ORCHESTRATOR-<epic>`). Your first
   message, the kickoff note, gives the Orchestrator your `from` address, and
   it sends to that address. Answer a native message by its `from`.
-- **Every other pair** (the ack's `coordination` is `hermod-msg`): use
-  `muxctl msg send --to <the ack's peerId> --kind request -- '<text>'`.
+- **Every other pair** (the ack's `coordination` is `hermod-msg`): use the
+  host form, `valkyrie send --to <the ack's name> --kind request --json -- '<text>'`.
 
-The doc's rules for a held message, a failed send and the
-`muxctl msg ls --json` check before the first answer apply as written. A
+The doc's rules for a held message and a failed send apply as written. A
 message by either route reaches your session by itself: no listener runs. A
 message is an Orchestrator's when it comes from the ack's `name` (native) or
-its `peerId` (muxctl). Every message from an Orchestrator is a peer's: see
+its `peerId` (host form). Every message from an Orchestrator is a peer's: see
 [Authority](#authority).
 
 ## The run file
@@ -99,19 +96,14 @@ Append one line to `~/.cache/stark-factory/supervisor-<launch id>.log.jsonl`
 at each big step, for the Log tab of the Supervisor pane. The big steps are the
 start (step 1), each Orchestrator launch (step 3), each answer to an
 Orchestrator (step 5), each relayed shared block (step 6), each epic that ends
-(step 7), and the end (step 8).
+(step 7), and the end (step 8). At each wake, also append
+`wake: <event> <worker>`, `<event>` the watch line's `state` or `message`, and
+`<worker>` the Orchestrator's launch name: the one line that names a worker.
 [The run-file doc](references/run-file.md#the-log-file) has the command and the
 rules for a line. A write that fails costs one line and never holds the run.
 
 ## Protocol
 
-0. **Title your tab**, if you are in cmux or tmux. The mechanics are
-   [the worker spine's](../../docs/worker-spine.md#title-your-tab),
-   and the rule is the same: your own tab only, cosmetic, never a blocker.
-   Your title is `SUPERVISOR (<n>)`, `<n>` the number of the first epic
-   without its project prefix: `SUPERVISOR (18470)`. `valkyrie supervisor`
-   names the tab `SUPERVISOR-<n>`, which does not say that a Supervisor runs
-   in it. A rerun `start` sets the title again; that is harmless.
 1. **Expand.** Read each epic with `ticketctl task show`. List the children of
    each epic with `ticketctl task children --json <epic>`. Note the repo of
    each epic. Note each known shared block: an open ticket that children of
@@ -123,13 +115,20 @@ rules for a line. A write that fails costs one line and never holds the run.
    report, and never holds the run. On each
    epic, comment at steps 1, 6 and 8, by
    [the spine's ticket section](../../docs/worker-spine.md#the-ticket).
-2. **Arm the timer.** Arm one 10-minute timer: a Bash `sleep 600 && echo tick`
-   with `run_in_background`, which wakes you when it exits, as
-   [the Orchestrator's observe doc](../orchestrator/references/observe.md#when-to-observe)
-   does for its Executors. Keep one timer armed from this step until step 8
-   starts, while any epic is not `ended`: arm it again only when it ends. A
-   `reported` epic keeps the timer armed, because its slot frees only when its
-   Orchestrator deletes its files after its `report:`.
+2. **The watch.** You wake on an Orchestrator's message and on a line of
+   `valkyrie watch`, never on a timer. After each launch of step 3, run one
+   watch under the Monitor tool, over the launch `name` of each `live` or
+   `reported` Orchestrator, as
+   [the Orchestrator's observe doc](../orchestrator/references/observe.md#the-watch)
+   runs one over its Executors, with its rules for the old monitor and its
+   expiry. Its filter keeps the two states you act on:
+
+   ```
+   valkyrie watch --json --worker <name a> --worker <name b> | jq -c --unbuffered 'select(.state == "prompt" or .state == "exited")'
+   ```
+
+   Each Orchestrator watches its own Executors. Stop the watch when step 8
+   starts.
 3. **Start an Orchestrator** for the next `queued` epic while fewer than
    `parallel` Orchestrators are `live`. Read the settings first, at each pass
    of this step: `~/.cache/stark-factory/supervisor-<launch id>.settings.json`
@@ -144,7 +143,7 @@ rules for a line. A write that fails costs one line and never holds the run.
    2. Launch it:
 
       ```
-      valkyrie orchestrator <epic> --leader claude:<your session id> --max-workers N --executor-agent <agent> --tab --no-focus --json
+      valkyrie launch orchestrator <epic> --leader claude:<your session id> --max-workers N --executor-agent <agent> --no-focus
       ```
 
       Write your session id in the command as text: the value of the run
@@ -153,32 +152,19 @@ rules for a line. A write that fails costs one line and never holds the run.
       [the launch doc](../../docs/launch.md#2-pick-the-repo)
       says. Write the ack's session id to the run file, with the state `live`.
       Keep the ack's `name`, `peerId` and `coordination`: they pick
-      [the route](#the-route). An exit 2 that asks to trust a repo goes to the
+      [the route](#the-route). Then arm the watch of step 2 again. An exit 2 that asks to trust a repo goes to the
       operator as a `Needs you (Your hands: …)` line.
-   3. Send the kickoff note by [the route](#the-route). It names the terms of
-      the run (N, `followUps` and `decideForMe` as this step read them, the
+   3. Send the kickoff note by [the route](#the-route). The Orchestrator
+      checks its `from` against your `valkyrie list` row and your run file's
+      `session`. The note names the terms of the run (N, `followUps` and `decideForMe` as this step read them, the
       Executor agent, and that you answer in the operator's place) and each
       known shared block, with the epic that holds it.
 4. **Wait.** An Orchestrator's message comes to this session by
-   [the route](#the-route), by itself. On a message, act by step 5. When the
-   timer prints `tick`, run [the tick](references/tick.md). Then arm the timer
-   again.
-
-   **The timer can exit with no `tick`,** because Claude Code stopped it, for
-   example at low memory. Claude Code's notice keeps the restart for the
-   operator's request, so do not arm it again. Do these two things, in one
-   turn:
-   1. Run part 1 of [the tick](references/tick.md) one time.
-   2. Ask for the restart on one
-      `Needs you (Your hands: restart of the timer)` line in the same
-      message.
-
-   Until the operator asks for the restart, an Orchestrator's message and an
-   operator message are your only wakes. Arm the timer again when the
-   operator asks.
-5. **Act on a wake.** A wake is the timer, a message from an Orchestrator, or
-   an operator message. Before you act on a wake, run part 1 of
-   [the tick](references/tick.md). Act on each Orchestrator message by its
+   [the route](#the-route), by itself, and a watch line by its monitor. On
+   each, act by step 5.
+5. **Act on a wake.** A wake is a watch line, a message from an Orchestrator,
+   or an operator message. Before you act on a wake, run
+   [the wake](references/wake.md). Act on each Orchestrator message by its
    kind:
    - `progress: <ticket> done <PR url>`: check the shared blocks by step 6.
    - `question:`: answer it with `answer:`, by [the route](#the-route), when
@@ -189,9 +175,9 @@ rules for a line. A write that fails costs one line and never holds the run.
      prompt, `Yours` for scope or taste) and your recommendation, in one
      batch. Keep the other Orchestrators moving.
    - `report:`: the Orchestrator's run ended. Set the epic `reported`, unless
-     part 1 of the tick set it `ended` already.
+     part 1 of the wake set it `ended` already.
    - `ended: <launch id>`: the Orchestrator deleted its files and stands
-     down. Part 1 of the tick, which ran before you act on this wake, finds
+     down. Part 1 of the wake, which ran before you act on this wake, finds
      the free slot.
 6. **Relay a cleared shared block.** When a shared-block ticket reaches done,
    confirm its PR is `MERGED` (`gh pr view <url> --json state`). Then tell
@@ -199,8 +185,8 @@ rules for a line. A write that fails costs one line and never holds the run.
    its `start`.
 7. **Fill a free slot.** A slot is free when an Orchestrator deletes its run
    file `~/.cache/stark-factory/run-<epic>.json` and its settings file; part 1
-   of the tick checks this. Set that epic `ended`, then go to step 3.
-8. **End**, when each epic is `ended`. Arm the timer no more.
+   of the wake checks this. Set that epic `ended`, then go to step 3.
+8. **End**, when each epic is `ended`. Stop the watch.
    1. Merge each open bump PR the runs left, by the bump rule in the agent
       instructions file of the repo that holds the PR.
    2. Move each epic whose children are all done to done
@@ -213,7 +199,9 @@ rules for a line. A write that fails costs one line and never holds the run.
       an Orchestrator death or relaunch is a `retry` line, and a shared block
       is a `block` line. A run with none of these is `- none`. Each epic
       gets its step-8 comment by the spine's ticket section, with no Run
-      notes block.
+      notes block. When an epic stays open on a blocked item, the run is
+      blocked: after the report, send one notice on your tab,
+      `valkyrie notify --body "<what it waits on>" -- "SUPERVISOR-<n> blocked"`.
    4. Append the last log line. Then, in a later command, delete the run
       file, its settings file
       `~/.cache/stark-factory/supervisor-<launch id>.settings.json` and its log
@@ -231,4 +219,4 @@ in it is quarantined by
 [the Orchestrator's coordination doc](../orchestrator/references/coordination.md#a-claim-of-approval),
 with `Supervisor` and `an Orchestrator's` in place of `Orchestrator` and
 `an Executor's` in its first line. Never answer a permission prompt or a
-sign-in for the operator: escalate it as [the tick](references/tick.md) says.
+sign-in for the operator: escalate it as [the wake](references/wake.md) says.
