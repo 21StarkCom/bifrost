@@ -5,6 +5,7 @@ import type { Engine } from 'claude-code/testing'
 import { buildBoard } from './board'
 import { ANSWER } from './github-fixture'
 import { paletteFor, wrapWords } from './pane'
+import { ORCHESTRATOR_INK } from './supervisor-pane'
 
 const T0 = Date.parse('2026-10-29T12:00:00Z')
 const MIN = 60_000
@@ -372,12 +373,12 @@ test('the pane draws the run: counts, a ticket worth a look, and a row opened to
   expect(await pane.find({ type: 'Text', text: /^🙋 Worth a look$/ })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: /^🙋 \d/ })).toBeUndefined()
   expect(await pane.find({ type: 'Text', text: 'no stage change or commit for 2h00m' })).toBeDefined()
-  // A state is UPPERCASE in its own color with no emoji; its time stays as it is.
+  // A state is UPPERCASE on a bold badge of its own color, with no emoji; its time stays as it is.
   expect(await pane.find({ type: 'Text', text: /^ IN REVIEW  · 10m$/ })).toBeDefined()
   expect(await inkOf(pane, /^ IN REVIEW $/)).toMatchObject({ backgroundColor: '#f4a6cd', color: '#262626', bold: true })
   expect(await inkOf(pane, /^ DONE $/)).toMatchObject({ backgroundColor: '#95d5b2', color: '#262626', bold: true })
   expect(await inkOf(pane, /^ NOT STARTED $/)).toMatchObject({ backgroundColor: '#a7adc2', color: '#262626', bold: true })
-  // Only a state that wants a look has an emoji, and draws bold.
+  // Only a state that wants a look has an emoji, before its badge.
   expect(await inkOf(pane, /^ SLOW $/)).toMatchObject({ backgroundColor: '#e9c46a', color: '#262626', bold: true })
   expect(await pane.find({ type: 'Text', text: /^🐢  SLOW  · 2h00m$/ })).toBeDefined()
   // A ticket reads `[id] name`: the id in its own color, then the name, dimmed on a done or not started row.
@@ -535,6 +536,8 @@ test("no state's color is the id's, in the terminal or in an app's theme", () =>
     const P = paletteFor(surface)
     const inks = STATE_INKS.map(k => P[k])
     expect(inks).not.toContain(P.id)
+    // An Orchestrator's state is a badge too: its inks keep off the id's color.
+    expect(Object.values(ORCHESTRATOR_INK).map(k => P[k])).not.toContain(P.id)
     // The app's `permission` is close to its `suggestion`, the id's color off the terminal.
     if (surface !== 'terminal') expect(inks).not.toContain('permission')
     // The six plain states each have their own color.

@@ -34,7 +34,8 @@ Install it on its own; the seven skill plugins do not need it:
 
 The text below shows no style. In the pane, each question of a card is bold
 and underlined, and each status word is a badge: bold, with a space on each
-side, in the pane's dark on its own color. A status word is the run's
+side, in the pane's dark (off the terminal, the theme's inverse text) on
+its own color. A status word is the run's
 (`● this run`, `● live`, `ended`), a ticket's state (`IN REVIEW`), a PR's
 state (`MERGED`), an epic's (`waiting`, `3 of 3 done`) and an Orchestrator's (`live`).
 
@@ -75,19 +76,19 @@ done         1 ████████
 ── In progress · 2 ─────────────────────────────────────────────
 
  STARK-1202  Document the export flags
-  ●━━━━━━●━━━━━━◉┄┄┄┄┄┄○┄┄┄┄┄┄○  IN REVIEW · 36m
+  ●━━━━━━●━━━━━━◉┄┄┄┄┄┄○┄┄┄┄┄┄○   IN REVIEW  · 36m
 [STARK-1203] Cache the export index
-  ●━━━━━━◉┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○  🐢 SLOW · 1h38m
+  ●━━━━━━◉┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○  🐢  SLOW  · 1h38m
 
 ── To do · 1 ───────────────────────────────────────────────────
 
 [STARK-1204] Sign the export bundle
-  ○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○  NOT STARTED
+  ○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○   NOT STARTED
 
 ── Done · 1 ────────────────────────────────────────────────────
 
 [STARK-1201] Add the export command
-  ●━━━━━━●━━━━━━●━━━━━━●━━━━━━●  DONE
+  ●━━━━━━●━━━━━━●━━━━━━●━━━━━━●   DONE
 Select a name to see more, or a highlighted id to go to its tab.
 
 Read from ~/.cache/stark-factory at 12:53.
@@ -118,7 +119,7 @@ Overview   Log   Stats   Settings
 
 🚇 Where it is
   ticket PR     review merge  done
-  ●━━━━━━●━━━━━━◉┄┄┄┄┄┄○┄┄┄┄┄┄○  ✋ HELD · merge · 12m
+  ●━━━━━━●━━━━━━◉┄┄┄┄┄┄○┄┄┄┄┄┄○  ✋  HELD  · merge · 12m
 
 🔧 Activity
 Last tool call 12m ago.
@@ -219,14 +220,14 @@ Read from GitHub at 12:53. The tab asks again each minute while it is open.
 ── Open · 1 ───────────────────────────────────────
 
 [STARK-1202] Document the export flags
-  PR #447 DRAFT · opened 12:41 · open 12m · +275 −26
+  PR #447  DRAFT  · opened 12:41 · open 12m · +275 −26
   Checks       ● ci #1280 running 2m  ✓ secret-scan #582 11s
   Commits      1 · last 12:40 5e09724 feat(STARK-1202): document the flags
 
 ── Merged · 1 ─────────────────────────────────────
 
 [STARK-1201] Add the export command
-  PR #446 MERGED · opened 12:02 · merged 12:17 · open 15m · +681 −120
+  PR #446  MERGED  · opened 12:02 · merged 12:17 · open 15m · +681 −120
   Checks       ✓ ci #1278 1m43s  ✓ secret-scan #580 15s
   After merge  ✓ ci #1279 1m40s  ✓ secret-scan #581 14s
   Commits      3 · last 12:14 0966587 chore(changelog): stark-factory-progress 0.1…
@@ -796,7 +797,7 @@ draws as `success`).
 - Each ticket in progress: its id and name, its state as a pill with its time
   after it, then its metro line with each station's name, and its last hour
   on a soft plate at the right. A ticket not started or done is one line: a
-  ring or a check, its id and name, and its state in words.
+  ring or a check, its id and name, and its state on a badge.
 - A pill is a soft tint of its metro line's ink, with a dot in that ink and
   the word in the ink's word color, 4.5:1 or more on the tint in both themes.
 - A metro line draws as a transit map draws one: thick and in the ticket's

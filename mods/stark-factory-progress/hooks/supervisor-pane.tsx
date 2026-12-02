@@ -95,8 +95,12 @@ const progressWords = (r: SupervisorRow) =>
     ? null
     : { done: `${r.done ?? 0} of ${r.total} done`, blocked: r.blocked > 0 ? ` · ${r.blocked} blocked` : '', orchestrator: ` · Orchestrator  ${r.orchestratorState} ` }
 
-/** The ink of an Orchestrator's state on its badge: `ended` in amber, as the run's own. */
-const ORCHESTRATOR_INK: Record<SupervisorRow['orchestratorState'], keyof Palette> = { queued: 'gray', live: 'blue', reported: 'green', ended: 'amber' }
+/**
+ * The ink of an Orchestrator's state on its badge: `ended` in amber, as the run's own.
+ * `live` takes the starting state's blue, never `blue`: off the terminal that
+ * is the id's color, and an id never reads as a state.
+ */
+export const ORCHESTRATOR_INK: Record<SupervisorRow['orchestratorState'], keyof Palette> = { queued: 'gray', live: 'starting', reported: 'green', ended: 'amber' }
 
 /** ` · Orchestrator `, then the Orchestrator's state on a badge. */
 function orchestratorTail(ui: UI, r: SupervisorRow) {

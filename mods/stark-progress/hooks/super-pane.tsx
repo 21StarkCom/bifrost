@@ -95,8 +95,12 @@ const progressWords = (r: SuperRow) =>
     ? null
     : { done: `${r.done ?? 0} of ${r.total} done`, blocked: r.blocked > 0 ? ` · ${r.blocked} blocked` : '', gru: ` · Gru  ${r.gruState} ` }
 
-/** The ink of a Gru's state on its badge: `ended` in amber, as the run's own. */
-const GRU_INK: Record<SuperRow['gruState'], keyof Palette> = { queued: 'gray', live: 'blue', reported: 'green', ended: 'amber' }
+/**
+ * The ink of a Gru's state on its badge: `ended` in amber, as the run's own.
+ * `live` takes the starting state's blue, never `blue`: off the terminal that
+ * is the id's color, and an id never reads as a state.
+ */
+export const GRU_INK: Record<SuperRow['gruState'], keyof Palette> = { queued: 'gray', live: 'starting', reported: 'green', ended: 'amber' }
 
 /** ` · Gru `, then the Gru's state on a badge. */
 function gruTail(ui: UI, r: SuperRow) {

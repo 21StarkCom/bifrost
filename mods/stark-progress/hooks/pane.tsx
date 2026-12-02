@@ -344,8 +344,11 @@ export function divider(ui: UI, w: number, name: string, count: number, spaced =
   )
 }
 
-/** The length of one track segment at a width, leaving room for a status after the track. */
-export const segFor = (w: number) => Math.max(2, Math.min(6, Math.floor((w - 2 - 5 - 2 - 24) / 4)))
+/**
+ * The length of one track segment at a width, leaving room for a status after
+ * the track: 26 cells hold `⏳  LONG RUNNING  · 1h05m`, its badge's two spaces included.
+ */
+export const segFor = (w: number) => Math.max(2, Math.min(6, Math.floor((w - 2 - 5 - 2 - 26) / 4)))
 
 /** The words over the stations, each cut to fit before the next. */
 export function stationHeader(seg: number): string {
@@ -757,7 +760,7 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, board: Boa
             {idOf(r)}
             {nameOf(r, isOpen, true)}
           </Box>
-          <Text color={P[LOOK[r.state].ink]}>{LOOK[r.state].word.toLowerCase()}</Text>
+          <Box flexShrink={0}>{badge(ui, LOOK[r.state].word.toLowerCase(), LOOK[r.state].ink)}</Box>
         </Box>
       )
     }
