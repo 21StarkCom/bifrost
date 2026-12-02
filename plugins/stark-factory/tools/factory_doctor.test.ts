@@ -9,6 +9,7 @@ const FAIL: Run = { status: 1, stdout: "" };
 function machine(over: Partial<Machine> & { answers?: Record<string, Run>; missing?: string[]; files?: Record<string, string> } = {}): Machine {
   const answers: Record<string, Run> = {
     "claude --version": { status: 0, stdout: "2.1.334 (Claude Code)\n" },
+    "claude plugin list --json": { status: 0, stdout: JSON.stringify([{ id: "interview@bifrost", version: "0.3.0", enabled: true }]) },
     "node --version": { status: 0, stdout: "v24.1.0\n" },
     "node /p/tools/factory_options.ts": { status: 0, stdout: '{"max_workers":3,"code_host_cli":"gh","slack_list":false}\n' },
     "gh auth status": OK,
@@ -124,6 +125,58 @@ test("a Codex skill that is not linked, or links another version, is red", () =>
 
 test("a skills folder that lists no skill is red, not a match", () => {
   assert.deepEqual(red(machine({ listDirs: () => [] })), ["codex: no skill folder in /p/skills"]);
+});
+
+const plugins = (entries: unknown): Record<string, Run> => ({
+  "claude plugin list --json": { status: 0, stdout: JSON.stringify(entries) },
+});
+const interview = (m: Machine) => text(m).filter((l) => l.includes("interview:"));
+
+test("an enabled Interview mod is one green line, right after the Claude Code line", () => {
+  const lines = text(machine());
+  assert.deepEqual(interview(machine()), ["✅ interview: 0.3.0 enabled"]);
+  assert.equal(lines.indexOf("✅ interview: 0.3.0 enabled"), lines.indexOf("✅ claude 2.1.334") + 1);
+});
+
+test("a disabled Interview mod is a warning with its enable command, and adds no red", () => {
+  const m = machine({ answers: plugins([{ id: "interview@bifrost", version: "0.3.0", enabled: false }]) });
+  assert.deepEqual(interview(m), [
+    "⚠️ interview: interview@bifrost 0.3.0 is disabled, so the factory asks with a Needs you line. Fix: claude plugin enable interview@bifrost",
+  ]);
+  assert.deepEqual(red(m), []);
+});
+
+test("a missing Interview mod is a warning with its install command, and adds no red", () => {
+  const m = machine({ answers: plugins([{ id: "stark-factory@bifrost", version: "0.10.1", enabled: true }]) });
+  assert.deepEqual(interview(m), [
+    "⚠️ interview: not installed, so the factory asks with a Needs you line. Fix: claude plugin install interview@bifrost",
+  ]);
+  assert.deepEqual(red(m), []);
+});
+
+test("the Interview line does not apply when no claude can list the plugins", () => {
+  const none = ["➖ interview: no claude to read it"];
+  assert.deepEqual(interview(machine({ missing: ["claude"] })), none);
+  assert.deepEqual(interview(machine({ answers: { "claude plugin list --json": FAIL } })), none);
+  assert.deepEqual(interview(machine({ answers: { "claude plugin list --json": { status: 0, stdout: "Installed plugins:\n" } } })), none);
+  assert.deepEqual(interview(machine({ answers: plugins({ plugins: [] }) })), none);
+});
+
+test("of two Interview entries, the enabled one wins, else the first", () => {
+  const second = machine({
+    answers: plugins([
+      { id: "interview@old", version: "0.1.0", enabled: false },
+      { id: "interview@bifrost", version: "0.3.0", enabled: true },
+    ]),
+  });
+  assert.deepEqual(interview(second), ["✅ interview: 0.3.0 enabled"]);
+  const neither = machine({
+    answers: plugins([
+      { id: "interview@old", version: "0.1.0", enabled: false },
+      { id: "interview@bifrost", version: "0.3.0", enabled: false },
+    ]),
+  });
+  assert.ok(interview(neither)[0]?.endsWith("Fix: claude plugin enable interview@old"));
 });
 
 test("ticketctl's config path comes from the machine's config folder", () => {
