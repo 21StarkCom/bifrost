@@ -376,6 +376,29 @@ test("each copy in a plugin folder is byte for byte its source", () => {
   }
 });
 
+// On Codex a plugin skill's folder is a link in `~/.agents/skills`, and `node`
+// reads a `..` after a link as text: `<link>/../../tools` lands in `~/.agents`.
+// So each path a plugin skill builds from its base directory goes through `realpath`.
+test("a plugin skill resolves each path from its base directory through realpath", () => {
+  const folderSkills = pluginFolderSkills();
+  let uses = 0;
+  for (const s of folderSkills) {
+    const rel = `${s.rel}/SKILL.md`;
+    for (const [i, line] of readRepoFile(rel, "It is a plugin skill.").split("\n").entries()) {
+      // A path is `<base directory>/…`, in any quotes or none; prose names `<base directory>` alone.
+      for (const m of line.matchAll(/<base directory>\//g)) {
+        uses++;
+        assert.match(
+          line.slice(0, m.index),
+          /\brealpath(?: -{1,2}[\w-]+)* ["']?$/,
+          `${rel}:${i + 1} builds a path from "<base directory>" with no realpath in front:\n  ${line.trim()}`,
+        );
+      }
+    }
+  }
+  assert.ok(uses > 0, "no plugin skill builds a path from <base directory> — this gate would pass vacuously");
+});
+
 test("a plugin folder's tools import only node builtins and their siblings", () => {
   for (const source of Object.values(PLUGIN_SOURCES)) {
     const toolsRel = `${source.slice(2)}/tools`;

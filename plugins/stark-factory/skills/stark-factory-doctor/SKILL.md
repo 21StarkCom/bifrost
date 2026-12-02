@@ -54,7 +54,7 @@ check reads the ticketctl map of that repo.
 2. Run the block as one shell command, from the checkout of the repo.
 
    ```sh
-   SKILLS="$(cd "<base directory>/.." && pwd -P)"
+   SKILLS="$(realpath "<base directory>/..")" || SKILLS=""
    red=0
    ok() { printf '✅ %s\n' "$1"; }
    bad() { printf '❌ %s. Fix: %s\n' "$1" "$2"; red=$((red + 1)); }
@@ -99,6 +99,7 @@ check reads the ticketctl map of that repo.
    else bad "terminal: neither cmux nor tmux is on PATH" "brew install tmux"; fi
 
    if ! has codex; then na "codex: not installed"
+   elif [ -z "$SKILLS" ]; then bad "codex: the plugin's skills folder did not resolve" "write this skill's real folder in place of <base directory>"
    else
      missing=""; other=""
      for d in "$SKILLS"/*/; do
