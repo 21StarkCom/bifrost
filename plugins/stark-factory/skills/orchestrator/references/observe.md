@@ -5,7 +5,8 @@ Read from [the Orchestrator skill](../SKILL.md#protocol).
 You wake on two things only: an Executor's report or message, and a line of
 `valkyrie watch`. The host reads each Executor's process, screen and session
 log in tested code, and prints one line when its state changes. No timer wakes
-you, and you never poll a screen.
+you, and you never poll a screen. At each wake, also run the silence test of
+[A long `working`](#a-long-working).
 
 ## The watch
 
@@ -34,7 +35,9 @@ live then. Stop it once no Executor is live.
   valkyrie watch --json --worker <name a> --worker <name b> --until-change
   ```
 
-  A `working` line needs no act: run the watch again.
+  A `started` line (the first line for a new Executor) or a `working` line
+  needs no act: run the watch again. Always name at least one `--worker`: a
+  watch with none watches every worker on the host.
 
 A message from an Executor wakes you by itself, on either runtime. Each wake
 appends one line to the run's log, by
@@ -65,6 +68,27 @@ watch line, and `wake: message <worker>` for a report or a message.
 
 An Executor that reported `held` waits on the operator's ticket settings: it
 is not stuck, and you do not nudge it.
+
+## A long `working`
+
+A worker that hangs inside a tool call stays `working` and sends nothing, so
+no watch line comes for it. So at each wake, whatever woke you, test each
+other live Executor for silence: its progress file and its log, both in
+`~/.cache/stark-factory/`. This command prints each one changed in the last
+30 minutes:
+
+```
+find ~/.cache/stark-factory -maxdepth 1 -mmin -30 '(' -name '<ticket>.json' -o -name '<ticket>.log.jsonl' ')'
+```
+
+When it prints nothing, and the Executor sent you no message in those 30
+minutes either (`/executor` sends a progress line at least that often), it
+had no change for 30 minutes. Send it one message by [Coordination route](../SKILL.md#coordination-route) that asks for
+its state. One that still has no change at a later wake gets the Escape
+interrupt of [Terminal control](../SKILL.md#terminal-control) and the same
+question; one that still does not move is escalated. A held Executor is not
+silent. A run in which every Executor hangs wakes nothing: the operator sees
+each such ticket `stalled` on the progress pane.
 
 ## A lazy Executor
 

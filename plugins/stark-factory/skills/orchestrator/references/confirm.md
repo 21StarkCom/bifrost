@@ -37,8 +37,7 @@ tell the Executor what is missing if it
 is live; if it has ended, treat the report as a death — but only under step
 4's rule: a still-open ticket is relaunched, a ticket already `done`/`Closed`
 whose check fails is an operator escalation, never a relaunch into a closed
-ticket. Either way, do not assume its worktree is gone. The reaper removes it
-only *after* it has closed the tab, and a `partial` can leave it standing:
-a dead Claude Executor's relaunch re-enters it, so check the path before you
-relaunch. A dead Codex Executor stays step 4's blocker even once its worktree
-is gone, because its branch `<ticket>` outlives it.
+ticket. Either way, do not assume its worktree is gone: a stop that did not
+complete can leave it standing, and a dead Claude Executor's relaunch
+re-enters it, so check the path before you relaunch. A dead Codex Executor
+stays step 4's blocker while its worktree or its branch `<ticket>` stands.

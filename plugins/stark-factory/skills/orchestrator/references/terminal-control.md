@@ -38,7 +38,9 @@ its own (exit 2): escalate a refusal, and never aim at the tab another way.
   approve a command — is never yours to answer, whatever it would run: it is
   the operator's consent, and you grant nothing: escalate it. A menu in which
   the Executor asks to go on with its own ticket's work asks for a GO its
-  launch already gave: pick the option that goes on. A question in prose is
+  launch already gave: pick the option that goes on. A menu that offers
+  "Switch to Opus 5.5 and continue", or paid usage, costs money: take the
+  option with no extra cost, never paid usage. A question in prose is
   answered through [Coordination route](../SKILL.md#coordination-route),
   never typed.
 - **A slash command**, which you almost never need. Never `/clear` an

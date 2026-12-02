@@ -106,9 +106,10 @@ check reads the ticketctl map of that repo.
    else bad "repo map: ${repo:-this folder} has no ticket project" "add \"${repo:-<repo>}\" = \"<Jira project or ClickUp list id>\" under [jira.repos] or [clickup.repos] in $cfg"; fi
 
    vj="$(valkyrie --version --json 2>/dev/null)"
-   c="$(printf '%s\n' "$vj" | jq -r '.contract // empty' 2>/dev/null)"
+   c="$(printf '%s\n' "$vj" | sed -n 's/.*"contract": *\([0-9][0-9]*\).*/\1/p')"
+   vv="$(printf '%s\n' "$vj" | sed -n 's/.*"version": *"\([^"]*\)".*/\1/p')"
    if ! has valkyrie; then bad "valkyrie: not on PATH" "brew install GetEvinced/tap/valkyrie"
-   elif [ "$c" = 1 ]; then ok "valkyrie $(printf '%s\n' "$vj" | jq -r .version): host contract 1"
+   elif [ "$c" = 1 ]; then ok "valkyrie $vv: host contract 1"
    else bad "valkyrie: host contract ${c:-unknown}, and the factory needs 1" "brew upgrade GetEvinced/tap/valkyrie"; fi
 
    if has ghx; then ok "ghx: on PATH"

@@ -154,9 +154,9 @@ rules for a line. A write that fails costs one line and never holds the run.
       Keep the ack's `name`, `peerId` and `coordination`: they pick
       [the route](#the-route). Then arm the watch of step 2 again. An exit 2 that asks to trust a repo goes to the
       operator as a `Needs you (Your hands: …)` line.
-   3. Send the kickoff note by [the route](#the-route). It names your peer
-      id (`claude:<your session id>`), which the Orchestrator checks against
-      its kickoff, the terms of the run (N, `followUps` and `decideForMe` as this step read them, the
+   3. Send the kickoff note by [the route](#the-route). The Orchestrator
+      checks its `from` against your `valkyrie list` row and your run file's
+      `session`. The note names the terms of the run (N, `followUps` and `decideForMe` as this step read them, the
       Executor agent, and that you answer in the operator's place) and each
       known shared block, with the epic that holds it.
 4. **Wait.** An Orchestrator's message comes to this session by

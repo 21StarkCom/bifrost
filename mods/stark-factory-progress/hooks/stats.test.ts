@@ -130,6 +130,9 @@ test('a Bash command counts its messages to other sessions, its worker launches 
     reviews: 0,
   })
   expect(bashCounts('valkyrie send --help')).toEqual({ sent: 0, launches: 0, reviews: 0 })
+  // A launch's `--dry-run` starts nothing, and a word of a message's text after `--` is no flag.
+  expect(bashCounts('valkyrie launch executor EI-1 --leader operator --dry-run')).toEqual({ sent: 0, launches: 0, reviews: 0 })
+  expect(bashCounts('valkyrie send --to EXECUTOR-EI-1 --kind note -- use --key or -h')).toEqual({ sent: 1, launches: 0, reviews: 0 })
   expect(bashCounts('codex review --base main')).toEqual({ sent: 0, launches: 0, reviews: 1 })
   expect(bashCounts('codex exec review --base main -c model_reasoning_effort=high')).toEqual({ sent: 0, launches: 0, reviews: 1 })
   // A `--help` run does nothing, and a word inside another word is not the tool.

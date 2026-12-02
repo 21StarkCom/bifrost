@@ -25,8 +25,11 @@ line, a message from an Orchestrator, or an operator message. Append its
 3. **An `exited` line.** An Orchestrator whose run finished exits after its
    `report:` and its `ended:`, by its stand-down: part 1 finds its free slot.
    An Orchestrator that exits with its run file still on disk died: put it on
-   one `Needs you (Yours: …)` line with its epic and your recommendation, a
-   rerun of its `start` in a new tab.
+   one `Needs you (Yours: …)` line with its epic and your recommendation: a
+   new launch on its epic once its worktree and its branch are removed by
+   [the launch doc's step 6](../../../docs/launch.md#6-after-the-launch).
+   valkyrie refuses a new Orchestrator while the dead one's worktree stands
+   (exit 2).
 4. **Silence.** Silence reads files. For each `live` Orchestrator, take the
    newest change time of its run file `run-<epic>.json`, its log
    `run-<epic>.log.jsonl`, and the progress file `<ticket>.json` of each

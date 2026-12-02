@@ -86,6 +86,8 @@ mkdir -p ~/.cache/stark-factory && jq -nc --arg text '<the step, in plain words>
 ```
 
 Write each line by [the spine's rules for a line](../../../docs/worker-spine.md#log-file):
-plain words a five-year-old can follow, 20 words or fewer, and no ids. Name
+plain words a five-year-old can follow, 20 words or fewer, and no ids. The
+one exception is the `wake:` line of [the skill's log rule](../SKILL.md#the-log),
+which names the Orchestrator by its launch name. Name
 an epic by what it does: "Started the Orchestrator for the video work." or
 "The Orchestrator for the video work finished: 12 of 12 jobs done."

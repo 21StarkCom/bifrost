@@ -390,7 +390,7 @@ session, and the tab says when the earliest began. The rows:
 | Work | review rounds | each `/code-review` typed (`command.run`), and each Skill call of `code-review` and each `codex review` run that did not fail; `skill.prompt` would see both forms, but a built-in plugin above the mod passes it on past the mod |
 | Tools | tools used, tool calls, failed calls | each tool call (`tool.call`), subagents' included; a refused call is a failed one |
 | Prompts and messages | prompts from you, from other sessions, other prompts | each prompt that entered, by its origin: typed, from a phone or a Slack ping is yours; a peer session's, a SendMessage delivery or a coordinator's is another session's; a notification, a schedule or a plugin's is other |
-| Prompts and messages | messages sent, workers launched | each SendMessage call that carries a message, each `muxctl msg send` or `reply` (or `hermod`, its old name), each `valkyrie send` with no `--key` or `--type`, and each `valkyrie solo-agent`, `executor` or `orchestrator` run, bare or after `valkyrie launch`, that did not fail; a tool named only in quoted text or a here-document (a commit message, a PR body) is not a run |
+| Prompts and messages | messages sent, workers launched | each SendMessage call that carries a message, each `muxctl msg send` or `reply` (or `hermod`, its old name), each `valkyrie send` with no `--key` or `--type`, and each `valkyrie solo-agent`, `executor` or `orchestrator` run, bare or after `valkyrie launch`, with no `--dry-run`, that did not fail; a tool named only in quoted text or a here-document (a commit message, a PR body) is not a run |
 
 Orchestrator writes no code, so its lines, commits and PRs read `—`. Under the table:
 the five tools with the most calls in the whole run, each session's main-loop
@@ -1010,8 +1010,10 @@ with no count cut:
 - **Settings** (`s`): `maxWorkers` and `parallel` (1 to 8; a launch above 8
   keeps its value until `−` steps it down), `followUps` and `decideForMe`. A
   press writes all four, whole, to `supervisor-<id>.settings.json`. Supervisor
-  reads that file before it starts each Orchestrator, and at each tick while an epic
-  waits, so a raised `parallel` starts an Orchestrator at the next tick. Under
+  reads that file before it starts each Orchestrator, and at each wake while an epic
+  waits, so a raised `parallel` starts an Orchestrator at its next wake: a message
+  from an Orchestrator, a line of its watch, or a message from you. No timer wakes
+  it, so a raise in a quiet run waits for that wake. Under
   `This pane`, the `Pictures` row of [Pictures](#pictures); it stays on the
   tab of an ended run.
 

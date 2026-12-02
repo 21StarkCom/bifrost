@@ -131,8 +131,12 @@ const SENT = new RegExp(`${LEAD}(?:muxctl|hermod)\\s+msg\\s+(?:send|reply)\\b`, 
 const HOST_SENT = new RegExp(`${LEAD}valkyrie\\s+send\\b`, 'g')
 const TAB_INPUT = /(?:^|\s)--(?:key|type)(?=[\s=]|$)/
 const LAUNCH = new RegExp(`${LEAD}valkyrie\\s+(?:launch\\s+)?(?:solo-agent|executor|orchestrator)\\b`, 'g')
+// A launch's `--dry-run` prints the plan and starts nothing.
+const DRY_RUN = /(?:^|\s)--dry-run(?=[\s=]|$)/
 const CODEX_REVIEW = new RegExp(`${LEAD}codex\\s+(?:exec\\s+)?review\\b`, 'g')
 const HELP = /(?:^|\s)(?:--help|-h)(?=\s|$)/
+// The bare `--` that ends a command's flags: a word after it is text, not a flag.
+const END_OF_FLAGS = /\s--(?=\s|$)/
 // A here-document's body, kept to its opening line; then a quoted string.
 const HEREDOC = /<<-?[ \t]*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?\n[ \t]*\2[ \t]*(?=\n|$)/g
 const QUOTED = /'[^']*'|"(?:[^"\\]|\\.)*"/g
@@ -143,14 +147,20 @@ const COMMAND_END = /[;&|\n)]/
 export function bashCounts(command: string): { sent: number; launches: number; reviews: number } {
   // A tool named in a quoted string or a here-document (a commit message, a PR body, a grep pattern) is not run.
   const code = command.replace(HEREDOC, '<<$3').replace(QUOTED, "''")
-  // A `--help` run does nothing; a `-h` in another command of the line does not stop this one.
+  // A `--help` run does nothing; a `-h` in another command of the line does not stop this one,
+  // and neither does a word of a message's text after its `--`.
   const count = (re: RegExp, skip?: RegExp) =>
     [...code.matchAll(re)].filter(m => {
       const rest = code.slice(m.index + m[0].length).split(COMMAND_END, 1)[0] ?? ''
-      return !HELP.test(rest) && !skip?.test(rest)
+      const flags = rest.split(END_OF_FLAGS, 1)[0] ?? ''
+      return !HELP.test(flags) && !skip?.test(flags)
     }).length
 
-  return { sent: count(SENT) + count(HOST_SENT, TAB_INPUT), launches: count(LAUNCH), reviews: count(CODEX_REVIEW) }
+  return {
+    sent: count(SENT) + count(HOST_SENT, TAB_INPUT),
+    launches: count(LAUNCH, DRY_RUN),
+    reviews: count(CODEX_REVIEW),
+  }
 }
 
 /**

@@ -34,5 +34,6 @@ Reap it only once step 4 is done with it (its ticket confirmed under step 5,
 or its death a blocker), never before step 4's relaunch, which re-enters that
 worktree. The stop keeps a dirty or unpushed tree and its tab, and exits 1:
 that refusal is the check. It closes the tab and removes the clean worktree
-and its branch. On exit 1 or 2, or an answer whose `outcome` is not
-`completed`, report the name and leave it.
+and its branch. An answer with `already: true` is an Executor whose own stop
+took it: there is nothing left to reap. On any other nonzero exit, or an
+answer whose `outcome` is not `completed`, report the name and leave it.

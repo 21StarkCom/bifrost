@@ -41,7 +41,7 @@ your evidence: the PR comments of
 
 - **Exit 0 with `"armed": true`:** the stand-down runs. Say so in one line, and end the turn.
 - **Never run it twice.** A second stop exits 0 with `"already": true` and does nothing, but anything you start after the arm can be cut off.
-- **Exit 1 or 2:** it did not arm, and you are still alive. Put the `refused` or the error in one more line of your report, then stop and leave everything in place.
+- **Any nonzero exit** (1, 2, or the code of a call that failed): it did not arm, and you are still alive. Put the `refused` or the error in one more line of your report, then stop and leave everything in place.
 
 ## Permissions
 

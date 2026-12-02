@@ -106,9 +106,9 @@ export type StatsFile = {
   models: Record<string, Tokens & { requests: number }>
   /** Prompts by where they came from: the operator, another session, or neither (a notification, a schedule). */
   prompts: { operator: number; peer: number; other: number }
-  /** SendMessage calls, and `muxctl msg send` or `reply` runs (or `hermod`, its old name). */
+  /** SendMessage calls, `muxctl msg send` or `reply` runs (or `hermod`, its old name), and `valkyrie send` runs with no `--key` or `--type`. */
   sent: number
-  /** `valkyrie solo-agent`, `executor` or `orchestrator` runs. */
+  /** `valkyrie solo-agent`, `executor` or `orchestrator` runs, bare or after `valkyrie launch`, with no `--dry-run`. */
   launches: number
   /** `code-review` runs, and `codex review` runs. */
   reviews: number

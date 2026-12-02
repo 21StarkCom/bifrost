@@ -284,8 +284,8 @@ command. A permission prompt is never yours to answer: escalate it.
   before you act on one.
 - Branches and worktrees go only by step 6's `cleanup` and
   your own [stand-down](#stand-down); never
-  delete a branch or remove an Executor's worktree by hand, a stand-down's
-  `partial` leftover included. An Executor that reported `done` stands down with
+  delete a branch or remove an Executor's worktree by hand, the leftover of a
+  stop that did not complete included. An Executor that reported `done` stands down with
   `valkyrie stop`, taking its session, worktree and tab with it. An Executor
   that reported `blocked` or `follow-up … stopping` leaves all three in place.
   A dead Executor's tab is yours to reap, with `valkyrie stop <name> --json`:

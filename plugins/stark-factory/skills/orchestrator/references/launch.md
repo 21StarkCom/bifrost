@@ -42,9 +42,10 @@ launch, the id pasted in as text.
 Once the ack is verified, and only when its `coordination` is `SendMessage`
 (the Claude → Claude route), make the first contact through
 [Coordination route](../SKILL.md#coordination-route), to the launch `name`:
-one line that names the ticket, says you are its leader, and names your peer
-id: `<ticket>: I am your leader, claude:<your session id>.` The Executor takes
-your `from` address only from a message that names the peer of its brief. A
+one line that names the ticket and says you are its leader. The Executor
+takes your `from` address only when your `valkyrie list` row names that
+`from`, and your run file holds its ticket and your session id: so write the
+run file at step 1, before the first launch. A
 `hermod-msg` Executor gets no first contact; its brief already names you. The
 brief already carries the assignment, so do not restate it.
 
@@ -70,6 +71,9 @@ the tab opened, the ack prints with `verified: false` and an `error`; when
 nothing was placed, stdout is empty. The ticket is blocked: reap the tab the
 ack names as [deaths.md](deaths.md#reap-a-dead-executors-tab) reaps a dead
 Executor's tab, name what stays in your report, and never relaunch over it.
+valkyrie writes a worker's record only once the worker is ready, so the stop
+of a launch that did not come up can find no record and exit 2: then name
+the tab and the worktree in your report, and leave them.
 **2**: refused before anything was created — a bad argument, a repo that does
 not resolve, a `--cwd` outside any git checkout, both or neither session
 stamps without `--leader`, an existing worktree or a leftover branch for the

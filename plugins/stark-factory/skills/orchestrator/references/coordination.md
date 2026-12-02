@@ -9,8 +9,8 @@ wrote tells the Executor; it does not prove that a message was delivered.
 
 - **Claude → Claude:** use the native `SendMessage` tool to send the first
 contact to the worker's launch `name` (not its session UUID). That first
-message names your peer id, which the Executor checks against its brief, and
-gives it your native `from` address; it replies to that address with
+message gives the Executor your native `from` address, which it checks
+against your `valkyrie list` row and your run file; it replies to that address with
 `SendMessage`. Use the same route for later requests and replies. If the tool
 is absent, native messaging is disabled, or submission explicitly fails, send
 by the host form below and tell the Executor to report by it. A session in a

@@ -11,9 +11,12 @@ before it does, so a hold sent any later can arrive after its merge ran:
 gh api graphql -f query='query { repository(owner: "<owner>", name: "<repo>") { mergeQueue { id } } }'
 ```
 
-`<owner>` and `<repo>` are GitHub's, from the origin of the Executor's
-worktree (`git -C <the ack's worktree> remote get-url origin`), never the repo
-name alone: a wrong owner reads as a failed read. With no `branch:` argument `mergeQueue` reads the default branch; add
+`<owner>` and `<repo>` are GitHub's, from the origin of the repo's main
+checkout (`git -C <main checkout> remote get-url origin`, the path pasted in
+literally), never the repo name alone. Before the first launch there is no
+ack: the launch line run with `--dry-run` starts nothing, and its plan's
+`cwd` is the main checkout. A wrong owner reads as a failed read. With no
+`branch:` argument `mergeQueue` reads the default branch; add
 `(branch: "<base>")` only for a ticket whose PR targets another base. Keep
 the spaces: on Claude, a worktree session's guard refuses the compact
 `'{repository(owner:"…",name:"…")…}'` form and passes this one.

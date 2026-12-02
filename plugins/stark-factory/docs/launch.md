@@ -36,10 +36,18 @@ for a new tab.
 
 ## 3. Check that the id is free
 
-Run `valkyrie list --json`. No row may hold the id in its `worktree`'s last
-folder with a `state` other than `exited`. If one does, stop and say so. Trap:
-the id defaults to your bound ticket, whose worktree is often the one you stand
-in. valkyrie refuses a launch onto a held id (exit 4).
+1. Run `valkyrie list --json`. No row may hold the id in its `worktree`'s
+   last folder with a `state` other than `exited`.
+2. Run the launch line of step 4 with `--dry-run` added. It starts nothing,
+   and its plan's `cwd` is the main checkout. No `worktree` line of
+   `git -C <that cwd> worktree list --porcelain` may end in `/<id>`, the path
+   pasted in literally. A worktree that was left, or that a session valkyrie
+   did not launch stands in, is not in the list, and a Claude launch
+   re-enters it behind a normal ack.
+
+If either check finds one, stop and say so. Trap: the id defaults to your
+bound ticket, whose worktree is often the one you stand in. valkyrie refuses
+only a launch name that a live worker holds (exit 4).
 
 ## 4. Launch once
 
