@@ -5,6 +5,7 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 ## [Unreleased]
 
 ### Fixed
+- stark-factory 0.8.1: the Jira reference says that EI's "PR merged → Done" rule closes a ticket up to 30 minutes after the merge, so a worker moves it to done one time and then waits.
 <!-- idun:pr-merge pr=575 runId=575 sha=f6732f76 -->
 - stark-factory 0.6.1: plugin skills resolve their base directory through `realpath`, so the run-list and doctor skills work through Codex's skill links.
 
