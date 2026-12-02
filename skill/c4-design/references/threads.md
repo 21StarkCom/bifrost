@@ -37,8 +37,9 @@ and for you when it is the operator's. The design is in § 5 to § 7 of the floo
    - **On a node of a board:** give `doc` and `node` (an id that `board_read` lists) in place of `view` and
      `element`. With no `quote`, the thread takes the words of the first line of the node. A new thread takes
      `element`, `tour` or `doc`, never two. On the flow chart of a spec, `node` is the first of the `threadNodes`
-     of the node of `graph`. A node whose quotes bind no line of the spec, one with `text` alone included, takes
-     its own id there, and no `quote`.
+     of the node of `graph`. A node with no line of the spec (no quote of it binds, also when it has `text`) has
+     its own id there, and takes no `quote`. Nodes that show one part of the spec share that part's id: a thread on
+     it is on the part, not on one card, so name the card in its `title`.
    - **A change of the words of a document:** on a thread on a document, add `patch`
      ([boards.md](boards.md#offer-a-change-of-the-words)). The panel shows a patch card with **Accept** and
      **Discard**. Only a thread on a document takes a patch.
@@ -47,7 +48,9 @@ and for you when it is the operator's. The design is in § 5 to § 7 of the floo
 2. **Tell the operator** in this session which threads you opened, on which elements. The marks show them on the
    canvas.
 3. **Answer each studio message.** Each line that the operator writes in a thread arrives in this session as a
-   message from the studio, also the first line of a thread that the operator opens:
+   message from the studio, also the first line of a thread that the operator opens. On Claude Code it arrives as a
+   message of another session, with a `from` address: answer it with `thread_post`, never with `SendMessage`. It
+   reads:
 
    ```text
    floorplan studio: a message in thread 20261113-s7y-3f2a on odin.a11yAudit.s7y (view a11y-audit-flow, project /Users/…/odin/docs/architecture).
@@ -99,13 +102,17 @@ in draupnir.
 2. **Ask.** For each question, run `thread_post` with `dir`, `doc`, `node`, `title`, `text` and `choices`, by
    item 1. Open one thread for each question.
 3. **Tell the operator** the `url` and the threads, by item 2. The Discussion tab shows the review bar, "n of m
-   answered". Back and Skip step through the questions in the order of the nodes in the flow file, and a question
-   on a node that the flow does not show comes last.
-4. **Each answer** arrives as a studio message by item 4: `The operator chose "<choice>".` Act on it, and keep the
-   thread open until Send: the bar counts open questions only, so an early `thread_resolve` drops the question
-   from the counts of Send. A question takes one choice: floorplan refuses a second one.
-5. **Send.** The operator presses Send on the bar. It posts one message of the operator in the thread "Review" on
-   the Start node, and the message arrives in your inbox as a thread message:
+   answered". Back and Skip step through the questions in the order of the nodes in the flow file. They go round at
+   both ends: Skip from the last to the first, and Back from the first to the last. A question on a node that the
+   flow does not show comes last. The thread list over the bar is in another order: newest first.
+4. **Each answer** arrives as a studio message by item 4: `The operator chose "<choice>".` Act on it, but post
+   nothing in the thread and keep it open until Send. In a review, this item wins over items 3 and 4 above and
+   over the last line of the message. The bar counts an open question with an answer only while it waits for you:
+   a `thread_post` makes it wait for the operator, and a `thread_resolve` drops it. A question takes one choice:
+   floorplan refuses a second one.
+5. **Send.** The operator presses **Send to Claude** on the bar, not the **Send** of the message box. It posts one
+   message of the operator in the thread "Review" on the Start node, and the message arrives in your inbox as a
+   thread message:
 
    ```text
    floorplan studio: a message in thread <id> on the node <node> ("<words>") of docs/specs/<name>.md (project <dir>).
@@ -118,3 +125,5 @@ in draupnir.
 6. **Resolve.** After Send, run `thread_resolve` on each question that you acted on, with a `text` that says what
    you did, so the next round starts with no old question. Resolve the thread "Review" too. With no open question,
    the bar goes.
+7. **End.** Stop the studio with `studio_stop`. Ship the `threads/` files with the spec change, as the skill's
+   step 5 item 5 ships them with a design.

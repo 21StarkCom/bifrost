@@ -52,7 +52,7 @@ outside the git top level, and a doc that no glob matches.
 
 1. Run `board_open` with `dir` and `doc`. It starts the studio on the board page, and answers `{url, pid, dir}`
    when the page is ready. Keep the `pid`.
-2. It opens no window. Send the operator the `url`, or open it in Huginn as step 3 of the skill opens a view.
+2. It opens no window. Send the operator the `url`, or open the `url` as it is in Huginn (`open` with `new:true`).
 3. Start the studio from this session, so that it sends the save message and the thread lines here. The CLI
    `floorplan board` does not return: run it in the background, and read its `url` and `pid` lines.
 4. The studio runs until `studio_stop` with the `pid`, or until the MCP server exits.
@@ -72,6 +72,21 @@ and ask the questions of a review there ([threads.md](threads.md#run-a-review)).
 4. **Run `board_open`** with `dir` and `doc`, by [Open a board](#open-a-board). The chart opens in the view
    **Down**; **Across** and **Tree** are the other views. The scenario bar lists the scenarios.
 5. **Give the operator the `url`**, and ask your questions by [threads.md](threads.md#run-a-review).
+
+### The page
+
+Each control below has its name for a Huginn locator:
+
+- **The views:** the radios **Down**, **Across** and **Tree**, and the button **Fit the flow in the view**.
+- **The scenarios:** the select **Pick a scenario**, a native select: set it with Huginn `set-value`, not `click`.
+  Then the buttons **Play the flow**, **Step forward**, **Step back** and **Stop the walk**.
+- **The review:** the button **Show Discussion** opens the panel. The panel is in the frame
+  `__floorplan_panel/panel.html`, so a locator there needs `frame`. Its review bar holds **Back**, **Skip** and
+  **Send to Claude**.
+- **The theme:** the board page has no control for it. The button **Toggle color scheme** at the top right of the
+  studio's home page (the `url` with the path `/`) changes it, and the board takes it at its next load.
+- **The grants:** a walk of the page also needs the Huginn grants `set-value`, `read` and `find`, beside those of
+  [huginn-annotate.md](huginn-annotate.md).
 
 ### The form of `flow`
 
@@ -108,7 +123,8 @@ and ask the questions of a review there ([threads.md](threads.md#run-a-review)).
 A node:
 
 - **`kind`** is one of `start`, `answer`, `stop`, `step`, `tool`, `rules`, `if`, `switch`, `again`, `each`,
-  `join`, `send` and `wait`. `id` is new in the flow, and `board_point` and `thread_post` take it.
+  `join`, `send` and `wait`. `id` is new in the flow, and `board_point` takes it. `thread_post` takes the
+  first of its `threadNodes` ([threads.md](threads.md#ask-in-a-thread) item 1).
 - **`quotes`** binds the node to lines of the spec, each [a quote](#the-form) of its text. The node shows those
   lines.
 - **`text`** is the words of the node when no quote binds: plain text, 600 characters at most. When its quotes
