@@ -18,6 +18,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - stark-factory now ships as its own plugin (0.6.0) with dependencies on its progress pane and Interview mod, three user options, and a `/stark-factory-doctor` setup check.
 
 ### Added
+<!-- idun:pr-merge pr=584 runId=584 sha=02344654 -->
+- stark-factory 0.10.0: cut the factory text by about 45%, ask the operator through the Interview pane, add six `claude plugin eval` cases and a tested `factory_doctor.ts`.
 <!-- idun:pr-merge pr=580 runId=580 sha=6e4bf4fe -->
 - stark-factory leaders wake on `valkyrie watch` events and launch, route and stand down through valkyrie's host contract v1; no `muxctl`, no timer polling.
 <!-- idun:pr-merge pr=578 runId=578 sha=2a497fc3 -->
