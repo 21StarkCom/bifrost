@@ -42,7 +42,7 @@ check reads the ticketctl map of that repo.
 | gh | `gh auth status` exits 0 | `brew install gh`, then `gh auth login` |
 | ticketctl | `ticketctl user me` exits 0 for each provider that `ticketctl providers --json` lists, with `--provider <name>` when it lists two or more | `brew install GetEvinced/tap/ticketctl`, then `ticketctl config init` |
 | Repo map | `ticketctl repo info --json` reads `"work_verbs": true` here | add the repo to `[jira.repos]` or `[clickup.repos]` in ticketctl's config |
-| valkyrie | `valkyrie --version --json` prints `"contract": 1`: the workers launch, watch, message and stop through host contract v1 | `brew install GetEvinced/tap/valkyrie`, or `brew upgrade GetEvinced/tap/valkyrie` |
+| valkyrie | `valkyrie --version --json` reports version 0.28.0 or later and `"contract": 1` | `brew install GetEvinced/tap/valkyrie`, or `brew upgrade GetEvinced/tap/valkyrie` |
 | ghx | `ghx` is on `PATH`. With `code_host_cli` at `ghx`, the workers open and merge each PR with it: red. With `gh`, only the Orchestrator's [`cleanup`](../../docs/options.md#cleanup) needs it: a warning | `brew install GetEvinced/tap/ghx` |
 | slackctl | only with `slack_list` on: `slackctl auth test` exits 0, so the run's Slack List can start | `brew install GetEvinced/tap/slackctl`, then set its two tokens in `~/.config/slackctl/config.toml` |
 | jq | `jq` is on `PATH`: the workers write the progress files with it | `brew install jq` |
@@ -105,12 +105,15 @@ check reads the ticketctl map of that repo.
    elif printf '%s\n' "$info" | grep -q '"work_verbs": *true'; then ok "repo map: $repo has a ticket project"
    else bad "repo map: ${repo:-this folder} has no ticket project" "add \"${repo:-<repo>}\" = \"<Jira project or ClickUp list id>\" under [jira.repos] or [clickup.repos] in $cfg"; fi
 
-   vj="$(valkyrie --version --json 2>/dev/null)"
-   c="$(printf '%s\n' "$vj" | sed -n 's/.*"contract": *\([0-9][0-9]*\).*/\1/p')"
-   vv="$(printf '%s\n' "$vj" | sed -n 's/.*"version": *"\([^"]*\)".*/\1/p')"
    if ! has valkyrie; then bad "valkyrie: not on PATH" "brew install GetEvinced/tap/valkyrie"
-   elif [ "$c" = 1 ]; then ok "valkyrie $vv: host contract 1"
-   else bad "valkyrie: host contract ${c:-unknown}, and the factory needs 1" "brew upgrade GetEvinced/tap/valkyrie"; fi
+   elif vj="$(valkyrie --version --json 2>/dev/null)" && printf '%s\n' "$vj" | jq -e '
+     .contract == 1 and
+     (.version | strings | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$")) |
+       split(".") | map(tonumber) >= [0, 28, 0])
+   ' >/dev/null 2>&1; then
+     vv="$(printf '%s\n' "$vj" | jq -r '.version')"
+     ok "valkyrie $vv: host contract 1"
+   else bad "valkyrie: the factory needs 0.28.0 or later with host contract 1" "brew upgrade GetEvinced/tap/valkyrie"; fi
 
    if has ghx; then ok "ghx: on PATH"
    elif [ "$cli" = ghx ]; then bad "ghx: not on PATH, and code_host_cli is ghx: the workers run ghx pr-open and ghx pr-merge" "brew install GetEvinced/tap/ghx"
