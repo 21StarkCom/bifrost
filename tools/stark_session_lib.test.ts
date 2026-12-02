@@ -7,7 +7,6 @@ import test from "node:test";
 import {
   collectAlerts,
   collectAvailableSkills,
-  collectBoard,
   collectBranchState,
   collectCanaryStatus,
   collectDiffSummary,
@@ -104,12 +103,11 @@ test("collectStart: honors opts.session_id, start_head, started_at in session bl
       { cmd: ["git", "log", "--oneline", "--format=%h|%s|%ar", "-5"], stdout: "" },
       { cmd: ["gh", "pr", "list", "--author", "@me", "--state", "open"], stdout: "[]" },
       { cmd: ["gh", "pr", "view", "--json", "number,title,state,reviewDecision,statusCheckRollup"], code: 1 },
-      // alerts, canary, suggestions, persona, available, board — all OK
+      // alerts, canary, suggestions, persona, available — all OK
       { cmd: ["node", "--no-warnings", "/tools/alert_delivery.ts", "--check", "--json"], stdout: JSON.stringify({ unacknowledged: [] }) },
       { cmd: ["node", "--no-warnings", "/tools/healer_canary.ts", "--status", "--json"], stdout: JSON.stringify({ patterns: [] }) },
       { cmd: ["node", "--no-warnings", "/tools/skill_router.ts", "--context", "session", "--json"], stdout: JSON.stringify({ suggestions: [] }) },
       { cmd: ["node", "--no-warnings", "/tools/stark_persona.ts", "select", "--auto"], stdout: JSON.stringify({ name: "Tony" }) },
-      { cmd: ["python3", "/scripts/github_projects.py", "list-items"], stdout: "[]" },
       { cmd: ["sh", "-c"], stdout: "" },
     ],
   });
@@ -151,7 +149,6 @@ test("collectStart: enforces total wall-clock deadline, slow collectors get null
       { cmd: ["node", "--no-warnings", "/tools/healer_canary.ts", "--status", "--json"], stdout: JSON.stringify({ patterns: [] }) },
       { cmd: ["node", "--no-warnings", "/tools/skill_router.ts", "--context", "session", "--json"], stdout: JSON.stringify({ suggestions: [] }) },
       { cmd: ["node", "--no-warnings", "/tools/stark_persona.ts", "select", "--auto"], stdout: "{}" },
-      { cmd: ["python3", "/scripts/github_projects.py", "list-items"], stdout: "[]" },
       { cmd: ["sh", "-c"], stdout: "" },
     ],
   });
@@ -211,24 +208,21 @@ test("collectHealthChecks: falls back to git toplevel when CWD has no config", a
   assert.equal(result[0].name, "from-root");
 });
 
-test("collectBoard: --status flag includes Needs Clarification so needs_attention can fill", async () => {
-  const envLog: Array<{ cmd: string[]; env: any }> = [];
-  const deps = makeDeps({
-    envLog,
-    runs: [
-      {
-        cmd: ["python3", "/scripts/github_projects.py", "list-items"],
-        stdout: JSON.stringify([{ title: "t1", number: "1", status: "Needs Clarification" }]),
-      },
-    ],
-  });
-  const result = await collectBoard(deps, []);
-  // Statuses requested must include the clarification bucket
-  const call = envLog.find((e) => e.cmd[1]?.endsWith("github_projects.py"));
-  const statusFlagIdx = (call?.cmd ?? []).indexOf("--status");
-  const statusArg = statusFlagIdx >= 0 ? call?.cmd[statusFlagIdx + 1] : "";
-  assert.match(statusArg ?? "", /Needs Clarification/i);
-  assert.equal(result?.needs_attention.length, 1);
+test("collectStart/collectEnd: no collector's argv names github_projects.py or python3", async () => {
+  // The board collector spawned `python3 <scripts>/github_projects.py`, a
+  // file deleted in the TS port, so every start logged a board error.
+  // Record every argv both entry points spawn, stubbed or not.
+  const envLog: Array<{ cmd: string[]; env: NodeJS.ProcessEnv | undefined }> = [];
+  const deps = makeDeps({ envLog });
+  const start = await collectStart(deps, { session_id: "S", start_head: null, started_at: "" });
+  await collectEnd(deps, { session_id: "S", start_head: null, started_at: "", name: null });
+  assert.ok(envLog.length > 0, "expected the collectors to spawn something");
+  const offenders = envLog
+    .map((e) => e.cmd)
+    .filter((cmd) => cmd.some((tok) => tok.includes("github_projects.py") || tok === "python3"));
+  assert.deepEqual(offenders, []);
+  assert.equal("board" in start, false);
+  assert.equal(start.errors.some((e) => e.source === "board"), false);
 });
 
 test("pushSubprocessError: redacts GitHub tokens / Bearer headers from stderr", async () => {
@@ -401,42 +395,6 @@ test("collectPersona: passes through name + catchphrase + source", async () => {
   });
   const result = await collectPersona(deps, []);
   assert.deepEqual(result, persona);
-});
-
-// ── collectBoard ─────────────────────────────────────────────────────
-
-test("collectBoard: returns null when board script fails", async () => {
-  const deps = makeDeps({
-    runs: [
-      {
-        cmd: ["python3", "/scripts/github_projects.py", "list-items"],
-        code: 1,
-      },
-    ],
-  });
-  assert.equal(await collectBoard(deps, []), null);
-});
-
-test("collectBoard: bucket items into in_flight / blocked / needs_attention", async () => {
-  const items = [
-    { title: "t1", number: "10", status: "In Progress" },
-    { title: "t2", number: "11", status: "Blocked" },
-    { title: "t3", number: "12", status: "Needs Clarification" },
-  ];
-  const deps = makeDeps({
-    runs: [
-      {
-        cmd: ["python3", "/scripts/github_projects.py", "list-items"],
-        stdout: JSON.stringify(items),
-      },
-    ],
-  });
-  const result = await collectBoard(deps, []);
-  assert.deepEqual(result, {
-    in_flight: [{ title: "t1", issue_number: "10" }],
-    blocked: [{ title: "t2", issue_number: "11" }],
-    needs_attention: [{ title: "t3", issue_number: "12" }],
-  });
 });
 
 // ── collectSessionState ──────────────────────────────────────────────
@@ -704,11 +662,6 @@ test("collectStart: assembles every slot with overrides honored", async () => {
       // prs
       { cmd: ["gh", "pr", "list", "--author", "@me", "--state", "open"], stdout: "[]" },
       { cmd: ["gh", "pr", "view", "--json", "number,title,state,reviewDecision,statusCheckRollup"], code: 1 },
-      // board
-      {
-        cmd: ["python3", "/scripts/github_projects.py", "list-items"],
-        stdout: "[]",
-      },
       // alerts
       {
         cmd: ["node", "--no-warnings", "/tools/alert_delivery.ts", "--check", "--json"],

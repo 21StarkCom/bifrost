@@ -5,7 +5,7 @@
  *
  * Subcommands:
  *   start [--session-id ID] [--start-head SHA] [--started-at ISO]
- *     Gather start-of-session state (git, gh, board, alerts, health, queue,
+ *     Gather start-of-session state (git, gh, alerts, health, healer,
  *     persona, skills, etc.) and print as JSON.
  *
  *   end   [--session-id ID] [--start-head SHA] [--started-at ISO] [--name N]
