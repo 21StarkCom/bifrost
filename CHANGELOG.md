@@ -4,6 +4,10 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+### Fixed
+<!-- idun:pr-merge pr=575 runId=575 sha=f6732f76 -->
+- stark-factory 0.6.1: plugin skills resolve their base directory through `realpath`, so the run-list and doctor skills work through Codex's skill links.
+
 ### Changed
 <!-- idun:pr-merge pr=574 runId=574 sha=e64a27b8 -->
 - stark-factory now ships as its own plugin (0.6.0) with dependencies on its progress pane and Interview mod, three user options, and a `/stark-factory-doctor` setup check.
