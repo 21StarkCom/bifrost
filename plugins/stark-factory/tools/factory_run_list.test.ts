@@ -33,9 +33,9 @@ esac
 `;
 const FAKE_TICKETCTL = `#!/bin/sh
 for id; do :; done
-state=Open; category=new
-[ "$id" = "EI-3" ] && state=Done && category=done
-printf '{"item":{"name":"Title of %s","state":"%s","state_category":"%s","ref":{"url":"https://evinced.atlassian.net/browse/%s"}}}' "$id" "$state" "$category" "$id"
+state=Open; canonical=Open
+[ "$id" = "EI-3" ] && state=Done && canonical=done
+printf '{"item":{"name":"Title of %s","state":"%s","canonical_state":"%s","ref":{"url":"https://evinced.atlassian.net/browse/%s"}}}' "$id" "$state" "$canonical" "$id"
 `;
 
 // FAKE_OWNER makes slackctl write as that user: Slack refuses the share to the

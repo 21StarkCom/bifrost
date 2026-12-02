@@ -4,7 +4,7 @@ runtimes:
   - claude
   - codex
 description: "Use when the operator asks for a Slack List of an Orchestrator or Supervisor run, or to stop the sync of one: one row for each epic and each ticket, kept current until the run ends."
-argument-hint: "[<SUPERVISOR-n | EI-n | ORCHESTRATOR-n>] [--name <text>] | stop <run id>"
+argument-hint: "[<SUPERVISOR-n | epic id | ORCHESTRATOR-n>] [--name <text>] | stop <run id>"
 ---
 
 ## Help
@@ -15,8 +15,9 @@ follow [standard help](../../docs/help.md), then stop.
 # stark-factory-run-list
 
 Make a Slack List that mirrors one Orchestrator or Supervisor run, and start its sync.
-The List has one row for each epic and each ticket, with the columns Ticket,
-Done, Status, Kind, Epic, PR and Notes. A watcher process syncs it each 2
+The List has one row for each epic and each ticket, and seven columns: the
+ticket, a done box, the status, the kind, the epic, the PR and notes. A
+watcher process syncs it each 2
 minutes from the run's files in `~/.cache/stark-factory` and from ticketctl. The
 watcher ends by itself after the run file is gone, with one last sync. It only
 reads the run's files, so Orchestrator and Supervisor change no step for it.
@@ -25,7 +26,7 @@ The plugin's `tools/factory_run_list.ts` does the work. Its `--help` gives each 
 
 ## Arguments
 
-- `<run id>`: `SUPERVISOR-n` for a Supervisor run, the epic id (`EI-n`) or `ORCHESTRATOR-n` for an Orchestrator
+- `<run id>`: `SUPERVISOR-n` for a Supervisor run, the epic id (such as `EI-n` or `STARK-n`) or `ORCHESTRATOR-n` for an Orchestrator
   run: the launch id in the name of its run file. With none, use the run of
   this session (step 1).
 - `--name <text>`: the name of the List.
@@ -87,4 +88,4 @@ its line, and stop. Else:
 - The tool makes no view. The List shows Slack's default views; a view
   grouped by Epic is one the operator makes in Slack.
 - A rename of a choice or of the List in Slack stays: a sync writes only the
-  Done, Status, PR and Notes cells.
+  cells of the done box, the status, the PR and the notes.

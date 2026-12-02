@@ -191,7 +191,7 @@ The weekly agent-doc sweep runs on the devbox, not as a Mac job. It triages the 
 | [`/c4-design`](skill/c4-design/SKILL.md) | Runs the floorplan design loop on a product's C4 model: propose a change, check and render it, show it in the studio, ask on the canvas with Huginn, accept it. Also opens the board of a playbook or a spec, writes its flow file, shows a design as a flow chart, and runs a review with questions on its nodes. |
 | [`/stark-design-bible`](skill/stark-design-bible/SKILL.md) | Loads the design bible for one page type from the vault-docs clone: its index, its playbook and the rule cards that the playbook links. The builder runs each card's Check on the page before it reports done. Loads on its own when an agent builds a web page. |
 
-### stark-factory: Jira ticket workers
+### stark-factory: ticket workers for Jira and ClickUp
 
 | Skill | What it does |
 |---|---|
@@ -199,7 +199,7 @@ The weekly agent-doc sweep runs on the devbox, not as a Mac job. It triages the 
 | [`/supervisor`](plugins/stark-factory/skills/supervisor/SKILL.md) | Drives a list of epics to done, with one Orchestrator for each epic, as the leader of each Orchestrator. |
 | [`/executor`](plugins/stark-factory/skills/executor/SKILL.md) | Owns one ticket for Orchestrator or the operator through ticket → PR → review → merge → close, and reports the result to its leader. |
 | [`/solo-agent`](plugins/stark-factory/skills/solo-agent/SKILL.md) | Carries one ticket alone and unattended, with no Orchestrator: confirms its own merge and close, comments the evidence on the ticket, then closes its tab. |
-| [`/stark-factory-ticket`](plugins/stark-factory/skills/stark-factory-ticket/SKILL.md) | A checklist for a Jira ticket, such as EI, that someone else can pick up. Loads on its own before `ticketctl task start`/`task new`. |
+| [`/stark-factory-ticket`](plugins/stark-factory/skills/stark-factory-ticket/SKILL.md) | A checklist for a ticket that someone else can pick up, with one reference for each tracker (Jira, ClickUp). Loads on its own before `ticketctl task start`/`task new`. |
 | [`/stark-factory-run-list`](plugins/stark-factory/skills/stark-factory-run-list/SKILL.md) | Makes a Slack List that mirrors an Orchestrator or Supervisor run, one row for each epic and each ticket, and keeps it current until the run ends. |
 | [`/stark-factory-doctor`](plugins/stark-factory/skills/stark-factory-doctor/SKILL.md) | Checks each part the factory needs on this machine (Claude Code, Node, the plugin's options, `gh`, ticketctl and the repo's map, valkyrie, muxctl, `ghx`, `slackctl` when the Slack List is on, `jq`, cmux or tmux, the Codex links) and prints the fix of each part that fails. |
 | [stark-factory-progress mod](mods/stark-factory-progress/README.md) | Shows a live pane of each Orchestrator, Executor and Solo agent run beside the chat: where each ticket is, and whether its worker makes progress. |
@@ -265,7 +265,7 @@ Repos can override the enabled agents and nothing else: the walk above lives onl
 - `python3` for /stark-gha-cost, and for /stark-refactor-plan's JSON check (which falls back to `jq` or `node`)
 - The fleet CLIs, each for the skills that call it:
   - `alfred`: /stark-ticket, /stark-author, /stark-build, /stark-bury, /stark-rules-optimizer, /gru, /minion, /agnes
-  - `ticketctl` 0.101.0 or later (`ticketctl task use`, `start`, `new`, `comment`, `move`, `show`, `find`, `edit`, `set-dates`, `link`, `children`, `user me`, `user find`, for Jira tickets only): /supervisor, /orchestrator, /executor, /solo-agent, /stark-factory-ticket, /stark-factory-run-list
+  - `ticketctl` 0.102.0 or later (`ticketctl providers`, `task use`, `start`, `new`, `comment`, `move`, `show`, `find`, `edit`, `set-dates`, `link`, `children`, `user me`, `user find`, for Jira and ClickUp tickets): /supervisor, /orchestrator, /executor, /solo-agent, /stark-factory-ticket, /stark-factory-run-list
   - `slackctl` 0.1.0 or later (`slackctl auth test`, `list create`, `list item create`, `list items update`, `list access set`): /stark-factory-run-list
   - `muxctl` from mux-control (`hermod`, its old name, before 0.53.0): /gru, /orchestrator, /super-gru, /minion, /executor, /agnes, /solo-agent, and the tab buttons of the stark-progress and stark-factory-progress mods
   - `valkyrie` 0.1.1 or later (`valkyrie gru`, `valkyrie minion`, `valkyrie agnes` for the worker launches): /gru, /orchestrator, /supervisor, /super-gru, /minion, /executor, /agnes, /solo-agent; 0.21.0 or later for `valkyrie orchestrator`, `valkyrie executor`, `valkyrie solo-agent`; 0.22.0 or later for `valkyrie supervisor`
@@ -280,7 +280,7 @@ Repos can override the enabled agents and nothing else: the walk above lives onl
 bifrost is the skills layer of the 21StarkCom fleet. The rest of the fleet, by name and role:
 
 - **alfred**: the ticket board every worker binds to.
-- **ticketctl**: the Jira ticket CLI that the stark-factory workers bind to and write with.
+- **ticketctl**: the ticket CLI for Jira and ClickUp that the stark-factory workers bind to and write with.
 - **mux-control** (`muxctl`): places the agents' tabs, carries their messages and tears them down.
 - **valkyrie** (in idun): launches the Gru, Minion and Agnes workers.
 - **ghx**: opens and merges PRs.

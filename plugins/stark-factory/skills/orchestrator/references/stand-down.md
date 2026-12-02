@@ -22,7 +22,7 @@ the contract's "after `pr-merge` and the ticket close":
   tab. A ticket that your leader's `stand down` left unstarted does not.
 - **Your report.** First comment it on the epic, or on the first ticket of
   `--tickets` (`ticketctl task comment --body-file <file> <ticket>`). It takes
-  the shape of [the spine's Jira progress comments](../../../docs/worker-spine.md#jira-progress-comments),
+  the shape of [the spine's comments](../../../docs/worker-spine.md#the-ticket),
   with no Run notes block. Write the file under `mktemp -d`, outside your
   worktree: a file inside it fails the contract's clean-tree check. With a
   leader, your report is then step 6's `report:` message, completed when the

@@ -40,9 +40,8 @@ repo by its own Executor. File the sub-ticket only when the run's
 [settings](../SKILL.md#progress-pane) set `decideForMe` true. Otherwise stamp the
 ticket `blocked`, do not launch it, and name the split in step 6's report.
 Write the sub-ticket with `/stark-factory-ticket` (`$stark-factory-ticket` on Codex). File it with
-`ticketctl task new` from the main checkout of a repo that `[jira.repos]` maps
-to the sub-ticket's project, by
-[the spine's Jira section](../../../docs/worker-spine.md#a-jira-ticket).
+`ticketctl task new` in the tracker of the ticket, by the follow-up rule of
+[the spine's ticket section](../../../docs/worker-spine.md#the-ticket).
 Then comment on the ticket with
 `ticketctl task comment --body-file <file> <ticket>`, the file opening
 `Orchestrator: split — <the half that moved> moved to <new ticket>`, since the ticket's

@@ -24,8 +24,9 @@ tickets; your run file holds the state of the run.
 All Orchestrators of one run work in one repo. When the epics name more than
 one repo, stop and say so.
 
-Read and write tickets with `ticketctl`, with `TYR_JIRA_ISSUE_WRITES_ENABLE=1`
-on each write. On a host whose mux-control predates 0.53.0, run each `muxctl`
+Read and write tickets with `ticketctl`, with the provider's write gate on
+each write, by [the spine's ticket section](../../docs/worker-spine.md#the-ticket).
+On a host whose mux-control predates 0.53.0, run each `muxctl`
 line as `hermod`, its old name.
 
 ## Arguments
@@ -120,8 +121,8 @@ rules for a line. A write that fails costs one line and never holds the run.
    [`/stark-factory-run-list`](../stark-factory-run-list/SKILL.md) with
    `SUPERVISOR-<n>`; a List that fails to start costs one line in step 8's
    report, and never holds the run. On each
-   Jira epic, comment at steps 1, 6 and 8, by
-   [the spine's Jira progress comments](../../docs/worker-spine.md#jira-progress-comments).
+   epic, comment at steps 1, 6 and 8, by
+   [the spine's ticket section](../../docs/worker-spine.md#the-ticket).
 2. **Arm the timer.** Arm one 10-minute timer: a Bash `sleep 600 && echo tick`
    with `run_in_background`, which wakes you when it exits, as
    [the Orchestrator's observe doc](../orchestrator/references/observe.md#when-to-observe)
@@ -203,15 +204,16 @@ rules for a line. A write that fails costs one line and never holds the run.
    1. Merge each open bump PR the runs left, by the bump rule in the agent
       instructions file of the repo that holds the PR.
    2. Move each epic whose children are all done to done
-      (`TYR_JIRA_ISSUE_WRITES_ENABLE=1 ticketctl task move <epic> done`).
+      (`ticketctl task move <epic> done`, with the epic's write gate).
    3. Send one report, with a table: each epic, its Orchestrator, its tickets
       done, its open items and its state. End it with the run's own
       [Run notes](../../docs/worker-spine.md#run-notes) block,
       headed `Run notes (SUPERVISOR-<n>)`, in the spine's line format of a
       kind, a colon and the cause. A wait for a free slot is a `wait` line,
       an Orchestrator death or relaunch is a `retry` line, and a shared block
-      is a `block` line. A run with none of these is `- none`. Each Jira epic
-      gets its step-8 comment by the spine's table, with no Run notes block.
+      is a `block` line. A run with none of these is `- none`. Each epic
+      gets its step-8 comment by the spine's ticket section, with no Run
+      notes block.
    4. Append the last log line. Then, in a later command, delete the run
       file, its settings file
       `~/.cache/stark-factory/supervisor-<launch id>.settings.json` and its log

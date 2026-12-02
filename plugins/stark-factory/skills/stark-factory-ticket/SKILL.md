@@ -6,7 +6,7 @@ runtimes:
 description: >-
   Use when about to write, file or rewrite a ticket: before `ticketctl task start`,
   `ticketctl task new` or `ticketctl task edit --desc-file`, when asked to open, file or
-  spawn tickets (EI in Jira), a bug or a follow-up, or when
+  spawn tickets (in Jira or ClickUp), a bug or a follow-up, or when
   turning a review finding, a plan or a request into a ticket.
 argument-hint: "[<intent> | <draft-file>]"
 ---
@@ -30,17 +30,18 @@ For a small change, write a line or two per heading.
 
 ## The tracker
 
-This skill files EI tickets in Jira only, the project of Evinced's AI &
-Infrastructure team.
+`ticketctl` files in each tracker, and the project picks the provider. Find
+it in `ticketctl providers --json`: the entry whose `prefixes` hold the
+prefix of the ticket's project, such as `EI` or `STARK`. Branch on its
+`capabilities` and `write_gate`, never on its `name`.
 
-- **Where ticketctl runs:** a checkout that `[jira.repos]` maps to EI.
-- **Extra on each write:** `TYR_JIRA_ISSUE_WRITES_ENABLE=1`.
-- **Twin check:** `ticketctl task find --text "<words>"`.
-- **Fields:** nine fields that Accept and Commit to Ready refuse without.
-- **Read it back:** `ticketctl task show --json --field <id>`.
+- **Each write** carries `<write_gate>=1`. Without it, the verb exits 2.
+- **The reference** of the provider is `references/<name>.md`:
+  [Jira](references/jira.md) or [ClickUp](references/clickup.md). Read it in
+  full before you write a ticket. It holds where to file, the twin check,
+  the parent rule, the fields and how to read a ticket back.
 
-Read [EI tickets](references/ei.md) in full before you write a ticket. It
-holds the field ids, the parent Epic rule and the workflow steps.
+A step below that names "the reference" means that one file.
 
 ## Write the prose this way
 
@@ -60,9 +61,8 @@ holds the field ids, the parent Epic rule and the workflow steps.
 
 ## The steps
 
-1. **Twin check.** Run the search in
-   [EI tickets](references/ei.md#where-to-file). If a live ticket covers
-   it, comment there instead of filing.
+1. **Twin check.** Run the search in the reference's Where to file. If a
+   live ticket covers it, comment there instead of filing.
 
 2. **Write** it from `ticketctl task start --template` in a file under
    `mktemp -d`, never inside a checkout. A bug's Goal names what broke,
@@ -76,7 +76,7 @@ holds the field ids, the parent Epic rule and the workflow steps.
      not name. Write each step as a step;
      [the charter](../../docs/charter.md#what-the-request-approves)
      decides who takes it.
-   - **Unmerged work** it needs: `Blocked by EI-n`, then
+   - **Unmerged work** it needs: `Blocked by <ticket>`, then
      `ticketctl task link` both.
    - **An epic's sweep:** the Verification of a slice of an epic checks live
      only what that slice changes. Put the epic's one full sweep of the
@@ -95,10 +95,10 @@ holds the field ids, the parent Epic rule and the workflow steps.
    calendar item keeps that source's deadline. Put the earliest real deadline
    in the due date field, not only in the Goal prose. No create verb sets a
    due date: run `ticketctl task set-dates --due <when> --tz <zone> <id>`
-   after the create ([EI tickets](references/ei.md#fields)).
+   after the create, by the reference's Fields.
 
 5. **Name one owner,** and set that person as the assignee on the create,
-   by [EI tickets](references/ei.md#fields). A body that names an owner and a
+   by the reference's Fields. A body that names an owner and a
    ticket with an empty assignee do not agree.
 
 6. **Don't guess.** Claims about code or a tool come from output you ran or
@@ -143,16 +143,14 @@ holds the field ids, the parent Epic rule and the workflow steps.
    dispatch again to confirm the fixes. The pass is spent.
 
 9. **File** with `--desc-file <draft>`: `ticketctl task start` (your own work),
-   `ticketctl task new` (a follow-up, unbound; run it from the main checkout
-   of a repo that `[jira.repos]` maps to the project), `ticketctl task edit
-   <id>` (a rewrite). Set every field and the write switch that
-   [EI tickets](references/ei.md) names, on the create.
+   `ticketctl task new` (a follow-up, unbound, from where the reference
+   says), `ticketctl task edit <id>` (a rewrite). Set every field and the
+   write gate that the reference names, on the create.
 
 10. **Validate what you filed.** The fields that live outside the description
     are the ones that fail quietly. Read the ticket back with
-    `ticketctl task show --json --field <id> EI-<n>`, one `--field` for each
-    field in the reference table, and confirm the due date, the assignee, the
-    priority, the parent epic, each `Blocked by` link and each of those
-    fields. Repair it as [EI tickets](references/ei.md#read-it-back) says.
+    the command in the reference's Read it back, and confirm the due date,
+    the assignee, the priority, the parent epic, each `Blocked by` link and
+    each field in the reference's table. Repair it as that section says.
     Then read it back again. Report the filed id only once the read-back
     agrees with the draft.

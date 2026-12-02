@@ -12,8 +12,9 @@ passes a check against its own base — and that the commit is on that base:
 print `identical` or `ahead` — `diverged` or `behind` means it is not —
 with `<owner>/<repo>` read the way [merge-order.md](merge-order.md)'s merge-queue
 read gets them. A pr-merge exit 0 can come with no merge behind it, so the
-sha in a report is a claim too. Then check ticketctl shows the
-ticket `done` or `Closed` (in a repo whose `CLAUDE.md` defines done as
+sha in a report is a claim too. Then check that the ticket's
+`canonical_state` is `done` or `Closed`, in
+`ticketctl task show --json --no-comments <ticket>` (in a repo whose `CLAUDE.md` defines done as
 released, the Executor closes at the end of the release chain, so wait for
 that, and read the version output
 [the spine's §8](../../../docs/worker-spine.md#8-releases-and-other-repos)

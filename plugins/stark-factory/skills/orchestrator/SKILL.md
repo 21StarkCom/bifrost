@@ -90,7 +90,7 @@ Read the plugin's options once, before step 1, by
    or the first ticket's when you were given `--tickets`: `ORCHESTRATOR (1234)`. A rerun
    `start` sets it again; that is harmless.
 1. **Expand.** Resolve the epic to its children with
-   `ticketctl task children --json <epic>`, by [the spine](../../docs/worker-spine.md#a-jira-ticket). Read every
+   `ticketctl task children --json <epic>`, by [the spine](../../docs/worker-spine.md#the-ticket). Read every
    ticket and its comments, and note each ticket's repo. A ticket that names
    another in-scope ticket as a dependency waits for it; otherwise tickets are
    independent. Read [references/scope.md](references/scope.md) before a
@@ -103,10 +103,9 @@ Read the plugin's options once, before step 1, by
    or splits. With `slack_list` on and no [leader](#leader) (a Supervisor
    keeps its own List), start the run's Slack List now by
    `/stark-factory-run-list <launch id>`; a failed start costs one line in
-   step 6's report. On a Jira epic, move it to In Progress now, and at step 6 to
-   Done, by [the spine's Jira statuses](../../docs/worker-spine.md#jira-statuses).
-   Comment on it at steps 1, 3, 4, 5 and 6, the moment each point lands, by
-   [the spine's Jira progress comments](../../docs/worker-spine.md#jira-progress-comments).
+   step 6's report. Move the epic to `in progress` now, and at step 6 to
+   `done`, and comment on it at steps 1, 3, 4, 5 and 6, the moment each point
+   lands, by [the spine's ticket section](../../docs/worker-spine.md#the-ticket).
 2. **Read the board.** Ticket `done`/`Closed` → run step 5's confirm on it, then
    skip; an Executor can die between closing its ticket and sending its report, so a
    `done` status on its own is a closed ticket, not a confirmed one. With no
@@ -144,7 +143,7 @@ Read the plugin's options once, before step 1, by
    ([Authority](#authority)).
    - Read each launch's exit code before its ack. Only **0** with
      `verified: true` is a launch: append it to the run's
-     [log](#progress-pane), and comment it on a Jira epic. Every other exit
+     [log](#progress-pane), and comment it on the epic. Every other exit
      makes the ticket blocked or owned, as the reference says; never
      relaunch over one.
    - Once the ack is verified, and only when its `coordination` is
@@ -181,7 +180,6 @@ Read the plugin's options once, before step 1, by
    live check's run posted on the PR, with a second comment after a `--fix`
    round
    ([the spine's §5](../../docs/worker-spine.md#5-re-verify-after---fix-and-post-the-runs-on-the-pr)).
-   A Jira child must also read Done in Jira.
    Only when each check passes, count it finished, stamp its
    [progress file](#progress-pane) `closed`, append the confirm to the run's
    [log](#progress-pane), and release the tickets that depended on it. The
@@ -199,7 +197,7 @@ Read the plugin's options once, before step 1, by
      from;
    - each dirty worktree the cleanup kept, or each merged branch it skipped;
    - each open question you could not answer;
-   - last, on a STARK epic or `--tickets`, the run's own
+   - last, on an epic that takes Run notes or on `--tickets`, the run's own
      [Run notes](../../docs/worker-spine.md#run-notes) block, headed
      `Run notes (<launch id>)`, in the spine's line format of a kind, a
      colon and the cause. A relaunch or an Executor death is a `retry` line.
