@@ -22,6 +22,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - stark-factory now ships as its own plugin (0.6.0) with dependencies on its progress pane and Interview mod, three user options, and a `/stark-factory-doctor` setup check.
 
 ### Added
+<!-- idun:pr-merge pr=587 runId=587 sha=ae670537 -->
+- The ask-guard metric now counts `AskUserQuestion` tool calls as their own count, in text, `--json` and the `--notify` body.
 <!-- idun:pr-merge pr=585 runId=585 sha=68eeac9c -->
 - `/stark-factory-doctor` now checks the Interview mod and warns, with the fix command, when it is missing or disabled.
 <!-- idun:pr-merge pr=584 runId=584 sha=02344654 -->
