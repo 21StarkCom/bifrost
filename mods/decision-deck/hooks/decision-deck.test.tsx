@@ -87,6 +87,12 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(sent).toContain('(2 of 3 answered)')
     expect(sent).toContain('Carry out what I approved.')
     expect(await ui.find({ type: 'Text', text: /Sent to Claude at/ })).toBeDefined()
+    // The sent status is a badge: bold, in the theme's inverse text on green.
+    expect((await ui.find({ type: 'Text', text: /^ ✓ Sent to Claude at .+\. $/ }))?.props).toMatchObject({
+      bold: true,
+      color: 'inverseText',
+      backgroundColor: 'success',
+    })
     await ui.unmount()
   })
 }

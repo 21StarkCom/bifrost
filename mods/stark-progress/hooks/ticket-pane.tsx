@@ -4,6 +4,7 @@ import {
   ASK_NOW,
   ASK_WORK,
   askFrame,
+  askHead,
   CARD_COLUMNS,
   choice,
   hour,
@@ -70,13 +71,13 @@ function ticketCard(ui: UI, t: TicketBoard) {
   return (
     <Box {...askFrame(ui)}>
       <Box flexDirection="column">
-        <Text color={P.hint}>{ASK_WORK}</Text>
+        {askHead(ui, ASK_WORK)}
         <Text bold>{sum.work}</Text>
         {about !== '' && <Text color={P.hint}>{about}</Text>}
         {sum.epic !== null && <Text color={P.hint}>{sum.epic}</Text>}
       </Box>
       <Box flexDirection="column">
-        <Text color={P.hint}>{ASK_NOW}</Text>
+        {askHead(ui, ASK_NOW)}
         <Text bold>{sum.status}</Text>
         {sum.look === null ? <Text color={P.green}>🌿 Nothing needs you right now.</Text> : <Text color={P.amber}>{sum.look}</Text>}
         {t.hold !== null && <Text color={P.text}>{CLEARS[t.hold]}</Text>}
@@ -254,7 +255,7 @@ export function drawTicketPane(ui: UI, w: number, view: TicketPaneView) {
       </Box>
     ) : (
       <Box flexDirection="column" gap={1}>
-        <Text bold>{`The ticket ${view.ended} ended`}</Text>
+        <Text bold color={P.amber}>{`The ticket ${view.ended} ended`}</Text>
         <Text color={P.text}>Its file is gone from ~/.cache/stark-progress.</Text>
       </Box>
     )

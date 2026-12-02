@@ -65,13 +65,13 @@ passed, never asked again.
 
 ```
 Needs you 1 of 3 answered  a: Take all picks  s: Send answers  c: Clear
-1: ✓ your pick  Yours: clouds · should v0 use only Vertex, or Bedrock too? I recommend
-                only Vertex.
-                your own words (optional)
-2: ✎ words      GO: terraform apply (prod) · may I apply the plan?
-                not before the plan review
-3: ○            Design approval · approve the v0 design in section 10.
-                your own words (optional)
+1:  ✓ your pick   Yours: clouds · should v0 use only Vertex, or Bedrock too? I recommend
+                  only Vertex.
+                  your own words (optional)
+2:  ✎ words       GO: terraform apply (prod) · may I apply the plan?
+                  not before the plan review
+3:  ○             Design approval · approve the v0 design in section 10.
+                  your own words (optional)
 1-3 in an empty prompt answers a row · ctrl+x tab for a, s, c and your words · your next message closes the band
 ```
 
@@ -80,7 +80,9 @@ Needs you 1 of 3 answered  a: Take all picks  s: Send answers  c: Clear
   the rows.
 - **A row** shows its answer, its tag and the whole question. A long question
   wraps under its own start; the band cuts no line. `○` is no answer, `✓` the
-  yes side, `✗` the no side, `✎` words with no side.
+  yes side, `✗` the no side, `✎` words with no side. An answered chip is a
+  badge: bold, with a space on each side, in the theme's inverse text on its
+  side's color (`✓` green, `✗` amber, `✎` gray). `○` stays plain gray.
 - **A digit** `1`–`9` typed in an empty prompt, or a click on the row's
   chip, moves that row to its next side: no answer, yes, no, then no answer
   again. While the band shows, a digit in an empty prompt goes to the band.

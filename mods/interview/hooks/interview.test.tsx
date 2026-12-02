@@ -107,6 +107,8 @@ for (const surface of SURFACES) {
 
     const ui = await $.ui.mount({ ...PANE, surface })
     expect(await ui.find({ type: 'Text', text: /Which database\?/ })).toBeDefined()
+    // Claude's status after the title is a badge: bold, in the inverse text on its own color.
+    expect((await ui.find({ type: 'Text', text: /^ idle $/ }))?.props).toMatchObject({ bold: true, color: 'inverseText', backgroundColor: 'inactive' })
     expect((await ui.find({ key: 'opt-Q1-0' }))?.text).toMatch(/○ Postgres\s+★ my pick/)
 
     await ui.press({ key: 'opt-Q1-0' })
@@ -144,7 +146,8 @@ for (const surface of SURFACES) {
     expect(sent.length).toBe(0)
 
     await ui.press({ key: 'all' })
-    expect(await ui.find({ type: 'Text', text: `"us" + "asia" · Claude has it (${LOCAL})` })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: `"us" + "asia" ·  Claude has it  (${LOCAL})` })).toBeDefined()
+    expect((await ui.find({ type: 'Text', text: /^ Claude has it $/ }))?.props).toMatchObject({ bold: true, color: 'inverseText', backgroundColor: 'success' })
     await ui.unmount()
   })
 
@@ -228,7 +231,8 @@ for (const surface of SURFACES) {
     // Enter in the field keeps the words and goes on: after the last open question, the list.
     expect(await ui.find({ type: 'Text', text: /All questions/ })).toBeDefined()
     expect(sent.length).toBe(0)
-    expect(await ui.find({ type: 'Text', text: '"Postgres" · not sent yet' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: '"Postgres" ·  not sent yet ' })).toBeDefined()
+    expect((await ui.find({ type: 'Text', text: /^ not sent yet $/ }))?.props).toMatchObject({ bold: true, color: 'inverseText', backgroundColor: 'warning' })
     expect((await ui.find({ key: 'send' }))?.props.label).toBe('Send 2 answers')
 
     await ui.press({ key: 'send' })

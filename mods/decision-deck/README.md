@@ -87,7 +87,8 @@ My answers to "<title>" (<answered> of <count> answered):
 <outro>
 ```
 
-The pane then shows `✓ Sent to Claude at <HH:MM> UTC`. When Claude Code drops
+The pane then shows `✓ Sent to Claude at <HH:MM> UTC.` as a badge: bold, in
+the theme's inverse text on green. When Claude Code drops
 the message, the mod clears that mark and shows `Not sent: <reason>`.
 
 ## The state the pane keeps

@@ -5,6 +5,8 @@ import {
   ASK_NOW,
   ASK_WORK,
   askFrame,
+  askHead,
+  badge,
   CARD_COLUMNS,
   choice,
   countsText,
@@ -33,7 +35,7 @@ import {
   under,
   wideFor,
 } from './pane'
-import type { UI } from './pane'
+import type { Palette, UI } from './pane'
 import { EPIC_INK, epicLinePicture, EPICS_BOARD_MAX, epicsBoardPicture, fanShape, fanSlices, lanePictures, sharePicture } from './pictures'
 import type { FanLine } from './pictures'
 import { counted, grouped, short } from './stats'
@@ -83,11 +85,34 @@ const GROUPS: readonly (readonly [SupervisorState, string])[] = [
 const BAR_MAX = 24
 const BAR_MIN = 8
 
-/** The words after an epic's bar: `10 of 12 done`, its blocked count, and its Orchestrator's state; null with no ticket list. */
+/**
+ * The words after an epic's bar: `10 of 12 done`, its blocked count, and its
+ * Orchestrator's state as `orchestratorTail` draws it, its badge's spaces included, so they
+ * measure the cells the words take; null with no ticket list.
+ */
 const progressWords = (r: SupervisorRow) =>
   r.total === null
     ? null
-    : { done: `${r.done ?? 0} of ${r.total} done`, blocked: r.blocked > 0 ? ` · ${r.blocked} blocked` : '', orchestrator: ` · Orchestrator ${r.orchestratorState}` }
+    : { done: `${r.done ?? 0} of ${r.total} done`, blocked: r.blocked > 0 ? ` · ${r.blocked} blocked` : '', orchestrator: ` · Orchestrator  ${r.orchestratorState} ` }
+
+/**
+ * The ink of an Orchestrator's state on its badge: `ended` in amber, as the run's own.
+ * `live` takes the starting state's blue, never `blue`: off the terminal that
+ * is the id's color, and an id never reads as a state.
+ */
+export const ORCHESTRATOR_INK: Record<SupervisorRow['orchestratorState'], keyof Palette> = { queued: 'gray', live: 'starting', reported: 'green', ended: 'amber' }
+
+/** ` · Orchestrator `, then the Orchestrator's state on a badge. */
+function orchestratorTail(ui: UI, r: SupervisorRow) {
+  const { Text, P } = ui
+
+  return (
+    <Text>
+      <Text color={P.text}>{' · Orchestrator '}</Text>
+      {badge(ui, r.orchestratorState, ORCHESTRATOR_INK[r.orchestratorState])}
+    </Text>
+  )
+}
 
 /**
  * An epic in work or blocked: a bar of its tickets done of its total, then
@@ -96,7 +121,14 @@ const progressWords = (r: SupervisorRow) =>
 function progress(ui: UI, r: SupervisorRow, barWidth: number) {
   const { Text, P } = ui
   const words = progressWords(r)
-  if (words === null) return <Text color={P.text}>{`no ticket list yet · Orchestrator ${r.orchestratorState}`}</Text>
+  if (words === null) {
+    return (
+      <Text>
+        <Text color={P.text}>no ticket list yet</Text>
+        {orchestratorTail(ui, r)}
+      </Text>
+    )
+  }
   const filled = bar(r.done ?? 0, r.total ?? 0, barWidth)
 
   return (
@@ -109,7 +141,7 @@ function progress(ui: UI, r: SupervisorRow, barWidth: number) {
           {words.blocked}
         </Text>
       )}
-      <Text color={P.text}>{words.orchestrator}</Text>
+      {orchestratorTail(ui, r)}
     </Text>
   )
 }
@@ -159,14 +191,14 @@ function runCard(ui: UI, b: SupervisorBoard) {
     <Box {...askFrame(ui)}>
       <Box flexDirection="column">
         <Box justifyContent="space-between" columnGap={1}>
-          <Text color={P.hint}>{ASK_WORK}</Text>
-          {b.endedAt === null ? <Text color={P.green}>● this run</Text> : <Text color={P.hint}>ended</Text>}
+          {askHead(ui, ASK_WORK)}
+          {b.endedAt === null ? badge(ui, '● this run', 'green') : badge(ui, 'ended', 'amber')}
         </Box>
         <Text bold>{sum.work}</Text>
         {(sum.where !== '' || started !== '') && <Text color={P.hint}>{[sum.where, started].filter(words => words !== '').join(' · ')}</Text>}
       </Box>
       <Box flexDirection="column">
-        <Text color={P.hint}>{ASK_NOW}</Text>
+        {askHead(ui, ASK_NOW)}
         <Text bold>{sum.status}</Text>
         {sum.looks !== null && <Text color={P.amber}>{sum.looks}</Text>}
         {sum.latest !== null && <Text color={P.hint}>{sum.latest}</Text>}
@@ -266,7 +298,7 @@ function mapOverview(ui: UI, w: number, b: SupervisorBoard) {
     ...b.rows
       .filter(r => !isQuietRow(r))
       .map(progressWords)
-      .map(p => (p === null ? 'no ticket list yet · Orchestrator reported'.length : p.done.length + p.blocked.length + p.orchestrator.length)),
+      .map(p => (p === null ? 'no ticket list yet · Orchestrator  reported '.length : p.done.length + p.blocked.length + p.orchestrator.length)),
   )
   const lineCells = Math.max(LINE_MIN, Math.min(LINE_MAX, room - 2 - longest))
   const lines: FanLine[] = []
@@ -308,13 +340,13 @@ function mapOverview(ui: UI, w: number, b: SupervisorBoard) {
             <Box>
               {picture(ui, `ln-${r.epic}`, epicLinePicture(P, lineCells, r.stops, r.state, shape.width))}
               <Text wrap="truncate-end">
-                <Text color={P.text}>{`  ${words === null ? `no ticket list yet · Orchestrator ${r.orchestratorState}` : words.done}`}</Text>
+                <Text color={P.text}>{`  ${words === null ? 'no ticket list yet' : words.done}`}</Text>
                 {words !== null && words.blocked !== '' && (
                   <Text bold color={P.blocked}>
                     {words.blocked}
                   </Text>
                 )}
-                {words !== null && <Text color={P.text}>{words.orchestrator}</Text>}
+                {orchestratorTail(ui, r)}
               </Text>
             </Box>
           </Box>
@@ -473,7 +505,7 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, b: Supervi
             {label}
           </Box>
           <Box flexShrink={0}>
-            <Text color={isDone ? P.green : P.text}>{!isDone ? 'waiting' : r.total === null ? 'done' : `${r.done ?? 0} of ${r.total} done`}</Text>
+            {badge(ui, !isDone ? 'waiting' : r.total === null ? 'done' : `${r.done ?? 0} of ${r.total} done`, isDone ? 'green' : 'gray')}
           </Box>
         </Box>
       )
@@ -486,13 +518,13 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, b: Supervi
           {label}
           <Box flexShrink={0}>
             <Text color={P.hint}>
-              {words === null ? `no ticket list yet · Orchestrator ${r.orchestratorState}` : words.done}
+              {words === null ? 'no ticket list yet' : words.done}
               {words !== null && words.blocked !== '' && (
                 <Text bold color={P.blocked}>
                   {words.blocked}
                 </Text>
               )}
-              {words !== null && words.orchestrator}
+              {orchestratorTail(ui, r)}
             </Text>
           </Box>
         </Box>
@@ -913,7 +945,7 @@ function endedLine(ui: UI, b: SupervisorBoard) {
   const { Text, P } = ui
 
   return b.endedAt === null ? null : (
-    <Text color={P.amber}>{`The run ended at ${clockOf(b.endedAt)}. The pane keeps its last counts; it reads no more.`}</Text>
+    <Text bold color={P.amber}>{`The run ended at ${clockOf(b.endedAt)}. The pane keeps its last counts; it reads no more.`}</Text>
   )
 }
 

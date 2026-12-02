@@ -50,13 +50,13 @@ an unasked pane waits, and the tool tells Claude to tell the operator to type
 `/interview`. The status line shows `Interview: <n> open · /interview` while
 a question is open.
 
-- **Header:** the count of open and answered questions, and whether Claude is working or idle.
+- **Header:** the title, Claude's status as a badge (`working` on the Claude color, `idle` on gray), the count of open and answered questions, and what an answer does while Claude works or idles. A badge is its word, bold, with a space on each side, in the theme's inverse text on its own color.
 - **A question:** its id, `<k> of <m> open`, the question and its detail. Then the options and the field `Your words`, which the mobile surface does not show. On mobile, a question with no options tells the operator to answer it in the terminal or the desktop app.
 - **Answer, skip, then send:** a pick or words answer the question on screen, and nothing goes to Claude yet. `n` moves to the next open question: its button reads **Skip ▶** while the question has no answer and **Next ▶** once it has one. After the last open question comes the list of all questions.
 - **Send:** **Send N answers** (`s`) sends every open question with an answer, in one message. A skipped question stays open for a later send, and the pane moves to it.
 - **Keys on a question:** `1`-`9` pick, `n` skip or next, `b` back, `s` send the answered ones, `l` all questions. Enter in the field keeps the words and moves on.
 - **A pick:** a single-choice question keeps one pick. A `multiSelect` question toggles each option.
-- **All questions:** one row per question: `○` open, `◐` answered and not sent, `●` sent and waiting, `✓` Claude has it, `–` withdrawn. Press an open row to answer it, `s` to send the answered ones, or `a` for the first open question. The header counts the answers ready to send.
+- **All questions:** one row per question: `○` open, `◐` answered and not sent, `●` sent and waiting, `✓` Claude has it, `–` withdrawn. Under each row, its answer and its status as a badge: `open` and `withdrawn by Claude` on gray, `not sent yet` on amber, `waits for Claude` and `Claude has it` on green. Press an open row to answer it, `s` to send the answered ones, or `a` for the first open question. The header counts the answers ready to send.
 - **Times:** each answer shows when Claude got it, as `HH:MM` in the operator's local time zone.
 
 A key works only while the pane has the focus: click the pane, or press

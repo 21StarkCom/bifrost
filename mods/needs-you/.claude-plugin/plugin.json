@@ -1,6 +1,6 @@
 {
   "name": "needs-you",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "A band above the prompt for the Needs you lines asked since your last message: answer each with one key or your own words, or take all of Claude's picks at once. Your next message sends the answers and closes the band.",
   "types": "./types/index.d.ts",
   "author": {

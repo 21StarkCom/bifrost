@@ -106,7 +106,9 @@ export const wideFor = (w: number) => Math.max(20, Math.min(w - 2, 60))
 // pr 7.6:1, review 8.1:1, merged 10.6:1, green 9.0:1, amber 9.1:1, blocked
 // 6.9:1; track 3.5:1 for lines and rings alone, which carry no words. The
 // id's lavender is no state's color, so a ticket's id never reads as its
-// state; an open tab's id is the pane's dark on that lavender, 8.1:1.
+// state; an open tab's id is the pane's dark on that lavender, 8.1:1. A
+// badge is the same dark on a state's color: each pair has the contrast of
+// that color's words.
 const TERMINAL: Palette = {
   text: '#b8bdd0',
   hint: '#9ba1b8',
@@ -154,8 +156,18 @@ const TONE: Record<BoardTone, keyof Palette> = { done: 'green', move: 'blue', wa
 export const toneOf = (P: Palette, tone: BoardTone) => P[TONE[tone]]
 
 /**
- * How each state reads: its word in UPPERCASE, in its own color. Only a state
- * that wants a look has an emoji, and draws bold.
+ * A status word as a badge: bold, with a space on each side, on its own color
+ * in the pane's dark, so it reads at one look on every surface.
+ */
+export function badge(ui: UI, words: string, ink: keyof Palette) {
+  const { Text, P } = ui
+
+  return <Text bold backgroundColor={P[ink]} color={P.chipText}>{` ${words} `}</Text>
+}
+
+/**
+ * How each state reads: its word in UPPERCASE, on a badge of its own color.
+ * Only a state that wants a look has an emoji, before its badge.
  */
 const LOOK: Record<BoardState, { word: string; ink: keyof Palette; flag: string | null }> = {
   todo: { word: 'NOT STARTED', ink: 'gray', flag: null },
@@ -171,16 +183,15 @@ const LOOK: Record<BoardState, { word: string; ink: keyof Palette; flag: string 
   slow: { word: 'SLOW', ink: 'amber', flag: '🐢' },
 }
 
-/** A ticket's state, `PR OPEN · 46m` or `🚧 BLOCKED · 12m`: the word in its color, then its time. */
+/** A ticket's state, ` PR OPEN  · 46m` or `🚧  BLOCKED  · 12m`: the word on its badge, then its time. */
 export function stateText(ui: UI, state: BoardState, status: string) {
   const { Text, P } = ui
   const look = LOOK[state]
 
   return (
     <Text>
-      <Text bold={look.flag !== null} color={P[look.ink]}>
-        {look.flag === null ? look.word : `${look.flag} ${look.word}`}
-      </Text>
+      {look.flag !== null && `${look.flag} `}
+      {badge(ui, look.word, look.ink)}
       {status !== '' && <Text color={P.text}>{` · ${status}`}</Text>}
     </Text>
   )
@@ -333,8 +344,11 @@ export function divider(ui: UI, w: number, name: string, count: number, spaced =
   )
 }
 
-/** The length of one track segment at a width, leaving room for a status after the track. */
-export const segFor = (w: number) => Math.max(2, Math.min(6, Math.floor((w - 2 - 5 - 2 - 24) / 4)))
+/**
+ * The length of one track segment at a width, leaving room for a status after
+ * the track: 26 cells hold `⏳  LONG RUNNING  · 1h05m`, its badge's two spaces included.
+ */
+export const segFor = (w: number) => Math.max(2, Math.min(6, Math.floor((w - 2 - 5 - 2 - 26) / 4)))
 
 /** The words over the stations, each cut to fit before the next. */
 export function stationHeader(seg: number): string {
@@ -599,6 +613,17 @@ export const CARD_COLUMNS = 5
 export const ASK_WORK = 'What are we working on?'
 export const ASK_NOW = 'What is happening now?'
 
+/** A question of the card: bold and underlined in the text's own color, so it stands apart from its answer and from the dim lines. */
+export function askHead(ui: UI, words: string) {
+  const { Text } = ui
+
+  return (
+    <Text bold underline>
+      {words}
+    </Text>
+  )
+}
+
 /**
  * The frame of the card of the two questions. With `Svg`, it has the room of
  * the desktop's other cards. A text Overview gives it a cell of padding a
@@ -627,14 +652,14 @@ function runCard(ui: UI, board: Board) {
     <Box {...askFrame(ui)}>
       <Box flexDirection="column">
         <Box justifyContent="space-between" columnGap={1}>
-          <Text color={P.hint}>{ASK_WORK}</Text>
-          <Text color={P.green}>{board.isOwn ? '● this run' : '● live'}</Text>
+          {askHead(ui, ASK_WORK)}
+          {badge(ui, board.isOwn ? '● this run' : '● live', 'green')}
         </Box>
         <Text bold>{sum.work}</Text>
         <Text color={P.hint}>{`${sum.where}${board.started === null ? '' : ` · started ${startedWords(board.started, board.readAt)}`}`}</Text>
       </Box>
       <Box flexDirection="column">
-        <Text color={P.hint}>{ASK_NOW}</Text>
+        {askHead(ui, ASK_NOW)}
         <Text bold>{sum.status}</Text>
         {sum.looks !== null && <Text color={P.amber}>{sum.looks}</Text>}
         {sum.latest !== null && <Text color={P.hint}>{sum.latest}</Text>}
@@ -735,7 +760,7 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, board: Boa
             {idOf(r)}
             {nameOf(r, isOpen, true)}
           </Box>
-          <Text color={P[LOOK[r.state].ink]}>{LOOK[r.state].word.toLowerCase()}</Text>
+          <Box flexShrink={0}>{badge(ui, LOOK[r.state].word.toLowerCase(), LOOK[r.state].ink)}</Box>
         </Box>
       )
     }
@@ -1642,9 +1667,7 @@ export function prCard(ui: UI, w: number, item: GithubView['prs'][number], now: 
         <Box paddingLeft={2}>
           <Text>
             <Text>{`PR #${pr.number} `}</Text>
-            <Text bold color={P[PR_INK[pr.state]]}>
-              {pr.state}
-            </Text>
+            {badge(ui, pr.state, PR_INK[pr.state])}
             <Text color={P.text}>{` · ${times.join(' · ')} · `}</Text>
             {/* GitHub's own colors for a diff's size: lines added in green, lines removed in red. */}
             <Text color={P.green}>{`+${grouped(pr.additions)}`}</Text>
@@ -1810,7 +1833,7 @@ export function drawPane(ui: UI, w: number, view: PaneView) {
       </Box>
     ) : (
       <Box flexDirection="column" gap={1}>
-        <Text bold>{`The run ${view.ended} ended`}</Text>
+        <Text bold color={P.amber}>{`The run ${view.ended} ended`}</Text>
         <Text color={P.text}>
           Orchestrator removed its run file at the end. /orchestrator-board shows another run when one has a file in ~/.cache/stark-factory.
         </Text>
