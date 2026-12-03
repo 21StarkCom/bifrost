@@ -4,6 +4,9 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+### Changed
+- The architecture model names `tracker-control` as the repo of the `ticketctl` element; the repo has a new name, and the command keeps its name.
+
 ### Removed
 <!-- idun:pr-merge pr=590 runId=590 sha=ca5607e8 -->
 - Retired the Gru family from stark-ops (gru, super-gru, minion, agnes, stark-run-list, the stark-progress mod); stark-factory replaces it. stark-ops 0.73.0.
