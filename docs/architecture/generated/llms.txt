@@ -1,12 +1,12 @@
 element operator | person | Operator |  | Starts the skills with slash commands, watches the worker runs in the progress panes, and answers the questions of the agents.
 element agent | person | Coding agent |  | A Claude Code or Codex session that loads the skill plugins, follows a skill step by step, and runs the tools and the fleet CLIs that it names.
-element bifrost | softwareSystem | Bifröst |  | The skills layer of the 21Stark fleet: 29 skills in seven Claude Code plugins, the TypeScript tools that they call, three hooks and four mods, served from source as a Claude Code marketplace.
+element bifrost | softwareSystem | Bifröst |  | The skills layer of the 21Stark fleet: 36 skills in eight Claude Code plugins, the TypeScript tools that they call, three hooks and four mods, served from source as a Claude Code marketplace.
 element alfred | externalSystem | alfred |  | The ticket CLI of the fleet: binds a ticket to a session, and reads, files and moves the ClickUp tickets.
 element muxControl | externalSystem | mux-control |  | Holds muxctl, which places the tabs of the agents in cmux or tmux, carries their messages, and closes the tabs.
 element idun | externalSystem | idun |  | Holds valkyrie, which launches, watches, messages and stops the stark-factory workers by its host contract.
 element ghx | externalSystem | ghx |  | The GitHub CLI of the fleet, in the github-extended repo: opens and merges the PRs, watches CI, and cleans merged branches and worktrees.
-element urd | externalSystem | urd |  | The local registry of the fleet: tells a launcher the folder of each repo on the Mac.
-element muninn | externalSystem | muninn |  | Carries messages between agents.
+element ticketctl | externalSystem | ticketctl |  | The ticket CLI of stark-factory: shows, files, moves, links and comments the Jira and ClickUp tickets, one router for both.
+element slackctl | externalSystem | slackctl |  | Makes, fills and shares the Slack Lists of the fleet tools, over the Slack package of tyr.
 element frigg | externalSystem | frigg |  | The vendor CLI of the fleet: reads and writes the EI tickets in the Jira of Evinced, and sends rich text to Slack and Jira.
 element atlas | externalSystem | Atlas |  | The second-brain engine. Its brain adr commands record and supersede the ADRs of a repo.
 element heimdall | externalSystem | Heimdall |  | Sends a push from the Mac to the iPhone, the iPad and the Watch of the operator.
@@ -30,6 +30,7 @@ element bifrost.progressMod | container | stark-factory-progress mod | TypeScrip
 element bifrost.questionMods | container | Question mods | TypeScript, Claude Code mods | needs-you shows the Needs you lines of a turn in a band above the prompt; decision-deck and interview give the agent the present and ask tools, and show the questions in a pane.
 element bifrost.progressFiles | database | Progress files | JSON and JSON Lines files | The ticket, run, log and settings files in ~/.cache/stark-factory: the state contract between the stark-factory workers and the stark-factory-progress mod.
 element bifrost.toolState | database | Tool state | JSON and JSON Lines files | The session files, the handovers, the healer log, the jury runs, the ask-guard log and the tell-on-stop counts in ~/.claude/code-review, outside the plugin cache, so that they outlive an update.
+element bifrost.factory | container | stark-factory plugin | Markdown, TypeScript, Node.js 24, Claude Code plugin | Drives Jira and ClickUp tickets to done with worker sessions: the Supervisor, the Orchestrator, the Executor and the Solo agent. Also writes the tickets, mirrors a run in a Slack List, and checks the setup.
 view stack | Tech stack | generated/png/stack.png
 view index | System Context: Bifröst | generated/png/index.png
 view containers | Containers: Bifröst, the skills, the mods and the fleet | generated/png/containers.png

@@ -18,7 +18,6 @@ views {
       technology ''
     }
     include bifrost -> muxControl with {
-      title 'opens, messages and closes the worker tabs with'
       technology ''
     }
     include bifrost -> idun with {
@@ -27,10 +26,11 @@ views {
     include bifrost -> ghx with {
       technology ''
     }
-    include bifrost -> urd with {
+    include bifrost -> ticketctl with {
+      title 'binds, reads, moves and comments the tickets with'
       technology ''
     }
-    include bifrost -> muninn with {
+    include bifrost -> slackctl with {
       technology ''
     }
     include bifrost -> frigg with {
@@ -67,20 +67,21 @@ views {
   // Level 2: Containers, in two views: one view of all of them is too full to follow
   view containers of bifrost {
     title 'Containers: Bifröst, the skills, the mods and the fleet'
-    description 'How the operator and the coding agent use the skills and the mods, and which fleet products the skills drive.'
+    description 'How the operator and the coding agent use the skills, the stark-factory plugin and the mods, and which fleet products they drive.'
     include
       operator,
       agent,
       bifrost.skills,
+      bifrost.factory,
       bifrost.progressMod,
       bifrost.questionMods,
       bifrost.progressFiles,
       alfred,
+      ticketctl,
+      slackctl,
       muxControl,
       idun,
       ghx,
-      urd,
-      muninn,
       frigg,
       atlas,
       nastrond,
