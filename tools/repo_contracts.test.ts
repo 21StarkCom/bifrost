@@ -87,7 +87,6 @@ const MARKETPLACE_REL = ".claude-plugin/marketplace.json";
 const SKILL_ROOT_REL = "skill";
 const EXPECTED_PLUGIN_COUNT = 7;
 const MOD_SOURCES: Record<string, string> = {
-  "stark-progress": "./mods/stark-progress",
   "stark-factory-progress": "./mods/stark-factory-progress",
   "decision-deck": "./mods/decision-deck",
   "needs-you": "./mods/needs-you",

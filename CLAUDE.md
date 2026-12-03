@@ -24,11 +24,11 @@ Keep the two in agreement, in the same PR. Both hold only current structure, com
 - **A self-contained plugin** (stark-factory) is a skill plugin in `plugins/<name>/`, with its own `.claude-plugin/plugin.json` (`dependencies`, `userConfig`), `skills/`, `docs/` and `tools/`. Its entry: `"source": "./plugins/<name>"`, no `skills:`, no inline `hooks`. `PLUGIN_SOURCES` names each; bump both versions together.
   - An install copies only its folder: its files link and import only inside it. A lib or doc shared with the root is a copy that `PLUGIN_COPIES` holds byte for byte: change the source, then copy it.
   - Its skills find their tools at `realpath "<base directory>/../../tools"` (on Codex the folder is a link), never through `${CLAUDE_PLUGIN_ROOT}` or `~/.claude/code-review`.
-- **Read a mod's `README.md` before you change the mod.** It holds the mod's behavior. `mods/stark-progress/README.md` also holds the `~/.cache/stark-progress/` state contract that the worker skills write.
+- **Read a mod's `README.md` before you change the mod.** It holds the mod's behavior. `mods/stark-factory-progress/README.md` also holds the `~/.cache/stark-factory/` state contract that the worker skills write.
 - **Bump the version to ship a change.** Installs are keyed by version under `~/.claude/plugins/cache/bifrost/<plugin>/<version>/`, so an edit under an unchanged version never reaches the machine. When you touch a skill, a hook's tool or anything that tool imports, bump each plugin that owns it, in the same PR.
 - **Test against a real install** by bump → merge → `/plugin update`. Anything that resolves through this checkout (a direct `node tools/…` run, the `~/.claude/code-review` links) is live on save.
 - **Claude Code is the only install target; the skills are runtime-neutral.** Codex runs the same `skill/`, `plugins/` and `tools/` trees. Never write a Codex-specific tree; fix the canonical file.
-  - In `standards/` and a plugin folder's `docs/`, write "the repo's agent instructions file", not `CLAUDE.md`, and say that `/agnes` is `$agnes` on Codex.
+  - In `standards/` and a plugin folder's `docs/`, write "the repo's agent instructions file", not `CLAUDE.md`, and say that `/solo-agent` is `$solo-agent` on Codex.
   - In `standards/` and a plugin folder's `docs/`, where a permission matters, name both models: Claude's bypass mode or allowlist entry, and Codex's sandbox and approval policy.
 - **bifrost and idun share no code.** Skills call the CLIs of idun, valkyrie and `ghx`. Refuse a design that imports, vendors or generates code from one repo in the other.
 
@@ -45,8 +45,8 @@ Keep the two in agreement, in the same PR. Both hold only current structure, com
 
 - `tools/` — TypeScript, Node 24+, `node:` builtins only at runtime, and only sibling `.ts` imports: tests run the tools from a copy of the tree, so a JSON, npm or `../` import fails there.
 - `global/` — the default `config.json` and the dispatcher rubrics.
-- `standards/` — shared docs: `help.md` (every skill), `worker-spine.md`, `stand-down.md` and `launch.md` (Gru, Minion and Agnes; `launch.md` is the `--new-tab` launcher block), `preflight.md`, `templates/` and `workflows/`. Change a shared worker rule there, never in one skill.
-- `plugins/stark-factory/` — the stark-factory plugin. `skills/` holds its seven skills. `docs/` holds its worker docs, its own `help.md`, and `charter.md`, the factory's own policy: a factory file cites it, never a rule file outside the factory. `tools/` holds its tools and their copied libs; `evals/`, its eval cases.
+- `standards/` — shared docs: `help.md` (every skill), `preflight.md`, `templates/` and `workflows/`.
+- `plugins/stark-factory/` — the stark-factory plugin. `skills/` holds its seven skills. `docs/` holds its worker docs (`worker-spine.md`, `stand-down.md` and `launch.md`, the `--new-tab` launcher block), its own `help.md`, and `charter.md`, the factory's own policy: a factory file cites it, never a rule file outside the factory. Change a shared worker rule there, never in one skill. `tools/` holds its tools and their copied libs; `evals/`, its eval cases.
 - `docs/operations/` — `branch-protection.md` and `source-entrypoint-help-audit.md`. `docs/specs/` — this repo's specs, each with its plan and a `.human.md` brief.
 - `.github/workflows/` — `ci.yml` and `secret-scan.yml`, both `permissions: contents: read`. Give no workflow here a write permission or an App credential.
 - `.stark-gh.json` — ghx config: a PR title carries a `STARK-n` scope, except a `--no-ticket` PR, whose title carries none.
@@ -87,7 +87,7 @@ Read `docs/operations/branch-protection.md` before you touch CI or branch contro
 - **When you add, move or delete an entrypoint, edit the tables in `docs/operations/source-entrypoint-help-audit.md`** in the same PR. `tools/source_help.test.ts` checks them.
 - **One run-as-main guard:** `tools/main_module_lib.ts::isMainModule(import.meta.url)`. No other tool source may mention `process.argv[1]`.
 - **`tools/skill_smoke_test.test.ts`** checks each skill's frontmatter, `name:`, help link, in-repo links and `--help` runs. A cross-repo reference needs an entry in its `CROSS_REPO_PREFIXES`.
-  - Keep `agnes`, `gru`, `minion`, `stark-ticket`, their stark-factory copies `solo-agent`, `orchestrator`, `executor` and `stark-factory-ticket`, `stark-agent-docs`, `c4-design`, `stark-rich-text`, `stark-office` and `stark-design-bible` model-invocable: its `MODEL_INVOCABLE_SKILLS` pins them.
+  - Keep `stark-ticket`, stark-factory's `solo-agent`, `orchestrator`, `executor` and `stark-factory-ticket`, `stark-agent-docs`, `c4-design`, `stark-rich-text`, `stark-office` and `stark-design-bible` model-invocable: its `MODEL_INVOCABLE_SKILLS` pins them.
 - **Docs:** `/stark-init-docs` scaffolds `docs/adr/`, `docs/specs/` and `docs/retros/` into a target repo; `tools/doc_convention.test.ts` guards it. Never create a `docs/plans/`.
 - **Config is JSON; prompts are Markdown.** `tools/stark_config_lib.ts` reads each section from the global `config.json` only. The org → repo `.code-review/config.json` walk feeds preflight's `agents` and nothing else, so a per-repo override of another section is ignored.
 

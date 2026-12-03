@@ -87,7 +87,7 @@ model {
   }
 
   extend bifrost.progressMod {
-    link https://github.com/21StarkCom/bifrost/tree/HEAD/mods/stark-progress 'code: mods/stark-progress/'
+    link https://github.com/21StarkCom/bifrost/tree/HEAD/mods/stark-factory-progress 'code: mods/stark-factory-progress/'
   }
 
   extend bifrost.questionMods {

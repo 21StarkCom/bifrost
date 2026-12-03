@@ -234,7 +234,7 @@
         "color": "c4-system"
       },
       "description": {
-        "txt": "The skills layer of the 21Stark fleet: 34 skills in seven Claude Code plugins, the TypeScript tools that they call, three hooks and four mods, served from source as a Claude Code marketplace."
+        "txt": "The skills layer of the 21Stark fleet: 29 skills in seven Claude Code plugins, the TypeScript tools that they call, three hooks and four mods, served from source as a Claude Code marketplace."
       },
       "title": "Bifröst",
       "kind": "softwareSystem",
@@ -279,7 +279,7 @@
         "color": "c4-external"
       },
       "description": {
-        "txt": "Holds valkyrie, which launches the Gru, Minion and Agnes workers."
+        "txt": "Holds valkyrie, which launches, watches, messages and stops the stark-factory workers by its host contract."
       },
       "title": "idun",
       "kind": "externalSystem",
@@ -324,7 +324,7 @@
         "color": "c4-external"
       },
       "description": {
-        "txt": "Carries messages between agents. A Gru with a muninn leader reports to the chief of odin through it."
+        "txt": "Carries messages between agents."
       },
       "title": "muninn",
       "kind": "externalSystem",
@@ -469,11 +469,11 @@
         "color": "c4-container"
       },
       "summary": {
-        "txt": "The 34 skills in seven plugins, which a coding agent loads and follows."
+        "txt": "The 29 skills in seven plugins, which a coding agent loads and follows."
       },
       "technology": "Markdown, Claude Code plugins",
       "description": {
-        "txt": "Hold the procedures that a coding agent follows: tickets, specs, builds, reviews, sessions, releases, the Gru, Minion and Agnes workers, and the docs, writing and design skills. Claude Code installs them from the marketplace manifest; Codex reads the same tree."
+        "txt": "Hold the procedures that a coding agent follows: tickets, specs, builds, reviews, sessions, releases, and the docs, writing and design skills. Claude Code installs them from the marketplace manifest; Codex reads the same tree."
       },
       "title": "Skill plugins",
       "kind": "container",
@@ -892,7 +892,7 @@
     },
     "bifrost.progressMod": {
       "metadata": {
-        "code": "mods/stark-progress/",
+        "code": "mods/stark-factory-progress/",
         "language": "TypeScript"
       },
       "notation": "Container",
@@ -900,20 +900,20 @@
         "color": "c4-container"
       },
       "summary": {
-        "txt": "Shows a live board of each Gru run and a pane of each worker ticket."
+        "txt": "Shows a live pane of each stark-factory run and of each worker ticket."
       },
       "technology": "TypeScript, Claude Code mod",
       "description": {
-        "txt": "Shows the Gru pane and the ticket pane beside the chat: the board of a run, its log in plain words, its stats, and the settings that the workers read before a review, a merge or a release."
+        "txt": "Shows a live pane of each Orchestrator, Executor and Solo agent run beside the chat: where each ticket is, and whether its worker makes progress."
       },
-      "title": "stark-progress mod",
+      "title": "stark-factory-progress mod",
       "kind": "container",
       "id": "bifrost.progressMod",
       "tags": null,
       "links": [
         {
-          "url": "https://github.com/21StarkCom/bifrost/tree/HEAD/mods/stark-progress",
-          "title": "code: mods/stark-progress/"
+          "url": "https://github.com/21StarkCom/bifrost/tree/HEAD/mods/stark-factory-progress",
+          "title": "code: mods/stark-factory-progress/"
         }
       ]
     },
@@ -964,7 +964,7 @@
       },
       "technology": "JSON and JSON Lines files",
       "description": {
-        "txt": "The ticket, run, log and settings files in ~/.cache/stark-progress: the state contract between the worker skills and the stark-progress mod."
+        "txt": "The ticket, run, log and settings files in ~/.cache/stark-factory: the state contract between the stark-factory workers and the stark-factory-progress mod."
       },
       "title": "Progress files",
       "kind": "database",
@@ -1673,7 +1673,7 @@
           }
         ]
       },
-      "hash": "Zjj0VYNovpdW0NrKvHLQdMfm8tgr6AefzuNZXYet4vY",
+      "hash": "By-6xOhOUKfUEDaI7nuKtYSVpdikoj9awIOABScuHj8",
       "bounds": {
         "x": 0,
         "y": 0,
@@ -2303,7 +2303,7 @@
           "children": [],
           "inEdges": [],
           "outEdges": [],
-          "title": "stark-progress mod",
+          "title": "stark-factory-progress mod",
           "modelRef": "bifrost.progressMod",
           "shape": "rectangle",
           "color": "c4-container",
@@ -2312,11 +2312,11 @@
             "size": "md"
           },
           "description": {
-            "txt": "Shows a live board of each Gru run and a pane of each worker ticket."
+            "txt": "Shows a live pane of each stark-factory run and of each worker ticket."
           },
           "tags": [],
           "metadata": {
-            "code": "mods/stark-progress/",
+            "code": "mods/stark-factory-progress/",
             "language": "TypeScript"
           },
           "notation": "Container",
@@ -2324,8 +2324,8 @@
           "kind": "container",
           "links": [
             {
-              "url": "https://github.com/21StarkCom/bifrost/tree/HEAD/mods/stark-progress",
-              "title": "code: mods/stark-progress/"
+              "url": "https://github.com/21StarkCom/bifrost/tree/HEAD/mods/stark-factory-progress",
+              "title": "code: mods/stark-factory-progress/"
             }
           ],
           "icon": "tech:typescript",
@@ -2334,10 +2334,10 @@
           "width": 320,
           "height": 180,
           "labelBBox": {
-            "x": 39,
-            "y": 37,
-            "width": 272,
-            "height": 103
+            "x": 47,
+            "y": 25,
+            "width": 256,
+            "height": 127
           }
         },
         {
@@ -2481,7 +2481,7 @@
           }
         ]
       },
-      "hash": "M35xgSVyjv1Ad1EUuG1doEBeilHWedQ7QOrbTab_Z8U",
+      "hash": "6pLvZZR3a27LA_AWkpPMk0s9Y9ErLZ2iewZY_0nvUaQ",
       "bounds": {
         "x": 0,
         "y": 0,
@@ -2592,7 +2592,7 @@
             "size": "md"
           },
           "description": {
-            "txt": "The skills layer of the 21Stark fleet: 34 skills in seven Claude Code plugins, the TypeScript tools that they call, three hooks and four mods, served from source as a Claude Code marketplace."
+            "txt": "The skills layer of the 21Stark fleet: 29 skills in seven Claude Code plugins, the TypeScript tools that they call, three hooks and four mods, served from source as a Claude Code marketplace."
           },
           "tags": [],
           "notation": "Software System",
@@ -2701,7 +2701,7 @@
             "size": "md"
           },
           "description": {
-            "txt": "Holds valkyrie, which launches the Gru, Minion and Agnes workers."
+            "txt": "Holds valkyrie, which launches, watches, messages and stops the stark-factory workers by its host contract."
           },
           "tags": [],
           "metadata": {
@@ -2714,10 +2714,10 @@
           "width": 320,
           "height": 180,
           "labelBBox": {
-            "x": 27,
-            "y": 56,
-            "width": 267,
-            "height": 65
+            "x": 22,
+            "y": 47,
+            "width": 276,
+            "height": 83
           }
         },
         {
@@ -2812,7 +2812,7 @@
             "size": "md"
           },
           "description": {
-            "txt": "Carries messages between agents. A Gru with a muninn leader reports to the chief of odin through it."
+            "txt": "Carries messages between agents."
           },
           "tags": [],
           "metadata": {
@@ -2825,10 +2825,10 @@
           "width": 320,
           "height": 180,
           "labelBBox": {
-            "x": 19,
-            "y": 47,
-            "width": 282,
-            "height": 83
+            "x": 40,
+            "y": 65,
+            "width": 239,
+            "height": 47
           }
         },
         {
@@ -4182,7 +4182,7 @@
           }
         ]
       },
-      "hash": "HEwlsXR9xDLEK1vlVXO2c6fYO45ZLQNaVuOXdSs6gaY",
+      "hash": "msSZYgw_mViPHewRHQ010-N867WKmQ-cWlvkUDjqIDE",
       "bounds": {
         "x": 0,
         "y": 0,
@@ -4275,7 +4275,7 @@
             "1g9oclr",
             "1ic68zx"
           ],
-          "title": "stark-progress mod",
+          "title": "stark-factory-progress mod",
           "modelRef": "bifrost.progressMod",
           "shape": "rectangle",
           "color": "c4-container",
@@ -4284,11 +4284,11 @@
             "size": "md"
           },
           "description": {
-            "txt": "Shows a live board of each Gru run and a pane of each worker ticket."
+            "txt": "Shows a live pane of each stark-factory run and of each worker ticket."
           },
           "tags": [],
           "metadata": {
-            "code": "mods/stark-progress/",
+            "code": "mods/stark-factory-progress/",
             "language": "TypeScript"
           },
           "notation": "Container",
@@ -4296,8 +4296,8 @@
           "kind": "container",
           "links": [
             {
-              "url": "https://github.com/21StarkCom/bifrost/tree/HEAD/mods/stark-progress",
-              "title": "code: mods/stark-progress/"
+              "url": "https://github.com/21StarkCom/bifrost/tree/HEAD/mods/stark-factory-progress",
+              "title": "code: mods/stark-factory-progress/"
             }
           ],
           "x": 785,
@@ -4305,9 +4305,9 @@
           "width": 320,
           "height": 180,
           "labelBBox": {
-            "x": 20,
+            "x": 27,
             "y": 46,
-            "width": 281,
+            "width": 266,
             "height": 85
           }
         },
@@ -4344,7 +4344,7 @@
             "size": "md"
           },
           "description": {
-            "txt": "The 34 skills in seven plugins, which a coding agent loads and follows."
+            "txt": "The 29 skills in seven plugins, which a coding agent loads and follows."
           },
           "tags": [],
           "metadata": {
@@ -4454,7 +4454,7 @@
             "size": "md"
           },
           "description": {
-            "txt": "The ticket, run, log and settings files in ~/.cache/stark-progress: the state contract between the worker skills and the stark-progress mod."
+            "txt": "The ticket, run, log and settings files in ~/.cache/stark-factory: the state contract between the stark-factory workers and the stark-factory-progress mod."
           },
           "tags": [],
           "notation": "Container: Database",
@@ -4565,7 +4565,7 @@
             "size": "md"
           },
           "description": {
-            "txt": "Holds valkyrie, which launches the Gru, Minion and Agnes workers."
+            "txt": "Holds valkyrie, which launches, watches, messages and stops the stark-factory workers by its host contract."
           },
           "tags": [],
           "metadata": {
@@ -4578,10 +4578,10 @@
           "width": 320,
           "height": 180,
           "labelBBox": {
-            "x": 27,
-            "y": 56,
-            "width": 267,
-            "height": 65
+            "x": 22,
+            "y": 47,
+            "width": 276,
+            "height": 83
           }
         },
         {
@@ -4676,7 +4676,7 @@
             "size": "md"
           },
           "description": {
-            "txt": "Carries messages between agents. A Gru with a muninn leader reports to the chief of odin through it."
+            "txt": "Carries messages between agents."
           },
           "tags": [],
           "metadata": {
@@ -4689,10 +4689,10 @@
           "width": 320,
           "height": 180,
           "labelBBox": {
-            "x": 19,
-            "y": 47,
-            "width": 282,
-            "height": 83
+            "x": 40,
+            "y": 65,
+            "width": 239,
+            "height": 47
           }
         },
         {
@@ -6112,7 +6112,7 @@
           }
         ]
       },
-      "hash": "Ztgx6Wmw329wFDtCC0rp6vRTwyBLe_5UJzz9I0VzODM",
+      "hash": "C4M_Ll2QVXDXeOqW8D7n9Q1RoTFfBp0oNKfYpj4wJSU",
       "bounds": {
         "x": 0,
         "y": 0,
@@ -6184,7 +6184,7 @@
             "size": "md"
           },
           "description": {
-            "txt": "The 34 skills in seven plugins, which a coding agent loads and follows."
+            "txt": "The 29 skills in seven plugins, which a coding agent loads and follows."
           },
           "tags": [],
           "metadata": {

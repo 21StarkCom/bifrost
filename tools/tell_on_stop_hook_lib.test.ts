@@ -183,6 +183,44 @@ test("scanTranscript finds the ack of an armed pill in a main-agent tool result"
   assert.equal(scanTranscript(text(bash)).armed, true, "stderr after the ack");
 });
 
+/**
+ * The stdout of `valkyrie stop --json` that armed a reaper, as valkyrie's
+ * `stop_lib.ts` prints it: its own `armed`, with muxctl's answer under
+ * `poisonPill` and no `label` of its own. A stark-factory worker stands down by it.
+ */
+const STOP_ACK = JSON.stringify({
+  contract: 1,
+  terminal: "cmux",
+  tab: "SELF-SURFACE",
+  worktree: "/home/u/repo/.claude/worktrees/PROJ-1",
+  armed: true,
+  stoppingAt: "2026-12-03T10:00:00.000Z",
+  poisonPill: JSON.parse(ARM_ACK),
+});
+
+test("scanTranscript finds the ack of a valkyrie stop that armed the pill", () => {
+  const text = (line: string) => `${transcript(3)}${line}\n`;
+  assert.deepEqual(scanTranscript(text(result(STOP_ACK))), { turns: 3, armed: true });
+  // Each case still holds a reaper name (the label, or the log path's unit
+  // prefix), so it passes the text gate and the JSON check decides.
+  const cases: [string, string][] = [
+    ["the stop did not arm", JSON.stringify({ ...JSON.parse(STOP_ACK), armed: false })],
+    ["muxctl's answer did not arm", JSON.stringify({ ...JSON.parse(STOP_ACK), poisonPill: { ...JSON.parse(ARM_ACK), armed: false } })],
+    ["muxctl's answer has no label", JSON.stringify({ ...JSON.parse(STOP_ACK), poisonPill: { ...JSON.parse(ARM_ACK), label: undefined } })],
+    ["the ack under another key", JSON.stringify({ ...JSON.parse(STOP_ACK), poisonPill: undefined, other: JSON.parse(ARM_ACK) })],
+  ];
+  for (const [label, line] of cases) {
+    assert.equal(scanTranscript(text(result(line))).armed, false, label);
+  }
+});
+
+test("decide never asks after a valkyrie stop armed the pill", () => {
+  withBox((b) => {
+    b.write(`${transcript(500)}${result(STOP_ACK)}\n${turn("msg_last")}\n`);
+    assert.equal(decide(b.payload(), { env: {}, home: b.home, root: b.root }), null);
+  });
+});
+
 test("scanTranscript finds no arm in a dry run, a subagent, or text that only names the pill", () => {
   const cases: [string, string][] = [
     ["a dry run", result(DRY_ACK)],
