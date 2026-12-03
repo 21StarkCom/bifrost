@@ -3,7 +3,7 @@
 The method of a page type, such as `landing`: the playbook in
 `design-bible/pages/<type>.md` and the rule cards that it links. Load the
 bible first, by section 1 of [the skill](../SKILL.md). Each path below is
-relative to the vault-docs clone, `~/Code/21Stark/vault-docs`.
+relative to the vault-docs clone, `~/Code/Vaults/vault-docs`.
 
 - `ATLAS.md` is the index: how a builder uses the bible, the trust order of
   the sources, and a table of each card.
