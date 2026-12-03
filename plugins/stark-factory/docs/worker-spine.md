@@ -29,7 +29,9 @@ move needs, how a comment shows, and whether the ticket takes [Run notes](#run-n
   checkout of a mapped repo.
 
 **Comments.** The ticket's readers see no tab or pane. Comment each point the moment it lands, one point a comment,
-with `ticketctl task comment --body-file <file> <ticket>`, the file under `mktemp -d`; a failed one costs one line.
+with `ticketctl task comment --body-file <file> <ticket>`, the file under `mktemp -d`; a failed one costs one line. On
+Claude, write the file with the Write tool, never a shell heredoc: a worktree session's guard refuses a command whose
+text names git, such as a `github.com` link or a title with `git-dir`.
 
 - **Your points:** 🚀 the plan, at `ticket`; 💡 a decision that changes a plan; 🔍 the PR and what it changes, at
   `pr`; 🔍 the findings, each fixed or answered; 🧪 the live check, pass or fail, with the link of its PR comment; ✅
