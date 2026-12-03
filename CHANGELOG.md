@@ -28,6 +28,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - stark-factory now ships as its own plugin (0.6.0) with dependencies on its progress pane and Interview mod, three user options, and a `/stark-factory-doctor` setup check.
 
 ### Added
+<!-- idun:pr-merge pr=592 runId=592 sha=7bc06b9f -->
+- stark-factory 0.10.2: the worker spine tells a Claude worker to write a comment body with the Write tool, not a heredoc that the worktree guard refuses.
 <!-- idun:pr-merge pr=591 runId=591 sha=21f5706c -->
 - The C4 model now shows the stark-factory plugin, ticketctl and slackctl, and drops the urd, muninn and skill-to-muxctl links that no code calls.
 <!-- idun:pr-merge pr=587 runId=587 sha=ae670537 -->
