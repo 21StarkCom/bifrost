@@ -39,10 +39,10 @@ missing or wrong in your report.
 
 ## 1. Load the bible
 
-The clone is `~/Code/21Stark/vault-docs`. Each path below is relative to it.
+The clone is `~/Code/Vaults/vault-docs`. Each path below is relative to it.
 
-1. When `~/Code/21Stark/vault-docs` does not exist, clone it:
-   `ghx repo clone aryeh-stark/vault-docs ~/Code/21Stark/vault-docs`. When
+1. When `~/Code/Vaults/vault-docs` does not exist, clone it:
+   `ghx repo clone aryeh-stark/vault-docs ~/Code/Vaults/vault-docs`. When
    `design-bible/challenge.md` does not exist in it, the clone is older than
    the loop: run `git pull --ff-only` in the clone. When the clone or the
    pull fails, or `design-bible/ATLAS.md` is still missing, print

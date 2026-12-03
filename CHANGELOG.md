@@ -12,6 +12,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - Retired the Gru family from stark-ops (gru, super-gru, minion, agnes, stark-run-list, the stark-progress mod); stark-factory replaces it. stark-ops 0.73.0.
 
 ### Fixed
+<!-- idun:pr-merge pr=594 runId=594 sha=5bde7161 -->
+- The `stark-design-bible` skill now uses the vault-docs clone at `~/Code/Vaults/vault-docs`, so it no longer clones a second copy (stark-design 0.6.3).
 <!-- idun:pr-merge pr=589 runId=589 sha=cea4ff65 -->
 - `asset_links.ts --install` now refuses every linked git worktree, including bare and separate-git-dir ones, instead of writing global links into them.
 <!-- idun:pr-merge pr=588 runId=588 sha=ecfc8e48 -->
