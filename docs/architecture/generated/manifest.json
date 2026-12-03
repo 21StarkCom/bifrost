@@ -1,9 +1,9 @@
 {
-  "floorplan": "0.19.0",
+  "floorplan": "0.21.0",
   "inputs": {
     "floorplan.config.json": "3fadb3fc49f0030bdd90e94c613382a9c9fedb632f0a6194810c74a7f31c56ee",
     "kit/spec.c4": "5d450681d0b3a3ba7ee782a433ba78e624b5c519fc8de80af3c2152724e20ac4",
-    "model/model.c4": "854269bfc225671b938e4c84d35f278bc0a823529f727503766faea2081e34ad",
+    "model/model.c4": "008d26b5f6d77e7dd888bbc2bdc4ef7e71db9819ec55574a99d3819715bcda08",
     "model/scan/links.c4": "ef18fc3701fb7f340abf5ed911a726366ff7506026d2d678dfa3ed508b4eb6b1",
     "model/scan/logos.c4": "904069e8b26dd3daefe14bafd8ddd0618c3b878e6940cab03d04edce00c1e5a0",
     "model/scan/stack-views.c4": "d47a69bcafe911a326a667b19db85c9a6a1358fbe0d063509952df9961ac4377",
@@ -16,12 +16,12 @@
     "generated/mermaid/index.mmd": "5d8982f3cd4b42becc6a52c6d89c290af323ec9b0ba402f782f158a6095464a3",
     "generated/mermaid/stack.mmd": "1700f6a64e8e177931bbbd938c927e36915676696faec104e2e73a80d3349c87",
     "generated/mermaid/tools.mmd": "7d09b146265dae5a1d3bd91db9101652f658faa949524f764af211f714b8de31",
-    "generated/model.json": "fcaaabb50fbb9cb662adbebfdd8dd1c00195d112a837e24a90dd416162fef047",
+    "generated/model.json": "aa8a6d40e8057fbeeedea6f4fdfaf5912c9e77a65b24c448067720d6f6202236",
     "generated/png/containers.png": "de0f54e1aa63071f65b363f4f7546109d67518cc79edc66974c239ea21b6a4da",
     "generated/png/index.png": "cb1f36cf1d95e8d6050f8fa84759190c40a2c052da435374807fc02270481074",
     "generated/png/stack.png": "bbf4d0c4c33cef0654e217d317e2323c55d1cc24112dc96e376765487457fcba",
     "generated/png/tools.png": "1af2e30f758b6344ef83dc263d8a74d7536a9fef85769436d8a99654604e926d",
-    "generated/site/404.html": "869bcff8d702177f491bdd8c80df3858d8a9f5e7475a54698d3eb76ec06c59e8",
-    "generated/site/index.html": "869bcff8d702177f491bdd8c80df3858d8a9f5e7475a54698d3eb76ec06c59e8"
+    "generated/site/404.html": "efeab9ee38ac8fa2fa058b5559cf423459ab9a0d99d6a6bfdf386939c7c20d21",
+    "generated/site/index.html": "efeab9ee38ac8fa2fa058b5559cf423459ab9a0d99d6a6bfdf386939c7c20d21"
   }
 }
