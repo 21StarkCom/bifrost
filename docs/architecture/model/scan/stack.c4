@@ -30,6 +30,12 @@ model {
     }
   }
 
+  extend bifrost.factory {
+    metadata {
+      language 'TypeScript'
+    }
+  }
+
   extend bifrost.gateHook {
     metadata {
       language 'TypeScript'

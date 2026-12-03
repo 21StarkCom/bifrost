@@ -9,6 +9,7 @@ global {
       bifrost.dispatchers,
       bifrost.docTools,
       bifrost.factHook,
+      bifrost.factory,
       bifrost.gateHook,
       bifrost.progressMod,
       bifrost.questionMods,

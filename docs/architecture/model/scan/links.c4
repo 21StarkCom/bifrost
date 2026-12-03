@@ -82,6 +82,10 @@ model {
     link https://github.com/21StarkCom/bifrost/tree/HEAD/tools/fact_routing_hook_lib.ts 'code: tools/fact_routing_hook_lib.ts'
   }
 
+  extend bifrost.factory {
+    link https://github.com/21StarkCom/bifrost/tree/HEAD/plugins/stark-factory 'code: plugins/stark-factory/'
+  }
+
   extend bifrost.gateHook {
     link https://github.com/21StarkCom/bifrost/tree/HEAD/tools/rules_gate_hook.ts 'code: tools/rules_gate_hook.ts'
   }

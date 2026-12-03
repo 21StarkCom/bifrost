@@ -1,6 +1,7 @@
 // The model of Bifröst: the people who use it, its processes and its files, and the
 // systems around it. A skill is Markdown that a coding agent follows, so the fleet CLIs
-// that a skill names are calls of the Skill plugins container, run by the agent.
+// that a skill names are calls of the container that holds the skill (Skill plugins or
+// stark-factory plugin), run by the agent.
 // The *_lib.ts files of tools/ are libraries: they run inside each tool that imports
 // them, so they are no element here.
 
@@ -14,7 +15,7 @@ model {
   }
 
   bifrost = softwareSystem 'Bifröst' {
-    description 'The skills layer of the 21Stark fleet: 29 skills in seven Claude Code plugins, the TypeScript tools that they call, three hooks and four mods, served from source as a Claude Code marketplace.'
+    description 'The skills layer of the 21Stark fleet: 36 skills in eight Claude Code plugins, the TypeScript tools that they call, three hooks and four mods, served from source as a Claude Code marketplace.'
 
     skills = container 'Skill plugins' {
       technology 'Markdown, Claude Code plugins'
@@ -128,6 +129,14 @@ model {
       technology 'JSON and JSON Lines files'
       description 'The session files, the handovers, the healer log, the jury runs, the ask-guard log and the tell-on-stop counts in ~/.claude/code-review, outside the plugin cache, so that they outlive an update.'
     }
+    factory = container 'stark-factory plugin' {
+      technology 'Markdown, TypeScript, Node.js 24, Claude Code plugin'
+      summary 'The seven ticket-worker skills and their tools, in one self-contained plugin.'
+      description 'Drives Jira and ClickUp tickets to done with worker sessions: the Supervisor, the Orchestrator, the Executor and the Solo agent. Also writes the tickets, mirrors a run in a Slack List, and checks the setup.'
+      metadata {
+        code 'plugins/stark-factory/'
+      }
+    }
   }
 
   // Fleet products: each one has its own element, with its repo in fleetRepo
@@ -159,17 +168,17 @@ model {
     }
   }
 
-  urd = externalSystem 'urd' {
-    description 'The local registry of the fleet: tells a launcher the folder of each repo on the Mac.'
+  ticketctl = externalSystem 'ticketctl' {
+    description 'The ticket CLI of stark-factory: shows, files, moves, links and comments the Jira and ClickUp tickets, one router for both.'
     metadata {
-      fleetRepo 'urd'
+      fleetRepo 'ticketctl'
     }
   }
 
-  muninn = externalSystem 'muninn' {
-    description 'Carries messages between agents.'
+  slackctl = externalSystem 'slackctl' {
+    description 'Makes, fills and shares the Slack Lists of the fleet tools, over the Slack package of tyr.'
     metadata {
-      fleetRepo 'muninn'
+      fleetRepo 'slackctl'
     }
   }
 
@@ -231,9 +240,11 @@ model {
 
   // People
   operator -[sync]-> bifrost.skills 'starts skills by slash command from'
+  operator -[sync]-> bifrost.factory 'starts the ticket workers by slash command from'
   operator -[sync]-> bifrost.progressMod 'watches the worker runs and sets the ticket settings in'
   operator -[sync]-> bifrost.questionMods 'answers the questions of the agent in'
   agent -[sync]-> bifrost.skills 'loads and follows the skills of'
+  agent -[sync]-> bifrost.factory 'loads and follows the worker skills of'
   agent -[sync]-> bifrost.reviewPoster 'posts the findings of a code review with'
   agent -[sync]-> bifrost.questionMods 'asks the operator questions with'
   agent -[sync]-> bifrost.gateHook 'is checked before each ghx pr-merge call by'
@@ -256,27 +267,12 @@ model {
   bifrost.skills -[sync]-> bifrost.releaseTools 'drafts the changelog and the version of a release with' {
     technology 'Shell command'
   }
-  bifrost.skills -[sync]-> bifrost.progressFiles 'writes the ticket, run and log files to' {
-    technology 'File write'
-  }
 
   // The skills and the fleet
   bifrost.skills -[sync]-> alfred 'binds, files, moves and closes the tickets with' {
     technology 'Shell command'
   }
-  bifrost.skills -[sync]-> muxControl 'opens, titles, messages and closes the worker tabs with' {
-    technology 'Shell command'
-  }
-  bifrost.skills -[sync]-> idun 'launches the workers with' {
-    technology 'Shell command'
-  }
   bifrost.skills -[sync]-> ghx 'opens, watches and merges the PRs with' {
-    technology 'Shell command'
-  }
-  bifrost.skills -[sync]-> urd 'finds the folder of each repo with' {
-    technology 'Shell command'
-  }
-  bifrost.skills -[async]-> muninn 'reports to a muninn leader through' {
     technology 'Shell command'
   }
   bifrost.skills -[sync]-> frigg 'files and reads the EI tickets, and sends Slack and Jira text, with' {
@@ -296,6 +292,23 @@ model {
   }
   bifrost.skills -[sync]-> github 'reads the Actions costs and publishes the releases on' {
     technology 'HTTPS (gh CLI)'
+  }
+
+  // The stark-factory plugin: its worker skills and its tools
+  bifrost.factory -[sync]-> bifrost.progressFiles 'writes the ticket, run and log files to' {
+    technology 'File write'
+  }
+  bifrost.factory -[sync]-> ticketctl 'binds, reads, moves and comments the tickets with' {
+    technology 'Shell command'
+  }
+  bifrost.factory -[sync]-> idun 'launches, watches, messages and stops the workers with' {
+    technology 'Shell command'
+  }
+  bifrost.factory -[sync]-> slackctl 'mirrors a run in a Slack List with' {
+    technology 'Child process'
+  }
+  bifrost.factory -[sync]-> github 'opens, watches and merges the PRs on' {
+    technology 'HTTPS (gh or ghx CLI)'
   }
 
   // The tools
@@ -354,7 +367,7 @@ model {
   bifrost.progressMod -[sync]-> github 'reads the PRs, the Actions runs and the commits of a run from' {
     technology 'HTTPS (gh GraphQL)'
   }
-  bifrost.progressMod -[sync]-> alfred 'reads the title of the epic from' {
+  bifrost.progressMod -[sync]-> ticketctl 'reads the title of the epic from' {
     technology 'Child process'
   }
   bifrost.progressMod -[sync]-> muxControl 'brings a worker tab to the front with' {
