@@ -2,8 +2,10 @@
 
 Read from [the Orchestrator skill](../SKILL.md#protocol). You wake on an Executor's report or message, and on a line
 of `valkyrie watch`, which reads each Executor's process, screen and log in tested code and prints one line when its
-state changes. No timer wakes you, and you never poll a screen. Log each wake as `wake: <state> <worker>` or
-`wake: message <worker>`, and run the test of [A long `working`](#a-long-working).
+state changes, and one when a Claude reply stays silent for 5 minutes (`--stall 300`). No timer wakes you, and you
+never poll a screen. Log each wake as `wake: <state> <worker>`, `wake: stalled <worker>` or `wake: message <worker>`,
+and run the test of [A long `working`](#a-long-working). The watch needs valkyrie 0.32.0 or later: an older one exits 2
+on `--stall`.
 
 ## The watch
 
@@ -14,12 +16,13 @@ after an `exited` line, with the names live then. Stop it once no Executor is li
   arm a new one. Arm it again the moment it expires (no wake): the new watch prints each change since.
 
   ```
-  valkyrie watch --json --worker <name a> --worker <name b> | jq -c --unbuffered 'select(.state == "prompt" or .state == "idle" or .state == "exited")'
+  valkyrie watch --json --stall 300 --worker <name a> --worker <name b> | jq -c --unbuffered 'select(.stalled == true or .state == "prompt" or .state == "idle" or .state == "exited")'
   ```
 
-- **Codex:** run `valkyrie watch --json --worker <name a> --worker <name b> --until-change` as one blocking command,
-  and poll its `exec_command` session with an empty `write_stdin` until it exits after its first line. Act on the
-  line, then run it again; a `started` or `working` line needs no act. Always name a `--worker`.
+- **Codex:** run `valkyrie watch --json --stall 300 --worker <name a> --worker <name b> --until-change` as one
+  blocking command, and poll its `exec_command` session with an empty `write_stdin` until it exits after its first
+  line. Act on the line, then run it again; a `started` line, or a `working` line with no `stalled`, needs no act.
+  Always name a `--worker`.
 
 ## Each state
 
@@ -29,6 +32,19 @@ after an `exited` line, with the names live then. Stop it once no Executor is li
   `<ticket>: you went idle with the ticket open. Report your status in one line, then carry on with the next spine step.`
   A second unexplained idle on the same step is a blocker: escalate it.
 - **`exited`:** read [confirm.md](confirm.md#a-dead-executor).
+- **`"stalled": true`** on a `working` line: read [A stalled Executor](#a-stalled-executor).
+
+## A stalled Executor
+
+A Claude reply can think for 25 minutes and end at its output limit with no edit. The watch prints a `working` line
+with `"stalled": true` when one reply gives no text and no tool call for 300 seconds, one time for each reply.
+
+1. Interrupt it by [Keys](#keys): `valkyrie send --key escape --to <name>`.
+2. Send it one message: `<ticket>: your last reply planned for 5 minutes with no edit. Make the smallest slice that
+   compiles, test it, commit it, then plan the next.`
+3. Its next `idle` line comes from your interrupt: send no "went idle" message for it.
+
+A second stalled line on the same step is a blocker: escalate it.
 
 ## A long `working`
 

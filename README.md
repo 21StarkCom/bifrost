@@ -270,7 +270,7 @@ Repos can override the enabled agents and nothing else: the walk above lives onl
   - `ticketctl` 0.102.0 or later (`ticketctl providers`, `task use`, `start`, `new`, `comment`, `move`, `show`, `find`, `edit`, `set-dates`, `link`, `children`, `user me`, `user find`, for Jira and ClickUp tickets): /supervisor, /orchestrator, /executor, /solo-agent, /stark-factory-ticket, /stark-factory-run-list
   - `slackctl` 0.1.0 or later (`slackctl auth test`, `list create`, `list item create`, `list items update`, `list access set`): /stark-factory-run-list
   - `muxctl` from mux-control (`hermod`, its old name, before 0.53.0): the tab buttons of the stark-factory-progress mod. Valkyrie's host verbs run through `muxctl`.
-  - `valkyrie` 0.28.0 or later with host contract 1 (`launch`, `list`, `watch`, `send`, `status`, `read`, `stop` and `notify`): /orchestrator, /executor, /solo-agent and /supervisor. A Codex worker, or any worker under a Codex leader, needs 0.29.0 or later inside tmux on macOS.
+  - `valkyrie` 0.32.0 or later with host contract 1 (`launch`, `list`, `watch` with `--stall`, `send`, `status`, `read`, `stop` and `notify`): /orchestrator, /executor, /solo-agent and /supervisor.
   - `ghx` (`ghx pr-open`, `pr-merge`): /stark-bury, /stark-rules-optimizer; for /orchestrator, /executor and /solo-agent only when stark-factory's `code_host_cli` option is `ghx`, and for the cleanup at the end of an /orchestrator run
   - `frigg`: /stark-rich-text, to send Slack and Jira text (0.80.0 or later, for the Jira Markdown flags)
   - `plume` 0.10.0 or later (`plume-xlsx read --cells`, `set`, `diff`, `check`): /stark-office
