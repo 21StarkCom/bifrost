@@ -25,7 +25,7 @@ reads ticketctl's map of that repo. It changes nothing.
 
 Checks: Claude Code 2.1.287+, the Interview mod (installed and enabled), Node
 24+, the plugin's options, gh's sign-in, ticketctl's providers and sign-ins, the
-repo's ticket map, valkyrie 0.28.0+ on host contract 1, ghx, slackctl (with
+repo's ticket map, valkyrie 0.32.0+ on host contract 1, ghx, slackctl (with
 slack_list on), jq, cmux or tmux, and the Codex skill links in ~/.agents/skills
 (with codex on PATH).
 `;
@@ -165,9 +165,9 @@ export function runChecks(m: Machine): Line[] {
   else {
     const v = json(m.run("valkyrie", ["--version", "--json"]).stdout) as { version?: unknown; contract?: unknown } | null;
     const version = typeof v?.version === "string" ? v.version : "";
-    if (v?.contract === 1 && /^\d+\.\d+\.\d+$/.test(version) && versionAtLeast(version, [0, 28, 0])) {
+    if (v?.contract === 1 && /^\d+\.\d+\.\d+$/.test(version) && versionAtLeast(version, [0, 32, 0])) {
       ok(`valkyrie ${version}: host contract 1`);
-    } else bad("valkyrie: the factory needs 0.28.0 or later with host contract 1", "brew upgrade GetEvinced/tap/valkyrie");
+    } else bad("valkyrie: the factory needs 0.32.0 or later with host contract 1", "brew upgrade GetEvinced/tap/valkyrie");
   }
 
   if (m.has("ghx")) ok("ghx: on PATH");
