@@ -33,6 +33,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - stark-factory now ships as its own plugin (0.6.0) with dependencies on its progress pane and Interview mod, three user options, and a `/stark-factory-doctor` setup check.
 
 ### Added
+<!-- idun:pr-merge pr=595 runId=595 sha=e0bd5354 -->
+- The stark-factory Orchestrator now interrupts a stalled Executor within 5 minutes via `valkyrie watch --stall 300` (needs valkyrie 0.32.0).
 <!-- idun:pr-merge pr=592 runId=592 sha=7bc06b9f -->
 - stark-factory 0.10.2: the worker spine tells a Claude worker to write a comment body with the Write tool, not a heredoc that the worktree guard refuses.
 <!-- idun:pr-merge pr=591 runId=591 sha=21f5706c -->
