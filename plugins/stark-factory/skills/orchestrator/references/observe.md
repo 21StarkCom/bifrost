@@ -37,12 +37,13 @@ after an `exited` line, with the names live then. Stop it once no Executor is li
 ## A stalled Executor
 
 A Claude reply can think for 25 minutes and end at its output limit with no edit. The watch prints a `working` line
-with `"stalled": true` when one reply gives no text and no tool call for 300 seconds, one time for each reply.
+with `"stalled": true` when one reply finishes no step (no thinking, text or tool call) for 300 seconds, one time for
+each reply.
 
-1. Interrupt it by [Keys](#keys): `valkyrie send --key escape --to <name>`.
-2. Send it one message: `<ticket>: your last reply planned for 5 minutes with no edit. Make the smallest slice that
-   compiles, test it, commit it, then plan the next.`
-3. Its next `idle` line comes from your interrupt: send no "went idle" message for it.
+1. When a later watch line of that Executor came after the stalled line, the reply has ended: do nothing more.
+2. Else interrupt it by [Keys](#keys): `valkyrie send --key escape --to <name>`.
+3. On its next `idle` line, send this message in place of the "went idle" one: `<ticket>: your last reply ran 5
+   minutes with no finished step. Make the smallest slice that compiles, test it, commit it, then plan the next.`
 
 A second stalled line on the same step is a blocker: escalate it.
 
