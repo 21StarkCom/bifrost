@@ -76,9 +76,31 @@ Write the ticket in plain words, for a reader who is new to the work
    - Each number in the draft comes from a command in "How to check", with
      the same window for the baseline and for each result.
    - The pair and "Left out of the count" name items, not kinds.
-6. **Report.** Give one table of the traps (trap, evidence, fix), then the
-   test, then the draft. With `--review`, stop here.
-7. **Write it.** Put `TYR_JIRA_ISSUE_WRITES_ENABLE=1` on each frigg write.
+   - Name no person: write "the assignee". Bets names Epics; list no Task.
+   - "Done when" says the condition (each KR with ≤ or ≥, and the pair),
+     who checks it, on which date, from which numbers, where the result
+     goes, and what Met and Missed mean.
+6. **Run the lawyer gate** (decision 0053). Give the draft path to a
+   zero-context subagent with this prompt, and nothing else:
+
+   > You are a cynical, vicious, righteous, smart-ass and brilliant team
+   > leader who could have a better career as an attorney for corrupt
+   > politicians. Read <path>, the proposed description of the Jira
+   > Objective EI-<n>. You have no other context. Run each command in its
+   > "How to check" (read-only) and recompute each number. Read each named
+   > ticket with `frigg atlassian issue get <KEY> --json` (read-only) and
+   > check each claim. Report DEFECTS ONLY, numbered, each with the line
+   > quoted, what is wrong, and the evidence: a wrong or irreproducible
+   > number; a claim Jira contradicts; a word or rule with two readings; a
+   > step with no role, date or place; a person's name; two parts that
+   > disagree; a "Done when" a lawyer can argue. Severity: blocker, defect
+   > or note. Zero findings is a valid answer.
+
+   Fix each finding, then run the gate once more. Write only at zero
+   blockers and zero defects.
+7. **Report.** Give one table of the traps (trap, evidence, fix), then the
+   test, the gate's findings, then the draft. With `--review`, stop here.
+8. **Write it.** Put `TYR_JIRA_ISSUE_WRITES_ENABLE=1` on each frigg write.
    Run each write with `--dry-run` first, then with `--confirm`.
    - Do not change the target of an Objective that has started. A new
      target is a new Objective: close the old one as decision 0033 says.
@@ -103,11 +125,11 @@ Write the ticket in plain words, for a reader who is new to the work
      "Upkeep" in decision 0048.
    - Attach `agent-context-EI-<n>.md` as decision 0045 says. frigg has no
      verb that attaches a file.
-8. **Read it back.** Run `frigg atlassian issue get EI-<n> --json`. Check
+9. **Read it back.** Run `frigg atlassian issue get EI-<n> --json`. Check
    the title length, each of the 7 parts, the parent, the assignee, the
    three dates and the attachment. Check that each panel, each
    status lozenge and the expand are in the ADF. Repair a missing field with
    `frigg atlassian issue update`, then read it back again.
-9. **Look at it.** Open `https://evinced.atlassian.net/browse/EI-<n>` in
+10. **Look at it.** Open `https://evinced.atlassian.net/browse/EI-<n>` in
    the browser, and check that the panels, the lozenges and the expand
    show.

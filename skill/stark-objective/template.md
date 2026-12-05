@@ -16,7 +16,7 @@ or fewer. The description is the Markdown below. Replace each `<…>`.
 
 | Owner | Started | Ends | Type | Area |
 |---|---|---|---|---|
-| <one person> | <start date> | <end date, 1 to 3 months after the start> | <Committed: KR1, KR2 and the pair must all hit, or Aspirational: good at 70%> | EI-<n> <Area> |
+| The assignee | <start date> | <end date, 1 to 3 months after the start> | <Committed: KR1, KR2 and the pair must all hit, or Aspirational: good at 70%> | EI-<n> <Area> |
 
 ## Why it matters
 
@@ -42,24 +42,19 @@ Baseline: <period>, **<value> a day**. Target: <how much better>, **<value> a da
   - Pair: Missed when <what breaks it>. Else On track.
   - Met or Missed: the final Status, after the last day is in.
 
-**What <owner> does**
+## Done when
 
-- Each Sunday, <owner> updates the Now and Status columns of this table.
-- When a result is at risk or the pair is missed, <owner> writes the cause and the next step in a comment on EI-<n>, at the Sunday update.
-- On <end date>, or the first day the data covers <last day>, <owner> does the final step:
-  - <owner> sets the final Status of each row.
-  - <owner> writes the final numbers in a comment on EI-<n>.
+- The Objective is **Met** when <each KR is at or under (≤), or at or over (≥), its target, and the pair is not Missed>. Else it is **Missed**.
+- The assignee checks it on <end date>, or the first day the data covers <last day>, with the commands of "How to check".
+- The assignee sets the final Status of each row, and writes the numbers and the commands in a comment on EI-<n>.
+- Each Sunday before that, the assignee updates the Now and Status columns. When a result is at risk or the pair is missed, the assignee writes the cause and the next step in a comment on EI-<n>.
 
 ## Bets
 
-<The Epics, or the Tasks of an Epic, that move a Key Result.>
+- [EI-<n>](https://evinced.atlassian.net/browse/EI-<n>): <the bet>. It moves <KR>.
+- <When an Epic also holds other work: "Only the children of EI-<n> that <move the KR> are bets.">
 
-| Bet | Moves | Owner |
-|---|---|---|
-| EI-<n> <the bet> | <KR1> | <person> |
-
-- Only the items in this table are bets.
-- At the Sunday update, <owner> adds to this table each new item that moves a Key Result.
+Jira shows the children of each Epic. Do not list Tasks here.
 
 ## Left out of the count
 
@@ -86,25 +81,30 @@ Baseline: <period>, **<value> a day**. Target: <how much better>, **<value> a da
 
 ## What changed
 
-- <date>: <who changed what, and why>. The baseline moved from <old> to <new>. The target moved from <old> to <new>.
+- <date>: <the role that decided> changed <what>, because <why>. The baseline moved from <old> to <new>. The target moved from <old> to <new>.
 
 ---
 
 For agents: read the attached `agent-context-EI-<n>.md` first.
 ```
 
-The Sunday update is the check-in. The shape follows decisions 0049, 0050
-and 0052 in 21StarkCom/atlassian-management.
+The Sunday update is the check-in. The shape follows decisions 0049, 0050,
+0052 and 0053 in 21StarkCom/atlassian-management.
+
+No person name goes in the description: the owner is the Jira Assignee. A
+spend owned outside the Objective names a role in "Left out of the count".
+Each word that can be read two ways gets one meaning in the ticket. Each
+number comes from a command in "How to check".
 
 ## The ADF parts
 
 frigg's Markdown makes none of these. Add them by hand to the ADF of the
-dry run, as SKILL.md step 7 says:
+dry run, as SKILL.md step 8 says:
 
 | Part of the Markdown | ADF node |
 |---|---|
 | The `> **In short:**` quote | `panel`, `panelType` `info` |
 | Each Status word in the table and in "Status is" | `status`: Met `green`, On track `blue`, At risk `yellow`, Missed `red` |
-| The "What <owner> does" paragraph and its list | `panel`, `panelType` `success` |
+| The "Done when" heading and its list | `panel`, `panelType` `success`, with "Done when" as a bold first paragraph |
 | The "How to check" heading and its content | `expand`, title "How to check: the commands" |
 | The "What changed" heading and its list | `panel`, `panelType` `note`, with "What changed" as a bold first paragraph |
