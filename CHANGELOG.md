@@ -41,6 +41,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - stark-factory now ships as its own plugin (0.6.0) with dependencies on its progress pane and Interview mod, three user options, and a `/stark-factory-doctor` setup check.
 
 ### Added
+<!-- idun:pr-merge pr=611 runId=611 sha=a51e6472 -->
+- stark-objective follows decision 0054: 14 rules from the EI-1766 lawyer read, including formula counts and no Owner column; stark-plan 0.17.6.
 <!-- idun:pr-merge pr=610 runId=610 sha=21ce4444 -->
 - stark-objective follows decision 0053: no person names, Bets name Epics, a "Done when" part, and a required lawyer gate before the write (stark-plan 0.17.5).
 <!-- idun:pr-merge pr=609 runId=609 sha=23d39314 -->
