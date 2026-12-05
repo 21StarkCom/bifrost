@@ -84,7 +84,12 @@ Write the ticket in plain words, for a reader who is new to the work
      per day", one check day, the Jira end state, who is told, the formula
      decides, the pair check by name, a Bets decider, amounts for absolute
      claims, the rounding, date-fixed commands, and no Owner column.
-6. **Run the lawyer gate** (decisions 0053 and 0054). Give the draft path to a
+   - Apply the 12 rules of decision 0055: a "Counted" title and the full
+     bill line, a check that waits for each source, credits in the count,
+     no moves into left-out items, the formula's marker, target cents that
+     agree, a spare day, provisional Status, the pair for each window, the
+     health metric after the end, who moves a ticket, and Epic titles.
+6. **Run the lawyer gate** (decisions 0053, 0054 and 0055). Give the draft path to a
    zero-context subagent with this prompt, and nothing else:
 
    > You are a cynical, vicious, righteous, smart-ass and brilliant team
