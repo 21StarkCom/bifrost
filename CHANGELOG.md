@@ -33,6 +33,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - stark-factory now ships as its own plugin (0.6.0) with dependencies on its progress pane and Interview mod, three user options, and a `/stark-factory-doctor` setup check.
 
 ### Added
+<!-- idun:pr-merge pr=597 runId=597 sha=52bd1eb9 -->
+- c4-design board docs now match floorplan main: board of each kind, classic board, C4 element board, `scan --code` and comments; stark-design 0.7.0.
 <!-- idun:pr-merge pr=595 runId=595 sha=e0bd5354 -->
 - The stark-factory Orchestrator now interrupts a stalled Executor within 5 minutes via `valkyrie watch --stall 300` (needs valkyrie 0.32.0).
 <!-- idun:pr-merge pr=592 runId=592 sha=7bc06b9f -->
