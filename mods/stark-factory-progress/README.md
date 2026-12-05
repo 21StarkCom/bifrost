@@ -1253,8 +1253,9 @@ the next poll starts a new round, which writes the heartbeat and the stats
 file again and draws each pane again, and the dropped round writes nothing
 more. So a call that never answers delays them by about 20 seconds, never for
 the rest of the session (before 0.3.6 it stopped them for good), and `updated`
-stays under 90 seconds old. A command or a press that waited on the dropped
-round goes on then too. Each round writes its own `.tmp`,
+stays under 90 seconds old. A command or a press waits on a round for at most
+3 seconds at a time, so a held round never runs it past the engine's
+10-second limit for a hook. Each round writes its own `.tmp`,
 `<name>.json.<round>.tmp`, so a dropped round's write that answers late never
 lands in a newer round's file; the dropped round removes it. A keep-alive never takes
 the heartbeat from another session whose tab lives (a second session in the

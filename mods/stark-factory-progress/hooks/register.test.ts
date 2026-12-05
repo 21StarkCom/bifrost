@@ -1001,7 +1001,7 @@ test("a held keep-alive leaves the heartbeat at most 80 seconds old, and its lat
   expect(Object.keys(writes).filter(path => path.endsWith('.tmp'))).toEqual([])
 })
 
-test('a command that waits on a held poll round goes on once the round is dropped', async ($, on) => {
+test("a command waits on a held poll round for at most 3 seconds a wait, inside the engine's 10-second limit", async ($, on) => {
   const { hold, held, clock } = holdingStage(on)
   await $.session.start({ cwd: WORKTREE, surface: 'terminal', isInteractive: true })
   await clock.advance(1000)
@@ -1010,15 +1010,15 @@ test('a command that waits on a held poll round goes on once the round is droppe
   await clock.advance(5000)
   expect(held).toHaveLength(1)
 
-  // The command waits on the round in flight, as each command and press of the panes does.
+  // The command waits on the round in flight, then on the poll it starts, as each command and press of the panes does.
+  // The round stays held for 20 seconds; each wait ends after 3, so the command answers with what the tab knows.
   let answer: string | null = null
   void $.command.run(command('factory-ticket-board')).then(r => {
     answer = r.text ?? ''
   })
-  await clock.advance(10_000)
+  await clock.advance(3000)
   expect(answer).toBe(null)
-  // 20 seconds after the round started, the next poll drops it, and the command goes on.
-  await clock.advance(11_000)
+  await clock.advance(3000)
   expect(answer).toBe('The ticket pane waits: the terminal is narrow.')
 })
 

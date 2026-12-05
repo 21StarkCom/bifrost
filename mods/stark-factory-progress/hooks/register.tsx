@@ -68,6 +68,8 @@ const ALIVE_MS = 60_000
  * ALIVE_MS + STUCK_MS + POLL_MS old: 81 s, under 90 s.
  */
 const STUCK_MS = 20_000
+/** How long a command or a press waits on a poll round, each time: its hook has 10 s of its own time, and the wait counts. */
+const WAIT_MS = 3000
 const PANE = 'orchestrator-board'
 const PANE_TITLE = 'Orchestrator'
 const TICKET_PANE = 'factory-ticket-board'
@@ -373,8 +375,6 @@ export const register: Register = on => {
   /** The number of the poll's newest round, and when it started: a round whose number is no longer `round` was dropped. */
   let round = 0
   let roundStartedAt = 0
-  /** Settles the newest round's `polling` when the round is dropped, so a caller that waits on it goes on. */
-  let releaseRound = () => {}
   // A log only grows, and a poll reads it each second: keep its text until its size or time changes.
   const logReads = new Map<string, { stamp: string; text: string }>()
   // The panes this load drew with the probe: only those hold it, and a clock a blit can swap. The desktop app's pane has none.
@@ -415,12 +415,11 @@ export const register: Register = on => {
     const poll = async () => {
       const now = await $.clock.now()
       // A slow round must not overlap the next one and write an older view last.
-      // A caller that finds one reading waits for it, so `pollNow` never returns early.
+      // A caller that finds one reading waits for it (`pollNow`, for at most WAIT_MS).
       // A round that ran STUCK_MS waits on a call that never answers: it is dropped and
       // writes nothing more, and a new round starts, so the heartbeat, the stats and the panes go on.
       if (isPolling && now - roundStartedAt < STUCK_MS) return polling
-      const dropped = isPolling ? releaseRound : null
-      if (dropped !== null) {
+      if (isPolling) {
         // The dropped round may hold a write of the heartbeat or the stats: the new round writes both again.
         isDirty = true
         isStatsDirty = true
@@ -434,14 +433,9 @@ export const register: Register = on => {
       const mine = ++round
       roundStartedAt = now
       isPolling = true
-      const released = new Promise<void>(resolve => {
-        releaseRound = resolve
-      })
-      polling = Promise.race([tick(mine), released]).finally(() => {
+      polling = tick(mine).finally(() => {
         if (round === mine) isPolling = false
       })
-      // A caller that waited on the dropped round (`pollNow`, a command, a press) goes on.
-      dropped?.()
 
       return polling
     }
@@ -754,10 +748,12 @@ export const register: Register = on => {
       await update($, view, () => fresh)
     }
     // A command or a press waits for a poll already reading, which may have read
-    // before its write, then polls again.
+    // before its write, then polls again. Each wait ends after WAIT_MS: the engine stops a
+    // hook after 10 s of its own time, and a wait on a held round counts, so the hook goes on
+    // with what the tab knows, and the poll drops that round later.
     pollNow = async () => {
-      await polling.catch(() => undefined)
-      await poll()
+      await Promise.race([polling.catch(() => undefined), $.clock.sleep(WAIT_MS)])
+      await Promise.race([poll(), $.clock.sleep(WAIT_MS)])
     }
     // The engine calls the poll each POLL_MS whether the last round settled or not: a round that
     // never settles does not stop the timer, and the next poll past STUCK_MS drops it.
