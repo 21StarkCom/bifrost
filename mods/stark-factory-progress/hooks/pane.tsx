@@ -180,6 +180,8 @@ const DETAIL: Array<[RegExp, (m: RegExpMatchArray, done: boolean) => Part[]]> = 
     (m, done) => [m[1] === '0' && done ? dim(m[1]) : value(m[1], m[1] === '0' ? 'blocked' : 'green'), plain(m[2]), { words: m[3] ?? '', bold: true }, plain(m[4])],
   ],
   [/^(\d+)( of the last )(\d+)( calls failed\.)$/, m => [count(m[1], 'blocked'), plain(m[2]), { words: m[3] ?? '', bold: true }, plain(m[4])]],
+  // The ticket pane's Activity adds the commits; it draws the same lines through detailLine.
+  [/^(\d+)( commits? since its base\.)$/, m => [count(m[1], 'green'), plain(m[2])]],
 ]
 
 /** A line's parts: the first pattern it matches splits it, else it is one part. `done` says the ticket is done. */

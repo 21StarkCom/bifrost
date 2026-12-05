@@ -565,8 +565,9 @@ header and per status, and none in Settings.
   them. A held ticket reads `✋ HELD · <merge or release> · <time>`.
 - `🔧 Activity`: the running or last tool call, the calls in the last 15
   minutes, the failures among the last 10, the diff size, and the commits,
-  then its last hour, drawn as the Orchestrator pane's opened row draws it (marks,
-  legend and when it shows nothing are the same).
+  then its last hour, drawn as the Orchestrator pane's opened row draws it (the
+  value colors, marks, legend and when it shows nothing are the same). The
+  commit count is green, or dim at 0.
 
 **Log.** `l` opens it. The ticket's own steps, from its worker's log, read
 as the Orchestrator pane's Log reads them, with no name over a step: each one is the

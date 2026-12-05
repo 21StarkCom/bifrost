@@ -552,6 +552,10 @@ test('each value of a detail line draws in its own color; a trouble count draws 
   expect(keys('0 tool calls in the last 15 minutes.', true)[0]).toEqual(['0', 'hint', false])
   expect(keys('0 of the last 10 calls failed.')[0]).toEqual(['0', 'hint', false])
   expect(keys('3 of the last 10 calls failed.')[0]).toEqual(['3', 'blocked', true])
+  // The ticket pane's commit count: green, or dim at none.
+  expect(keys('2 commits since its base.')).toEqual([['2', 'green', true], [' commits since its base.', null, false]])
+  expect(keys('1 commit since its base.')[0]).toEqual(['1', 'green', true])
+  expect(keys('0 commits since its base.')[0]).toEqual(['0', 'hint', false])
   // A line with no value is one part, as it was; so is a title worded like a value line.
   for (const line of ['Its worker has not started yet.', 'Running evals for the release skill', 'Pull request: merge on a green check', 'In this step since the spec merged.']) {
     expect(keys(line)).toEqual([[line, null, false]])
@@ -1716,6 +1720,10 @@ test('the ticket pane draws the whole ticket: name, epic, track, activity and th
   expect(await inkOf(pane, /^ PR OPEN $/)).toMatchObject({ backgroundColor: '#a5b4fc', color: '#262626', bold: true })
   expect(await pane.find({ type: 'Text', text: '4 tool calls in the last 15 minutes.' })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: '0 of the last 2 calls failed.' })).toBeDefined()
+  // Each Activity value draws in its color, as the Orchestrator pane's opened row draws it.
+  expect(await inkOf(pane, /^1m$/)).toMatchObject({ color: '#e9c46a', bold: true })
+  expect(await inkOf(pane, /^4$/)).toMatchObject({ color: '#95d5b2', bold: true })
+  expect(await inkOf(pane, /^0$/)).toMatchObject({ color: '#9ba1b8' })
   // Its last hour, as the Orchestrator pane draws an opened row: the stage change 10 minutes ago, then 4 calls 2 minutes ago.
   expect(await pane.find({ type: 'Text', text: 'Last hour  ·········◆·▁  now' })).toBeDefined()
   expect(await pane.find({ type: 'Text', text: '◆ milestone' })).toBeDefined()
