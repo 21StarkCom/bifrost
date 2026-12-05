@@ -12,6 +12,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - Retired the Gru family from stark-ops (gru, super-gru, minion, agnes, stark-run-list, the stark-progress mod); stark-factory replaces it. stark-ops 0.73.0.
 
 ### Fixed
+<!-- idun:pr-merge pr=607 runId=607 sha=1ad99238 -->
+- `stark-objective` template: the owner updates Now and Status each Sunday; key results get a `Start:` line and a Status column (decision 0050). `stark-plan` 0.17.2.
 <!-- idun:pr-merge pr=606 runId=606 sha=a27d90b3 -->
 - stark-objective reads its decisions from `main` of atlassian-management on GitHub, not from a local checkout that can be behind (stark-plan 0.17.1).
 <!-- idun:pr-merge pr=604 runId=604 sha=f1c8c767 -->
