@@ -7,6 +7,7 @@ import {
   askHead,
   CARD_COLUMNS,
   choice,
+  detailLine,
   hour,
   hourChart,
   hourKey,
@@ -124,11 +125,7 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, t: TicketB
       <Box flexDirection="column">
         <Text bold>Activity</Text>
         <Box {...card}>
-          {t.activity.map((words, i) => (
-            <Text key={`a${i}`} color={P.text}>
-              {words}
-            </Text>
-          ))}
+          {t.activity.map((words, i) => detailLine(ui, words, `a${i}`, t.tone === 'done'))}
           {hasHour(t.hour) ? (
             <Box flexDirection="column" marginTop={1}>
               <Text color={P.hint}>Last hour, calls a minute</Text>
@@ -177,11 +174,7 @@ function overview(ui: UI, w: number, t: TicketBoard) {
 
       <Box flexDirection="column">
         <Text bold>🔧 Activity</Text>
-        {t.activity.map((words, i) => (
-          <Text key={`a${i}`} color={P.text}>
-            {words}
-          </Text>
-        ))}
+        {t.activity.map((words, i) => detailLine(ui, words, `a${i}`, t.tone === 'done'))}
         {ui.Image !== undefined && hasHour(t.hour) ? hourChart(ui, w, t, hourScale([t]), 0) : hour(ui, t.cells)}
         {ui.Image !== undefined && hasHour(t.hour) && hourKey(ui)}
       </Box>
