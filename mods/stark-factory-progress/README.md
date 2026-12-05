@@ -1149,7 +1149,9 @@ draws them. Every file but a log is whole JSON, written atomically: a writer wri
 `<name>.json.tmp` beside it and renames it over `<name>.json`, so a poll never
 reads a half-written file
 ([the worker spine's command](../../plugins/stark-factory/docs/worker-spine.md#progress-file)
-does this for a ticket's file). A field of the wrong type reads as absent: a
+does this for a ticket's file). The mod's own heartbeat and stats writes name
+the poll round in the `.tmp`, `<name>.json.<round>.tmp`; a reader reads only
+`<name>.json`. A field of the wrong type reads as absent: a
 `stage` that is not one of the six draws as `ticket`.
 
 A log is JSON Lines, one whole object a line, appended with `>>`:
@@ -1248,10 +1250,13 @@ least once every 60 seconds with no call (the first poll writes at once), so
 an `updated` under 3 minutes old says the tab is open. A poll round that
 waits 20 seconds on a call to the engine that does not answer is dropped:
 the next poll starts a new round, which writes the heartbeat and the stats
-file again, and the dropped round writes nothing more. So a call that never
-answers delays them by about 20 seconds, never for the rest of the session
-(before 0.3.6 it stopped them for good), and `updated` stays under 90
-seconds old. A keep-alive never takes
+file again and draws each pane again, and the dropped round writes nothing
+more. So a call that never answers delays them by about 20 seconds, never for
+the rest of the session (before 0.3.6 it stopped them for good), and `updated`
+stays under 90 seconds old. A command or a press that waited on the dropped
+round goes on then too. Each round writes its own `.tmp`,
+`<name>.json.<round>.tmp`, so a dropped round's write that answers late never
+lands in a newer round's file; the dropped round removes it. A keep-alive never takes
 the heartbeat from another session whose tab lives (a second session in the
 worktree); that session's own calls still write it, as before 0.13.0. It writes only while the
 ticket's file exists; once the file is gone the mod removes the heartbeat.

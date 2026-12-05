@@ -148,8 +148,6 @@ let surface: string | null = null
 let stats = newStats()
 let isStatsDirty = false
 let lastStatsFlush = 0
-/** This tab's stats file and the file it lives beside (the ticket's or the run's), once found. */
-let statsAnchor: { base: string; name: string } | null = null
 /** Each stats file this tab wrote, by the file it lives beside, so each goes once that file does. */
 const statsWritten = new Map<string, string>()
 let statsSeededFor = ''
@@ -258,13 +256,23 @@ function askGithub($: EngineInterface, refs: readonly PrRef[], now: number, isNe
 
 /**
  * Whole JSON, written to a `.tmp` beside it and renamed over it, as the contract asks.
- * A poll round passes `isLive`: a round dropped while its write waited renames nothing.
+ * A poll round passes `isLive` and a `.tmp` of its own: a round dropped while its write waited
+ * renames nothing and removes its `.tmp`, and its late write never lands in a newer round's.
  */
-async function writeWhole($: EngineInterface, path: string, text: string, isLive: () => boolean = () => true): Promise<void> {
-  await $.fs.write(`${path}.tmp`, text)
-  if (!isLive()) return
+async function writeWhole(
+  $: EngineInterface,
+  path: string,
+  text: string,
+  isLive: () => boolean = () => true,
+  tmp = `${path}.tmp`,
+): Promise<void> {
+  await $.fs.write(tmp, text)
+  if (!isLive()) {
+    await $.process.run(['rm', '-f', tmp]).catch(() => undefined)
+    return
+  }
   // `run` resolves on any exit code: a rename that failed left the old file in place.
-  const moved = await $.process.run(['mv', '-f', `${path}.tmp`, path])
+  const moved = await $.process.run(['mv', '-f', tmp, path])
   if (moved.exitCode !== 0) throw new Error(`mv exited ${moved.exitCode}: ${moved.stderr.trim()}`)
 }
 
@@ -365,6 +373,8 @@ export const register: Register = on => {
   /** The number of the poll's newest round, and when it started: a round whose number is no longer `round` was dropped. */
   let round = 0
   let roundStartedAt = 0
+  /** Settles the newest round's `polling` when the round is dropped, so a caller that waits on it goes on. */
+  let releaseRound = () => {}
   // A log only grows, and a poll reads it each second: keep its text until its size or time changes.
   const logReads = new Map<string, { stamp: string; text: string }>()
   // The panes this load drew with the probe: only those hold it, and a clock a blit can swap. The desktop app's pane has none.
@@ -409,22 +419,41 @@ export const register: Register = on => {
       // A round that ran STUCK_MS waits on a call that never answers: it is dropped and
       // writes nothing more, and a new round starts, so the heartbeat, the stats and the panes go on.
       if (isPolling && now - roundStartedAt < STUCK_MS) return polling
-      if (isPolling) {
+      const dropped = isPolling ? releaseRound : null
+      if (dropped !== null) {
         // The dropped round may hold a write of the heartbeat or the stats: the new round writes both again.
         isDirty = true
         isStatsDirty = true
+        // It may also hold a draw whose key it kept: the new round draws each view again.
+        last = ''
+        lastBoard = ''
+        lastTicket = ''
+        lastSupervisor = ''
+        supervisorMemoryKey = ''
       }
       const mine = ++round
       roundStartedAt = now
       isPolling = true
-      polling = tick(() => round === mine).finally(() => {
+      const released = new Promise<void>(resolve => {
+        releaseRound = resolve
+      })
+      polling = Promise.race([tick(mine), released]).finally(() => {
         if (round === mine) isPolling = false
       })
+      // A caller that waited on the dropped round (`pollNow`, a command, a press) goes on.
+      dropped?.()
 
       return polling
     }
-    const tick = async (isLive: () => boolean) => {
+    /**
+     * One poll round. A round whose number is no longer `round` was dropped: after each wait it
+     * checks `isLive` before it changes the tab's state, a file or a view, so a call that answers
+     * late changes nothing that a newer round owns.
+     */
+    const tick = async (mine: number) => {
+      const isLive = () => round === mine
       const now = await $.clock.now()
+      if (!isLive()) return
       // The time since the last poll: open, and busy while the main loop is in a turn.
       if (addTime(stats, lastTick === 0 ? 0 : now - lastTick, isTurning || agentTurns.size > 0, now)) isStatsDirty = true
       lastTick = now
@@ -461,25 +490,15 @@ export const register: Register = on => {
       await Promise.all([...names].filter(n => isRunName(n) || isSupervisorName(n)).map(load))
       // Supervisor's tab: its run file, found by its session. One listed but not read leaves its pane as it is.
       const supervisorName = ownSupervisor(session, files)
-      if (supervisorName !== null) {
-        ownSupervisorFile = supervisorName
-        isSupervisorEnded = false
-      }
       // What this tab kept of each epic's Orchestrator: read once per load (a reload keeps it in the session's state).
       if (supervisorMemory === undefined) supervisorMemory = await read($, supervisorMemoryAtom)
       const supervisorKept = supervisorName !== null && supervisorMemory?.launchId === supervisorIdOf(supervisorName) ? supervisorMemory.epics : {}
       const isSupervisorUnread = supervisorName === null && ownSupervisorFile !== '' && names.has(ownSupervisorFile) && files[ownSupervisorFile] === undefined
       const run = ownRun(session, files)
       const own = run === null ? ticketOf(root) : null
-      isWorker = own !== null
-      ownTicket = own
       // A reload starts the module's own variables over: the session's state
       // says this tab asked with /orchestrator-board. Orchestrator's own board never does.
       if (!isBoardWanted && (await read($, wantedAtom))) isBoardWanted = true
-      if (run !== null) {
-        ownRunFile = run.name
-        if (run.epic !== (await read($, ownEpicAtom))) await update($, ownEpicAtom, () => run.epic)
-      }
       // Orchestrator's run file, listed but not read (a read that failed), is not the run's end:
       // this poll leaves the pane and the band as they are, and picks no other run.
       const isOwnUnread = run === null && ownRunFile !== '' && names.has(ownRunFile) && files[ownRunFile] === undefined
@@ -489,7 +508,7 @@ export const register: Register = on => {
       const shown = pickRun(runs, session, pick)
       // Outside Orchestrator's own run, the pane stays on the run it chose until `r` or
       // that run's end: which run is most active changes as other runs' files do.
-      if (shown !== undefined && shown.session !== session && shown.launchId !== pick) {
+      if (shown !== undefined && shown.session !== session && shown.launchId !== pick && isLive()) {
         pick = shown.launchId
         await update($, pickAtom, () => shown.launchId)
       }
@@ -501,7 +520,7 @@ export const register: Register = on => {
         ...new Set([...(run !== null ? run.tickets : own === null ? [] : [own]), ...(shown?.tickets ?? [])]),
       ]
       // This tab's stats file: a worker's ticket's, or Orchestrator's run's.
-      statsAnchor =
+      const statsAnchor =
         own !== null
           ? { base: `${own}.json`, name: statsName(own) }
           : run !== null
@@ -523,10 +542,20 @@ export const register: Register = on => {
       await Promise.all([...reads].map(load))
       // Then the logs of the Supervisor board's blocked tickets: their last line says what each waits on.
       if (supervisorName !== null) await Promise.all(supervisorLogs(supervisorName, files, supervisorKept).map(load))
-      // A round dropped while it read writes nothing: a newer round read the files after it.
+      // A round dropped while it read writes nothing, not even the tab's own state: a newer round read the files after it.
       if (!isLive()) return
-      // Keep what each epic's Orchestrator files say while they exist: the Orchestrator deletes them at its end.
       if (supervisorName !== null) {
+        ownSupervisorFile = supervisorName
+        isSupervisorEnded = false
+      }
+      isWorker = own !== null
+      ownTicket = own
+      if (run !== null) {
+        ownRunFile = run.name
+        if (run.epic !== (await read($, ownEpicAtom)) && isLive()) await update($, ownEpicAtom, () => run.epic)
+      }
+      // Keep what each epic's Orchestrator files say while they exist: the Orchestrator deletes them at its end.
+      if (supervisorName !== null && isLive()) {
         const remembered = rememberSupervisor(supervisorName, files, supervisorMemory)
         const key = JSON.stringify(remembered)
         if (key !== supervisorMemoryKey) {
@@ -542,10 +571,12 @@ export const register: Register = on => {
       // worktree: a session that moved to another one names no ticket's end until it finds that ticket's file.
       // The session's state is read once per load of the mod (a reload keeps it there), then kept in memory.
       const found = ownTicketFound ?? (await read($, ownTicketAtom))
+      if (!isLive()) return
       const isFound = own !== null && files[`${own}.json`] !== undefined
       isOwnFileFound = isFound
       const nowFound = isFound ? own : own === found ? found : ''
       if (nowFound !== found) await update($, ownTicketAtom, () => nowFound)
+      if (!isLive()) return
       ownTicketFound = nowFound
 
       // A worker's own tab writes its heartbeat while its ticket's file
@@ -567,7 +598,7 @@ export const register: Register = on => {
           if ((isDirty && now - lastFlush >= BEAT_MS) || (isMine && now - lastFlush >= ALIVE_MS)) {
             isDirty = false
             lastFlush = now
-            await writeWhole($, `${dir}/${name}`, text, isLive).catch(() => undefined)
+            await writeWhole($, `${dir}/${name}`, text, isLive, `${dir}/${name}.${mine}.tmp`).catch(() => undefined)
           }
         } else if (names.has(name) && !isTicketUnread) {
           await $.process.run(['rm', '-f', `${dir}/${name}`]).catch(() => undefined)
@@ -592,7 +623,7 @@ export const register: Register = on => {
         if (names.has(name)) await $.process.run(['rm', '-f', `${dir}/${name}`]).catch(() => undefined)
         else statsWritten.delete(name)
       }
-      if (statsAnchor !== null) {
+      if (statsAnchor !== null && isLive()) {
         const { base, name } = statsAnchor
         // A stats file listed but not read this poll waits for the next: a seed without it would overwrite its total.
         const isUnread = statsSeededFor !== name && names.has(name) && files[name] === undefined
@@ -613,7 +644,7 @@ export const register: Register = on => {
           if (isStatsDirty && now - lastStatsFlush >= BEAT_MS) {
             isStatsDirty = false
             lastStatsFlush = now
-            await writeWhole($, `${dir}/${name}`, text, isLive).catch(() => {
+            await writeWhole($, `${dir}/${name}`, text, isLive, `${dir}/${name}.${mine}.tmp`).catch(() => {
               isStatsDirty = true
             })
           }
@@ -646,6 +677,8 @@ export const register: Register = on => {
         supervisorName !== null &&
         (await read($, supervisorTabAtom)) === 'github' &&
         (await $.ui.panes()).some(p => p.id === SUPERVISOR_PANE && p.isPlaced)
+      // A round dropped while it asked for the panes asks and draws nothing: each draw below checks again after each wait.
+      if (!isLive()) return
       if (isGithubShown || isSupervisorGithubShown) {
         const ids = new Set([
           ...(isGithubShown ? shown.tickets : []),
@@ -677,7 +710,7 @@ export const register: Register = on => {
         for (const r of shownSupervisor?.rows ?? []) if (r.title === null) askEpicTitle($, r.epic, now)
         const supervisorKey = shownSupervisor === null ? 'null' : JSON.stringify([{ ...shownSupervisor, readAt: 0 }, Math.floor(now / 60_000)])
         // A listing that failed leaves the board as it is, as a run file it could not read does.
-        if (supervisorKey !== lastSupervisor && !isSupervisorUnread && isListed) {
+        if (supervisorKey !== lastSupervisor && !isSupervisorUnread && isListed && isLive()) {
           lastSupervisor = supervisorKey
           // A tab with no run of its own keeps an ended board, in this load and after a reload.
           await update($, supervisorAtom, b => (shownSupervisor === null && b !== null && b.endedAt !== null ? b : shownSupervisor))
@@ -691,7 +724,7 @@ export const register: Register = on => {
       // Draw again when a file changed, or once a minute for the times.
       const boardKey =
         shownBoard === null ? 'null' : JSON.stringify([{ ...shownBoard, readAt: 0 }, Math.floor(now / 60_000)])
-      if (boardKey !== lastBoard && !isOwnUnread) {
+      if (boardKey !== lastBoard && !isOwnUnread && isLive()) {
         lastBoard = boardKey
         await update($, board, () => shownBoard)
       }
@@ -707,7 +740,7 @@ export const register: Register = on => {
       const shownTicket = own === null ? null : buildTicket(own, now, files, mtimes, git[own] ?? null, epicTitles)
       const ticketKey =
         shownTicket === null ? 'null' : JSON.stringify([{ ...shownTicket, readAt: 0 }, Math.floor(now / 60_000)])
-      if (ticketKey !== lastTicket && !isTicketUnread) {
+      if (ticketKey !== lastTicket && !isTicketUnread && isLive()) {
         lastTicket = ticketKey
         await update($, ticketAtom, () => shownTicket)
       }
