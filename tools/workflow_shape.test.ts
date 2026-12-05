@@ -275,10 +275,18 @@ test("ci.yml fires on every pull request, unfiltered", () => {
   }
 });
 
-test("both triggers reach the default branch, and no `types:` narrows the PR trigger", () => {
+test("the PR trigger reaches the default branch, no push trigger, and no `types:` narrows the PR trigger", () => {
   const onBlock = topLevelBlock(codeLines(readCi()), "on");
 
-  for (const trigger of ["pull_request", "push"]) {
+  // A push to `main` starts no CI run: the PR run reports the four required
+  // contexts on the head sha, and a push run would only repeat it.
+  assert.equal(
+    onBlock.findIndex((l) => /^ {2}push\s*:/.test(l)),
+    -1,
+    `${CI_REL}: a \`push:\` trigger is back. CI runs on pull requests only; a push run repeats the PR run.`,
+  );
+
+  for (const trigger of ["pull_request"]) {
     const at = onBlock.findIndex((l) => new RegExp(`^ {2}${trigger}:`).test(l));
     assert.notEqual(
       at,
@@ -344,14 +352,15 @@ test("both triggers reach the default branch, and no `types:` narrows the PR tri
   }
 });
 
-test("ci runs are scoped per PR and per push sha, and a push run is never cancelled", () => {
+test("ci runs are scoped per PR and per non-PR sha, and a non-PR run is never cancelled", () => {
   const block = topLevelBlock(codeLines(readCi()), "concurrency");
   const line = block.find((l) => /^\s*cancel-in-progress\s*:/.test(l));
   assert.ok(line !== undefined, `${CI_REL}: \`concurrency\` has no \`cancel-in-progress\` key`);
   const value = line.slice(line.indexOf(":") + 1).split("#")[0].trim();
   // `false`, or cancel on PR events only: a superseded PR run is on a sha that is
-  // no longer the head, so no required context is read against it. A push run
-  // is the one `main`'s commit status comes from and must never be cancelled.
+  // no longer the head, so no required context is read against it. CI runs on
+  // pull requests only (STARK-21567); a non-PR trigger added later must never
+  // be cancelled.
   assert.ok(
     value === "false" || value === "${{ github.event_name == 'pull_request' }}",
     `${CI_REL}: \`concurrency.cancel-in-progress\` is \`${value}\`. GitHub counts a CANCELLED ` +
@@ -367,8 +376,8 @@ test("ci runs are scoped per PR and per push sha, and a push run is never cancel
   );
   assert.ok(
     group.includes("github.sha"),
-    `${CI_REL}: the concurrency group no longer keys a push on \`github.sha\`, so back-to-back ` +
-      `merges share a group and GitHub cancels the PENDING one.`,
+    `${CI_REL}: the concurrency group no longer keys a non-PR run on \`github.sha\`, so two ` +
+      `such runs share a group and GitHub cancels the PENDING one.`,
   );
 });
 
