@@ -4,7 +4,7 @@ import { buildGithub } from './github'
 import type { RepoAnswer } from './github'
 import { buildLog, logName, logOf, runLogName } from './log'
 import { runStats, runStatsName, statsName, statsOf } from './stats'
-import { dur, hourOf, isRunName, row, STAGES, STATION_LABELS, time } from './view'
+import { dur, hourOf, isLiveAt, isRunName, row, STAGES, STATION_LABELS, time } from './view'
 
 // What the Orchestrator pane draws (pane.tsx), from the contract's files (../README.md):
 // one run, picked as register.tsx says, with a calm status per ticket. Pure:
@@ -13,8 +13,6 @@ const MIN = 60_000
 const ACTIVE_MIN = 60
 const RECENT_CALLS_MIN = 15
 const DEFAULT_WORKERS = 3
-/** A heartbeat younger than this says its worker's tab is open: the mod writes one at least once a minute. */
-const LIVE_MIN = 3
 
 export const MAX_WORKERS = 8
 
@@ -183,20 +181,37 @@ const STEP: Partial<Record<Row['stage'], BoardState>> = { ticket: 'starting', pr
 const ageOf = (v: Row['verdict']) => (v.age === undefined ? '' : dur(v.age))
 
 /**
+ * When an open ticket's worker's session ended, or null while it lives or no
+ * heartbeat tells: the mod writes the heartbeat at least once a minute while
+ * the tab lives, so one LIVE_MIN old or more says the session is gone.
+ */
+export function endedAt(beat: Record<string, unknown> | null, now: number): number | null {
+  const updated = time(beat?.updated)
+
+  return updated === null || isLiveAt(updated, now) ? null : updated
+}
+
+/**
  * The calm reading of a band row: its tone, its state, the words after the
  * state, and why it is worth a look. `beat` is its parsed heartbeat, which
- * tells a long call from no call while its tab lives.
+ * tells a long call from no call while its tab lives, and a session that
+ * ended. `canEnd` false reads no end: the worker's own tab lives.
  */
 export function calm(
   r: Row,
   hasFile: boolean,
   beat: Record<string, unknown> | null,
   now: number,
+  canEnd = true,
 ): Omit<BoardRow, 'name' | 'repo' | 'slice' | 'detail' | 'cells' | 'tab' | 'hour' | 'started' | 'closed'> {
   const base = { id: r.id, at: STAGES.indexOf(r.stage) }
   const v = r.verdict
   if (!hasFile) return { ...base, at: -1, tone: 'none', state: 'todo', status: '', attention: null }
   if (v.word === 'done') return { ...base, at: STAGES.length, tone: 'done', state: 'done', status: '', attention: null }
+  // An open ticket whose worker's session ended is at its station with no one on it, held or not.
+  // Orchestrator relaunches a death or blocks it, so it is no look of the operator's.
+  const ended = canEnd && v.word !== 'blocked' ? endedAt(beat, now) : null
+  if (ended !== null) return { ...base, tone: 'idle', state: 'terminated', status: dur(now - ended), attention: null }
   if (v.word === 'blocked') {
     const at = r.track.findIndex(s => s.ch === '✕')
     const blocked = ageOf(v)
@@ -259,9 +274,7 @@ export function tabOf(beat: Record<string, unknown> | null, now: number): string
 
 /** Whether a heartbeat says its worker's tab lives: it was written under LIVE_MIN ago. */
 export function tabIsLive(beat: Record<string, unknown> | null, now: number): boolean {
-  const updated = time(beat?.updated)
-
-  return updated !== null && now - updated < LIVE_MIN * MIN
+  return isLiveAt(time(beat?.updated), now)
 }
 
 /** One bar of the Overview's graph: the tickets at one step of the spine, and how many of them are worth a look. */
@@ -309,7 +322,9 @@ const isAre = (n: number) => (n === 1 ? 'is' : 'are')
  * What the run works on and where it stands now, for the two questions at the
  * top of the Overview. Counts and the newest step only, never a forecast.
  */
-export function summaryOf(board: Pick<Board, 'launchId' | 'epic' | 'title' | 'repos' | 'rows' | 'done' | 'inProgress' | 'notStarted' | 'log'>): Summary {
+export function summaryOf(
+  board: Pick<Board, 'launchId' | 'epic' | 'title' | 'repos' | 'rows' | 'done' | 'inProgress' | 'notStarted' | 'terminated' | 'log'>,
+): Summary {
   const total = board.rows.length
   const looks = board.rows.filter(r => r.attention !== null).length
   const tickets = `${total} ticket${total === 1 ? '' : 's'}`
@@ -323,6 +338,7 @@ export function summaryOf(board: Pick<Board, 'launchId' | 'epic' | 'title' | 're
         : [
             board.done === 0 ? 'No ticket is done yet.' : `${board.done} of ${total} tickets ${isAre(board.done)} done.`,
             ...(board.inProgress > 0 ? [`${board.inProgress} ${isAre(board.inProgress)} in progress.`] : []),
+            ...(board.terminated > 0 ? [`${board.terminated} ${isAre(board.terminated)} terminated.`] : []),
             ...(board.notStarted > 0 ? [`${board.notStarted} ${isAre(board.notStarted)} not started.`] : []),
           ].join(' ')
   // With no repo known yet, a launch id that is not the epic's tells two such runs apart.
@@ -356,9 +372,11 @@ function detailOf(
   if (slice !== null) out.push(`This is ${slice}.`)
   if (pr !== null) out.push(`Pull request: ${prName(pr)}`)
   if (updated !== null && r.stage !== 'closed') out.push(`In this step since ${clockOf(updated)}.`)
+  const ended = endedAt(beat, now)
+  if (ended !== null && r.stage !== 'closed') out.push(`Its worker's session ended at ${clockOf(ended)}.`)
   if (r.diff !== null) out.push(`${r.diff} in its worktree.`)
-  // As row() reads it: on a closed ticket, a call still running is the stand-down's, which never ends.
-  if (beat !== null) out.push(...callsOf(r.stage === 'closed' ? { ...beat, running: null } : beat, now))
+  // As row() reads it: a closed ticket's or a dead session's running call never ends.
+  if (beat !== null) out.push(...callsOf(r.stage === 'closed' || ended !== null ? { ...beat, running: null } : beat, now))
 
   return out
 }
@@ -428,6 +446,7 @@ export function buildBoard(
   })
   const done = chosen.tickets.filter(id => parse(files[`${id}.json`])?.stage === 'closed').length
   const notStarted = rows.filter(r => r.tone === 'none').length
+  const terminated = rows.filter(r => r.state === 'terminated').length
 
   return {
     launchId: chosen.launchId,
@@ -438,8 +457,9 @@ export function buildBoard(
     repos: [...new Set(rows.flatMap(r => (r.repo === null ? [] : [r.repo])))],
     rows,
     done,
-    inProgress: rows.length - done - notStarted,
+    inProgress: rows.length - done - notStarted - terminated,
     notStarted,
+    terminated,
     others: runs
       .filter(r => r !== chosen && r.active > now - ACTIVE_MIN * MIN)
       .map(r => ({ launchId: r.launchId, epic: r.epic })),

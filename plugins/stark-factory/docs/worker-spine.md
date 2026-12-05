@@ -77,7 +77,9 @@ mkdir -p ~/.cache/stark-factory && jq -n --arg title '<ticket title>' --arg stag
   [hold](#holds). Run it from your worktree: the pane reads your commits in `worktree`.
 - **The stages**, in order: `ticket` (bound and read), `pr` (`pr-open` printed the draft), `review` (§4's review
   starts), `merged`, `closed` (as your skill names it), and `blocked` (a stopping exit: the file stays). A relaunch or
-  a resume writes the stage it picks up at, never `ticket` or a stale `blocked`.
+  a resume writes the stage it picks up at, never `ticket` or a stale `blocked`. Write no other stage. A stop before
+  the close, on your leader's or the operator's word, leaves the file as it is: the pane reads the ended session from
+  your heartbeat.
 - `<ticket>.settings.json` beside it is the operator's: the pane writes it, you read it at [§4's three
   points](#ticket-settings), and your skill deletes it at the close.
 - A file is never a report: a failed write costs one line, and asks no approval.
