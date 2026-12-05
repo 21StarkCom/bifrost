@@ -155,7 +155,8 @@ export function buildTicket(
   const beat = parse(files[`${id}.beat.json`])
   const lastActivity = beat === null ? null : beatFields(beat).lastActivity
   const r = row(id, files, git, now)
-  const reading = calm(r, true, beat, now)
+  // The pane draws in the worker's own tab, which lives: an old heartbeat there is one its mod has not written yet.
+  const reading = calm(r, true, beat, now, false)
   // The verdict reads a hold only while the ticket is neither closed nor blocked.
   const hold = r.verdict.word === 'held' ? holdOf(t?.hold) : null
   // A ticket with no title shows its id alone, as the Orchestrator pane's row does.

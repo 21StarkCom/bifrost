@@ -195,10 +195,11 @@ export type View = { heading: string | null; counts: Count[]; hasLegend: boolean
 export type BoardTone = 'done' | 'move' | 'warn' | 'idle' | 'none'
 
 /**
- * A ticket's state on the panes: the six steps a ticket moves through, and
- * the five a pane flags with an emoji: `blocked`, `held`, `running` (one call
+ * A ticket's state on the panes: the six steps a ticket moves through, the
+ * five a pane flags with an emoji: `blocked`, `held`, `running` (one call
  * has run 15 min with no other), `quiet` (no call for 15 min) and `slow` (no
- * stage change or commit for 45 min).
+ * stage change or commit for 45 min), and `terminated`: an open ticket whose
+ * worker's session ended (its heartbeat is 3 min old or more).
  */
 export type BoardState =
   | 'todo'
@@ -212,6 +213,7 @@ export type BoardState =
   | 'running'
   | 'quiet'
   | 'slow'
+  | 'terminated'
 
 /** A ticket on the Orchestrator pane: the band's row read calmly, with its detail. */
 export type BoardRow = {
@@ -276,8 +278,11 @@ export type Board = {
   rows: BoardRow[]
   /** Closed tickets, as the band counts them. */
   done: number
+  /** The other tickets with a file: not done, not started and not terminated, blocked ones included. */
   inProgress: number
   notStarted: number
+  /** Open tickets whose worker's session ended. */
+  terminated: number
   /** The other runs with a change in the last hour. */
   others: { launchId: string; epic: string }[]
   settings: OrchestratorSettings

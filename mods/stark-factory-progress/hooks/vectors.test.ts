@@ -53,7 +53,7 @@ const blend = (over: string, ground: string, alpha: number) =>
 
 test('each picture is one SVG document, under the engine cap, with a light and a dark rule for every class it names', () => {
   const pictures = [
-    runSvg(steps([1, 0, 2, 1, 0, 1]), { done: 1, inProgress: 3, notStarted: 1 }, WIDE),
+    runSvg(steps([1, 0, 2, 1, 0, 1]), { done: 1, inProgress: 3, notStarted: 1, terminated: 0 }, WIDE),
     burnSvg({ rows: [row(60, 30), row(50, null)], started: T0 - 60 * MIN, readAt: T0 }, WIDE),
     rowSvg({ at: 2, state: 'review' }, hour(Array.from({ length: 60 }, () => [9, 2] as [number, number]), [3], 40), 9, WIDE),
     rowSvg({ at: 5, state: 'done' }, null, 1, WIDE),
@@ -88,11 +88,11 @@ test('a picture is drawn as wide as its slot of columns, within its bounds', () 
   expect(wideOf(83)).toBe(Math.round(83 * COLUMN))
   expect(wideOf(10)).toBe(360)
   expect(wideOf(400)).toBe(960)
-  expect(runSvg(steps([1]), { done: 0, inProgress: 0, notStarted: 1 }, 500).source).toContain('width="500" height="136"')
+  expect(runSvg(steps([1]), { done: 0, inProgress: 0, notStarted: 1, terminated: 0 }, 500).source).toContain('width="500" height="136"')
 })
 
 test("the run's ring has an arc for each step with a ticket, as long as its share, the done ones first, and a key of each arc", () => {
-  const { source, alt } = runSvg(steps([1, 0, 2, 1, 0, 1]), { done: 1, inProgress: 3, notStarted: 1 }, WIDE)
+  const { source, alt } = runSvg(steps([1, 0, 2, 1, 0, 1]), { done: 1, inProgress: 3, notStarted: 1, terminated: 0 }, WIDE)
   expect(alt).toBe('1 done, 3 in progress, 1 not started. not started 1, ticket 0, PR 2, review 1, merge 0, done 1.')
   const arcs = [...source.matchAll(/class="s-(\w+)" stroke-width="14" stroke-dasharray="([\d.]+) [\d.]+" stroke-dashoffset="(-?[\d.]+)"/g)].map(m => ({
     ink: m[1],
@@ -115,11 +115,23 @@ test("the run's ring has an arc for each step with a ticket, as long as its shar
   expect([...source.matchAll(/r="4.5" class="f-(\w+)"/g)].map(m => m[1])).toEqual(['done', 'review', 'pr', 'todo'])
 
   // One step alone is a whole ring, with no gap.
-  const whole = runSvg(steps([0, 0, 0, 0, 0, 4]), { done: 4, inProgress: 0, notStarted: 0 }, WIDE)
+  const whole = runSvg(steps([0, 0, 0, 0, 0, 4]), { done: 4, inProgress: 0, notStarted: 0, terminated: 0 }, WIDE)
   expect(whole.source).toContain(`stroke-dasharray="${(Math.round(2 * Math.PI * 50 * 10) / 10).toString()} 0"`)
 
+  // A ticket whose worker's session ended is no ticket in progress: its count takes a line of its own, and the card grows by it.
+  const ended = runSvg(steps([0, 0, 1, 2, 0, 1]), { done: 1, inProgress: 1, notStarted: 0, terminated: 2 }, 360)
+  expect(ended.alt).toBe('1 done, 1 in progress, 0 not started, 2 terminated. not started 0, ticket 0, PR 1, review 2, merge 0, done 1.')
+  expect(ended.source).toContain('width="360" height="166"')
+  expect(ended.source).toContain('<text x="146" y="68"><tspan font-size="26" font-weight="700" class="f-label">2</tspan>')
+  expect(ended.source).toContain('class="f-label">terminated</tspan>')
+  // The rule and the key move down under it.
+  expect(ended.source).toContain('y1="84.5" y2="84.5"')
+  expect([...ended.source.matchAll(/<text x="[\d.]+" y="(\d+)" font-size="12.5" class="f-label"/g)].map(m => m[1])).toEqual(['108', '131', '154'])
+  // With none, the card keeps its height and names no count terminated.
+  expect(runSvg(steps([1]), { done: 0, inProgress: 1, notStarted: 0, terminated: 0 }, 360).source).not.toContain('terminated')
+
   // A run with no ticket yet: the empty ring alone, and no key.
-  const empty = runSvg(steps([]), { done: 0, inProgress: 0, notStarted: 0 }, WIDE)
+  const empty = runSvg(steps([]), { done: 0, inProgress: 0, notStarted: 0, terminated: 0 }, WIDE)
   expect(empty.source).toContain('class="s-track" stroke-width="14"')
   expect(empty.source).not.toContain('stroke-dasharray')
   expect(empty.source).not.toContain('r="4.5"')

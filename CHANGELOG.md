@@ -12,6 +12,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - Retired the Gru family from stark-ops (gru, super-gru, minion, agnes, stark-run-list, the stark-progress mod); stark-factory replaces it. stark-ops 0.73.0.
 
 ### Fixed
+<!-- idun:pr-merge pr=614 runId=614 sha=674a1c8e -->
+- A worker whose session ended now reads TERMINATED on the Orchestrator pane, in its own group, and no longer counts as in progress (stark-factory-progress 0.4.0).
 <!-- idun:pr-merge pr=607 runId=607 sha=1ad99238 -->
 - `stark-objective` template: the owner updates Now and Status each Sunday; key results get a `Start:` line and a Status column (decision 0050). `stark-plan` 0.17.2.
 <!-- idun:pr-merge pr=606 runId=606 sha=a27d90b3 -->

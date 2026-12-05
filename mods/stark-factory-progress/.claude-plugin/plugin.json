@@ -1,6 +1,6 @@
 {
   "name": "stark-factory-progress",
-  "version": "0.3.8",
+  "version": "0.4.0",
   "description": "The Orchestrator pane in Orchestrator's tab (a calm board of the run, a log of the big steps in plain words, the stats of Orchestrator and of the whole run, and the settings Orchestrator reads before each launch), and the ticket pane in each Executor and Solo agent tab (its one ticket, its log, its stats, and the settings the worker reads before its review, merge and release), and the Supervisor pane in Supervisor's tab (the epics in groups by state, its blocked tickets, a log of the steps of Supervisor and each Orchestrator, the Mega stats of the whole run, the GitHub activity of every epic, and the settings Supervisor reads), with a progress row above the prompt while it is not placed, read from ~/.cache/stark-factory/; in a terminal that shows pictures, each pane draws its graphs as pictures, and the Supervisor pane draws its run as a metro map; in the desktop app, VS Code and mobile, the Overview of the Orchestrator pane, the ticket pane and the Supervisor pane draws its graphs as SVG; each pane's Overview opens on two questions, What are we working on? and What is happening now?, each with a short answer, in the terminal and the desktop app alike",
   "types": "./types/index.d.ts",
   "author": {

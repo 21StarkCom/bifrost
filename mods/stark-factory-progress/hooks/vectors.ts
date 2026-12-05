@@ -105,6 +105,8 @@ export const STATE_INK: Record<BoardState, Ink> = {
   running: 'amber',
   quiet: 'amber',
   slow: 'amber',
+  // The gray of words, so its pill's word reads on its tint.
+  terminated: 'label',
 }
 
 /** The ink of each step of the run's ring, in the spine's order. */
@@ -180,15 +182,18 @@ export function tagSvg(of: Ink, word: string): { source: string; alt: string } {
  * The run at a glance. On the left a ring of the tickets at each step: an arc
  * for each step with a ticket, as long as its share, the done ones first from
  * the top, and the done count in its middle. Beside it the counts in progress
- * and not started, then a key of each arc with its count.
+ * and not started, the count terminated under them when there is one, then a
+ * key of each arc with its count.
  */
 export function runSvg(
   steps: readonly StepCount[],
-  counts: { done: number; inProgress: number; notStarted: number },
+  counts: { done: number; inProgress: number; notStarted: number; terminated: number },
   wide: number,
 ): { source: string; alt: string } {
   const total = steps.reduce((a, s) => a + s.count, 0)
-  const H = 136
+  // A line of its own for the count terminated: a third count beside the two leaves no room in a narrow card.
+  const down = counts.terminated > 0 ? 30 : 0
+  const H = 136 + down
   const R = 50
   const SW = 14
   const cx = 62
@@ -222,14 +227,19 @@ export function runSvg(
     `<tspan font-size="26" font-weight="700" class="f-starting">${counts.inProgress}</tspan>` +
     `<tspan dx="6" font-size="13" class="f-label">in progress</tspan>` +
     `<tspan dx="24" font-size="26" font-weight="700" class="f-label">${counts.notStarted}</tspan>` +
-    `<tspan dx="6" font-size="13" class="f-label">not started</tspan></text>`
-  const rule = `<line x1="${x0}" x2="${wide}" y1="54.5" y2="54.5" class="s-track" stroke-width="1"/>`
+    `<tspan dx="6" font-size="13" class="f-label">not started</tspan></text>` +
+    (down === 0
+      ? ''
+      : `<text x="${x0}" y="${38 + down}">` +
+        `<tspan font-size="26" font-weight="700" class="f-label">${counts.terminated}</tspan>` +
+        `<tspan dx="6" font-size="13" class="f-label">terminated</tspan></text>`)
+  const rule = `<line x1="${x0}" x2="${wide}" y1="${54.5 + down}" y2="${54.5 + down}" class="s-track" stroke-width="1"/>`
   // The key, in the ring's order, down two columns of three.
   const column = (wide - x0 - 20) / 2
   const key = parts
     .map((p, i) => {
       const x = x0 + Math.floor(i / 3) * (column + 20)
-      const y = 78 + (i % 3) * 23
+      const y = 78 + down + (i % 3) * 23
 
       return (
         `<circle cx="${n(x + 5)}" cy="${y - 4}" r="4.5" class="f-${p.ink}"/>` +
@@ -241,7 +251,9 @@ export function runSvg(
 
   return {
     source: svg(wide, H, `${ring}${middle}${stats}${rule}${key}`),
-    alt: `${counts.done} done, ${counts.inProgress} in progress, ${counts.notStarted} not started. ${steps.map(s => `${s.label} ${s.count}`).join(', ')}.`,
+    alt:
+      `${counts.done} done, ${counts.inProgress} in progress, ${counts.notStarted} not started` +
+      `${counts.terminated > 0 ? `, ${counts.terminated} terminated` : ''}. ${steps.map(s => `${s.label} ${s.count}`).join(', ')}.`,
   }
 }
 

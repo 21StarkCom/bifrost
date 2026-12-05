@@ -277,7 +277,9 @@ left.
   `started 11:02, 1h51m ago`, or `started Sat 31 Oct 11:02, 26h05m ago` on
   an earlier day. `What is happening now?`: a sentence for each count in
   bold (`1 of 4 tickets is done. 2 are in progress. 1 is not started.`;
-  done means closed, as the band counts it), the tickets worth a look in
+  done means closed, as the band counts it; a ticket
+  terminated (A session that ended, below) is no ticket in progress, and has its own
+  sentence, `1 is terminated.`), the tickets worth a look in
   amber when there is one, and the newest step of the run's logs after its
   time. The card says the run's name, start and counts, so no line under it
   says them again.
@@ -303,7 +305,7 @@ left.
   whole, and the box below still names each ticket.
 - A box, `🙋 Worth a look`, of the tickets worth a look, with the reason: the
   band calls it `blocked`, `idle` or `stalled`, or 5 of its last 10 calls
-  failed. The card says how many, so the box's title does not. With none,
+  failed, unless it reads `TERMINATED`. The card says how many, so the box's title does not. With none,
   `🌿 Nothing needs you right now.`
 - `🚇 Where each ticket is`: a name, `[<ticket>] <title>` (the title without
   its `[tag]`, `<repo>: ` lead and `(slice n of m)` tail), then the track and
@@ -315,19 +317,21 @@ left.
   <merge or release> · <time>`, `⏳ LONG RUNNING · <time>` (no call started or
   ended for 15 min while one call runs and the tab lives, the time that call
   has run), `💤 QUIET · <time>` (no call started or ended for 15 min, and none
-  runs; a call left running by a session that died, whose heartbeat stopped
-  3 min ago or more, reads quiet too) and
+  runs) and
   `🐢 SLOW · <time>` (no stage change or commit for 45 min; it joins the box
   of tickets worth a look at 90, where the band says `stalled`). A ticket
   with 5 of its last 10 calls failed keeps its step's state; the box says why.
-  With `Done tickets last` On, the list draws three groups, each under a line
+  One more has no emoji and wants no look: `TERMINATED · <time>`, an open
+  ticket whose worker's session ended (A session that ended, below).
+  With `Done tickets last` On, the list draws four groups, each under a line
   with its name and count, with an empty row above and below the line:
-  `In progress`, `To do`, then `Done`, each in run order; an empty group draws
-  no line. Off, the list keeps the run order with no line. Select a name to open its detail: the whole title, the slice, the PR, when the step began,
-  the diff size, the running or last tool call, the calls in the last 15
+  `In progress`, `Terminated`, `To do`, then `Done`, each in run order; an
+  empty group draws no line, and a long to-do list never hides a terminated
+  ticket. Off, the list keeps the run order with no line. Select a name to open its detail: the whole title, the slice, the PR, when the step began,
+  when its worker's session ended, the diff size, the running or last tool call, the calls in the last 15
   minutes, the failures among the last 10 (each value bold in its own color:
   the PR periwinkle, the clock and a running tool blue, `+n` green, `−n` red,
-  a tool call's age amber, 0 calls red, a failure count red; a count of none,
+  a tool call's age and the session's end amber, 0 calls red, a failure count red; a count of none,
   `+0`, `−0` or 0 failures, is dim, and so are 0 calls on a done ticket; a
   title worded like one of these lines keeps one color),
   and its last hour: the band's
@@ -338,9 +342,9 @@ left.
   draws `✕`, so a failure never rests on its color alone. An hour with no
   milestone, call or long call shows nothing, so a closed ticket's leftover
   heartbeat draws no row of dots.
-  On a closed ticket, a call the heartbeat still marks running is ignored,
-  in the hour, the detail and the band: a worker stands down inside its last
-  call, which never ends.
+  On a closed ticket, or one whose worker's session ended, a call the
+  heartbeat still marks running is ignored, in the hour, the detail and the
+  band: a worker stands down inside its last call, which never ends.
 
 The Overview has no list of the tickets to start: the `NOT STARTED` rows
 already name them.
@@ -369,6 +373,22 @@ is open when the ticket's heartbeat is under 3 minutes old and names a
 surface: a worker's tab writes it at least once a minute, with no call too.
 Only the list's rows draw it; the box and the Log and Stats tabs keep
 `[<ticket>]`.
+
+**A session that ended.** A ticket whose file is not `closed` or `blocked`,
+and whose heartbeat is 3 minutes old or more, reads `TERMINATED · <time since
+its heartbeat>`: its worker's session ended (a stand-down on the operator's
+word, a closed tab or a crash), so no one works on it. It wins over `HELD`,
+`LONG RUNNING`, `QUIET`, `SLOW` and the step's own state, and stays at the
+station it stopped at, in the graph too. Its badge is the gray of `NOT
+STARTED`, with no emoji: Orchestrator relaunches a death or blocks it, so it
+is not worth a look. A ticket at `merged` whose Executor reported `done …
+release deferred` stood down by design, and reads terminated too until
+Orchestrator's release closes it. Its detail says `Its worker's session ended at <HH:MM>.`
+A relaunch writes a fresh heartbeat, and the row reads its live state again.
+A blocked or closed ticket keeps its state. A worker with no heartbeat (a
+Codex worker, or a session without the mod) never reads terminated. The
+ticket pane draws in the worker's own tab, so it never reads its own ticket
+terminated.
 
 **Log.** `l` opens it. The big steps of the run, newest first: Orchestrator's own,
 from the run's log, merged with each ticket's, from its worker's log. Each
@@ -464,8 +484,8 @@ before each launch and each scope change ([the Orchestrator skill](../../plugins
 
 Under `This pane`, one more row that the pane alone reads, in every run:
 `Done tickets last`, Off by default. On, `🚇 Where each ticket is` lists the
-tickets in three groups, each under its own line: in progress, to do, then
-done, each in run order; the GitHub tab lists open and draft PRs, then merged, then
+tickets in four groups, each under its own line: in progress, terminated, to
+do, then done, each in run order; the GitHub tab lists open and draft PRs, then merged, then
 closed, the same way. The plugin's own
 store (`$.store`, key `doneLast`) keeps it across sessions; it loads in the
 background at session start, and presses apply one at a time behind it. It is
@@ -480,7 +500,7 @@ words, are 3.5:1. They suit a dark theme. Each state's word has its own; its bad
 
 | State | Terminal | Contrast | Elsewhere |
 |---|---|---|---|
-| `NOT STARTED` | `#a7adc2` gray | 6.8:1 | `inactive` |
+| `NOT STARTED`, `TERMINATED` | `#a7adc2` gray | 6.8:1 | `inactive` |
 | `STARTING` | `#8ecae6` blue | 8.5:1 | `ide` |
 | `PR OPEN` | `#a5b4fc` periwinkle | 7.6:1 | `planMode` |
 | `IN REVIEW` | `#f4a6cd` pink | 8.1:1 | `bashBorder` |
@@ -795,7 +815,9 @@ draws as `success`).
 - The run, in one card. A ring of the tickets at each step: an arc for each
   step with a ticket, as long as its share, the done ones first from the top,
   and the done count of all in its middle. Beside it, the counts in progress
-  and not started, and a key of each arc with its count. Then `Tickets done
+  and not started, the count terminated on a line of its own while there is
+  one, and a key of each arc with its count. A terminated ticket's pill and
+  metro line draw in the gray of words. Then `Tickets done
   over the run`: the done line over a fill that fades down, the started line
   above it, each with its count at now, and a key of the two lines.
 - The tickets worth a look, as in the terminal.
@@ -1353,10 +1375,9 @@ write: its counts are in memory after that.
 - A merge hold, a review depth or a release stop for a whole Orchestrator run: each
   ticket has its own, in its worker's ticket pane.
 - Activity for a Codex worker in its ticket pane (it writes no heartbeat).
-- A held worker whose session died reads `held` on the Orchestrator pane, with its
-  time held: the state does not read the heartbeat's age, though its id
-  loses the open-tab button. Orchestrator learns that the session died from the
-  `exited` line of `valkyrie watch`. The ticket pane dies with its tab.
+- A Codex worker's ended session: it writes no heartbeat, so its row keeps its
+  state, and never reads `TERMINATED`. Orchestrator learns of the death from
+  the `exited` line of `valkyrie watch`.
 - A button to a worker tab in tmux or outside cmux: the heartbeat names only
   a cmux surface.
 - A light-theme palette for the Orchestrator pane and the ticket pane in the terminal.
