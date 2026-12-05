@@ -106,6 +106,13 @@ green unit test proves only itself. Run the repo's own live gate when its agent 
 live surface, say so in one line and name what you ran instead. Start an app or a service once for each round of the
 live check (this run, then §5's re-run), and change themes, modes and inputs in place.
 
+**In an Orchestrator run** ([§8](#8-releases-and-other-repos)), **check only what your ticket changes:** the tests,
+the e2e specs and the part of the gate that reach your change. Leave the full sweep (the whole gate and e2e suite, each
+screen, theme and mode) to the run's end: the slice whose Verification names it (an epic's last slice), and §8's
+release. Run it on another ticket only when nothing narrower reaches your change, such as the harness that each spec
+runs, or when a chain that runs on the merge (a deploy) ships your merge: then run it before your `pr-merge`. A repo
+file that names its gate does not ask for it whole; one that asks for the whole suite on each PR does.
+
 Your launch is the operator's standing GO for all of your ticket's work: ask for no GO, and never stop for one. It
 covers each write the work needs, its setup and cleanup, and each item of [the charter's GO
 list](charter.md#these-still-need-a-go). A new service on the Mac needs the operator's own request. A repo doc, test
@@ -215,7 +222,8 @@ or an apply) asks nothing: it ran with your merge, so follow the release doc.
 1. Once your PR merges, read the `release` [setting](#ticket-settings), and [hold](#holds) while it is `stop`. Then
    write the [progress file](#progress-file) at stage `merged`, and report
    `merged <PR url> <sha> verified <the live check you ran>, release waits`. Wait for your leader's word.
-2. On `release now`: run the release by [the release doc](release.md), close the ticket, and report
+2. On `release now`: run the release by [the release doc](release.md), whose step 5 runs [§3's full
+   sweep](#3-verify-live) before it publishes. Close the ticket, and report
    `done <PR url> merged <sha> verified <the live check you ran> released <ref>`. The `<ref>` is the tag, or the sha
    the chain published when it makes no tag.
 3. On `release deferred`: leave the ticket in `review`, and comment ⏸️ that the run's last release of the repo ships

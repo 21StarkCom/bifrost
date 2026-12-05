@@ -830,6 +830,43 @@ test("skill smoke: plugins/stark-factory/docs — the scoped re-run after --fix 
   }
 });
 
+// In an Orchestrator run, an Executor checks only what its ticket changes, and
+// the full sweep runs at the run's end: in the epic's last slice, and before
+// each `release now` publish, or before each merge that a deploy chain ships.
+// The ticket skills keep the whole e2e suite and the release in that last
+// slice, so no slice asks for them again.
+test("skill smoke: plugins/stark-factory/docs — an Orchestrator run checks only what each ticket changes", () => {
+  const spine = fs.readFileSync(path.join(FACTORY_DOCS, "worker-spine.md"), "utf8");
+  const sectionOf = (title: string) =>
+    (spine.split(`\n${title}\n`)[1] ?? "").split(/\n## /)[0].replace(/\s+/g, " ");
+  const verify = sectionOf("## 3. Verify live");
+  for (const rule of [
+    "**In an Orchestrator run** ([§8](#8-releases-and-other-repos)), **check only what your ticket changes:**",
+    "Leave the full sweep (the whole gate and e2e suite, each screen, theme and mode) to the run's end",
+    "A repo file that names its gate does not ask for it whole",
+    "a chain that runs on the merge (a deploy) ships your merge: then run it before your `pr-merge`",
+  ]) {
+    assert.ok(verify.includes(rule), `worker-spine.md §3 lost: ${rule}`);
+  }
+  const releases = sectionOf("## 8. Releases and other repos");
+  assert.ok(
+    releases.includes("whose step 5 runs [§3's full sweep](#3-verify-live) before it publishes"),
+    "worker-spine.md §8 no longer points at the release doc's sweep",
+  );
+  const releaseDoc = fs.readFileSync(path.join(FACTORY_DOCS, "release.md"), "utf8").replace(/\s+/g, " ");
+  for (const rule of [
+    "**In an Orchestrator run, sweep first:** run [§3's full sweep](worker-spine.md#3-verify-live) on that commit",
+    "go back to step 2 with that PR's merge as your merge commit",
+  ]) {
+    assert.ok(releaseDoc.includes(rule), `release.md step 5 lost: ${rule}`);
+  }
+  for (const file of ["skill/stark-ticket/SKILL.md", "plugins/stark-factory/skills/stark-factory-ticket/SKILL.md"]) {
+    const text = fs.readFileSync(path.join(REPO_ROOT, ...file.split("/")), "utf8").replace(/\s+/g, " ");
+    assert.ok(text.includes("the whole e2e suite"), `${file} no longer keeps the whole e2e suite in an epic's last slice`);
+    assert.ok(text.includes("Name a release only in that slice"), `${file} no longer keeps the release in an epic's last slice`);
+  }
+});
+
 // The workers' stamps write a ticket's progress file by the spine's one
 // command instead of restating it, and check 6b reads only a link's file half,
 // so the heading those anchors land on and the atomic, guard-safe command under

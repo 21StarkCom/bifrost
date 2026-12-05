@@ -80,11 +80,13 @@ below that differs in EI says so.
      not name. Write each step as a step; the root rules decide who takes it.
    - **Unmerged work** it needs: `Blocked by STARK-n` (`EI-n` in EI), then
      `alfred task link` both.
-   - **An epic's sweep:** the Verification of a slice of an epic checks live
-     only what that slice changes. Put the epic's one full sweep of the
-     surface (each screen, each theme, each mode) in the Verification of its
-     last slice. Mark that slice `Blocked by` each other slice, so the sweep
-     runs on the whole epic.
+   - **An epic's sweep:** the Verification of a slice of an epic runs only
+     the tests, e2e specs and live checks that reach what that slice changes.
+     Put the epic's one full sweep (the whole e2e suite, each screen, each
+     theme, each mode) in the Verification of its last slice. Name a release
+     only in that slice, or in a slice whose published version another slice
+     installs. Mark the last slice `Blocked by` each other slice, so the
+     sweep runs on the whole epic.
 
 3. **Order Scope IN by dependency.** A step whose answer decides whether a
    later step is safe is a precondition, not a sibling. Put it first, and say

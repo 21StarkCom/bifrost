@@ -49,8 +49,10 @@ six sentences or fewer. Paste output, commands, paths, names and error text as t
      operator's call", "ask each run"), and no hold or soak the request does not name. [The
      charter](../../docs/charter.md#what-the-request-approves) decides who takes each step.
    - **Unmerged work** it needs: `Blocked by <ticket>`, then `ticketctl task link` both.
-   - **An epic's sweep:** a slice's Verification checks live only what that slice changes. Put the epic's one full
-     sweep (each screen, theme and mode) in its last slice, `Blocked by` each other slice.
+   - **An epic's sweep:** a slice's Verification runs only the tests, e2e specs and live checks that reach what that
+     slice changes. Put the epic's one full sweep (the whole e2e suite, each screen, theme and mode) in its last slice,
+     `Blocked by` each other slice. Name a release only in that slice, or in a slice whose published version another
+     slice installs.
 3. **Order Scope IN by dependency.** A step whose answer decides whether a later step is safe comes first, and says
    what it gates ("Turn the toggle off only if that list is empty"). Read the list once from the bottom up.
 4. **Carry the dates and the owner.** A ticket from a todo, a message or a calendar item keeps its source's earliest
