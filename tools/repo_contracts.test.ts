@@ -62,7 +62,7 @@ import { REPO_ROOT, blankWholeLineComments, readRepoFile } from "./repo_files_li
 //
 //   resolves  — every claimed skill dir exists and holds a SKILL.md, so no plugin
 //               ships a dangling entry;
-//   total     — the union of the seven `skills:` lists is EVERY skill on disk, so
+//   total     — the union of the eight `skills:` lists is EVERY skill on disk, so
 //               a new skill dir cannot land unclaimed (the failure `agnes` shipped
 //               with at v0.31.2, STARK-6249, when the old repo's coverage gate ran
 //               on only one of the two publish paths);
@@ -85,7 +85,7 @@ import { REPO_ROOT, blankWholeLineComments, readRepoFile } from "./repo_files_li
 
 const MARKETPLACE_REL = ".claude-plugin/marketplace.json";
 const SKILL_ROOT_REL = "skill";
-const EXPECTED_PLUGIN_COUNT = 7;
+const EXPECTED_PLUGIN_COUNT = 8;
 const MOD_SOURCES: Record<string, string> = {
   "stark-factory-progress": "./mods/stark-factory-progress",
   "decision-deck": "./mods/decision-deck",
@@ -241,7 +241,7 @@ function skillDirsOnDisk(): string[] {
   return dirs;
 }
 
-test("marketplace.json declares exactly the seven root bundles, each served from this checkout", () => {
+test("marketplace.json declares exactly the eight root bundles, each served from this checkout", () => {
   const plugins = readMarketplace();
   assert.equal(
     plugins.length,
@@ -289,7 +289,7 @@ test("every skill a bundle claims exists on disk with a SKILL.md", () => {
   }
 });
 
-test("the seven bundles' skills: lists partition the skill/ tree — no unclaimed skill, no skill claimed twice", () => {
+test("the eight bundles' skills: lists partition the skill/ tree — no unclaimed skill, no skill claimed twice", () => {
   const plugins = readMarketplace();
 
   // DISJOINT. Compared as a multiset against its own set, so the message can name
@@ -418,8 +418,8 @@ test("a plugin folder's tools import only node builtins and their siblings", () 
 });
 
 // Every root plugin's source is "./", so any component Claude Code auto-discovers at a
-// plugin root loads into all seven root plugins at once: a `hooks/hooks.json` fires
-// seven times per event, a `skills/` dir defeats the `skills:` restriction above,
+// plugin root loads into all eight root plugins at once: a `hooks/hooks.json` fires
+// eight times per event, a `skills/` dir defeats the `skills:` restriction above,
 // and a `.claude-plugin/plugin.json` redefines every entry. None may exist here.
 // The list is the plugin loader's own component set as of claude 2.1.283.
 const SHARED_ROOT_AUTO_DISCOVERED = [
@@ -441,7 +441,7 @@ test("nothing Claude Code auto-discovers sits at the shared plugin root", () => 
   for (const rel of SHARED_ROOT_AUTO_DISCOVERED) {
     assert.ok(
       !fs.existsSync(path.join(REPO_ROOT, rel)),
-      `${rel} exists at the repo root. Every root plugin's source is "./", so all seven would load it; ` +
+      `${rel} exists at the repo root. Every root plugin's source is "./", so all eight would load it; ` +
         `declare the component on its owning entry in ${MARKETPLACE_REL} instead.`,
     );
   }

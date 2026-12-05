@@ -192,8 +192,8 @@
     {
       "name": "stark-plan",
       "source": "./",
-      "description": "Plan work before it starts — author a human-gated spec with its task DAG, and write short tickets someone else can pick up, with no guessed claims, and EI Objectives by one framework.",
-      "version": "0.17.7",
+      "description": "Plan work before it starts — author a human-gated spec with its task DAG, and write short tickets someone else can pick up, with no guessed claims.",
+      "version": "0.18.0",
       "author": {
         "name": "21 Stark AI",
         "email": "engineering@21stark.com"
@@ -207,8 +207,28 @@
       ],
       "skills": [
         "./skill/stark-author",
-        "./skill/stark-objective",
         "./skill/stark-ticket"
+      ],
+      "strict": true
+    },
+    {
+      "name": "team-plan",
+      "source": "./",
+      "description": "Team planning: write or review a Jira Objective that a team member can act on with no questions — one outcome, an exact count, Key Results, Done when.",
+      "version": "0.1.0",
+      "author": {
+        "name": "21 Stark AI",
+        "email": "engineering@21stark.com"
+      },
+      "category": "planning",
+      "tags": [
+        "planning",
+        "objectives",
+        "okr",
+        "jira"
+      ],
+      "skills": [
+        "./skill/team-objective"
       ],
       "strict": true
     },

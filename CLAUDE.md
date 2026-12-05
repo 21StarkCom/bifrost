@@ -11,12 +11,12 @@ Keep the two in agreement, in the same PR. Both hold only current structure, com
 ## How the repo works
 
 - **A skill ships when its PR merges.** `skill/<name>/SKILL.md` is the artifact: there is no build step, catalog, registry or signing.
-- **The repo is its own marketplace.** `.claude-plugin/marketplace.json` at the root lists seven root skill plugins, each with `"source": "./"` and a `skills:` list of `./skill/<name>` paths, and one self-contained plugin. The lists partition `skill/`. `tools/repo_contracts.test.ts` pins the entries and the partition; `claude plugin validate --strict .` checks the file.
+- **The repo is its own marketplace.** `.claude-plugin/marketplace.json` at the root lists eight root skill plugins, each with `"source": "./"` and a `skills:` list of `./skill/<name>` paths, and one self-contained plugin. The lists partition `skill/`. `tools/repo_contracts.test.ts` pins the entries and the partition; `claude plugin validate --strict .` checks the file.
 - **Never rename `skill/` to `skills/`.** A `skills:` list restricts what a plugin loads only while there is no `skills/` folder for Claude Code to discover; with one, every skill can load into every plugin, with no error.
 - **A hook that serves a skill** is an inline `hooks` object on its one plugin entry, run as `node "${CLAUDE_PLUGIN_ROOT}/tools/<tool>.ts"`. Today that is stark-ops' PostToolUse `tools/fact_routing_hook.ts`, PreToolUse `tools/rules_gate_hook.ts` and Stop `tools/tell_on_stop_hook.ts`.
   - Filter a tool hook with `if`. An `Edit(...)` filter does not match a Write, so give each tool its own handler.
   - A path or array `hooks` value does not load from a marketplace entry: write the object inline.
-- **Never add an auto-discovered component at the root:** `hooks/`, `skills/`, `commands/`, `agents/`, `output-styles/`, `themes/`, `workflows/`, `monitors/`, `.mcp.json`, `.lsp.json`, `settings.json` or `.claude-plugin/plugin.json`. Every root skill plugin shares `"source": "./"`, so all seven would load it. `tools/repo_contracts.test.ts` pins this.
+- **Never add an auto-discovered component at the root:** `hooks/`, `skills/`, `commands/`, `agents/`, `output-styles/`, `themes/`, `workflows/`, `monitors/`, `.mcp.json`, `.lsp.json`, `settings.json` or `.claude-plugin/plugin.json`. Every root skill plugin shares `"source": "./"`, so all eight would load it. `tools/repo_contracts.test.ts` pins this.
 - **A mod** is a Claude Code plugin of function hooks in `mods/<name>/`, with its own `.claude-plugin/plugin.json` and `hooks/`, and its own entry: `"source": "./mods/<name>"`, no `skills:`, no inline `hooks`.
   - `MOD_SOURCES` in `tools/repo_contracts.test.ts` names each mod. A non-`./` entry that is neither a mod nor a self-contained plugin fails.
   - A mod edit bumps its entry's `version` and its `plugin.json`'s together.
