@@ -398,6 +398,9 @@ test('the pane draws the run: counts, a ticket worth a look, and a row opened to
   expect(await pane.find({ type: 'Text', text: 'Running Bash for 1m.' })).toBeUndefined()
   await pane.press({ key: 'row-STARK-2' })
   expect(await pane.find({ type: 'Text', text: 'Running Bash for 1m.' })).toBeDefined()
+  // Each value of the line draws bold in its own color, the words around it in the text's.
+  expect(await inkOf(pane, /^Bash$/)).toMatchObject({ color: '#8ecae6', bold: true })
+  expect(await inkOf(pane, /^1m$/)).toMatchObject({ color: '#e9c46a', bold: true })
   expect(await pane.find({ type: 'Text', text: 'This is slice 2 of 3.' })).toBeDefined()
   // Its last hour: quiet, its stage change 10 minutes ago, and the Bash call running for the last minute.
   expect(await pane.find({ type: 'Text', text: 'Last hour  ·········◆·─  now' })).toBeDefined()
@@ -452,6 +455,9 @@ test("a ticket's hour marks calls, a failed 5 minutes and blanks, and an hour wi
 
   await pane.press({ key: 'row-STARK-2' })
   expect(await pane.find({ type: 'Text', text: /^Last hour/ })).toBeUndefined()
+  // A done ticket makes no calls: its 0 draws dim, not in a trouble's red.
+  expect(await pane.find({ type: 'Text', text: '0 tool calls in the last 15 minutes.' })).toBeDefined()
+  expect(await inkOf(pane, /^0$/)).toMatchObject({ color: '#9ba1b8', bold: false })
 
   await pane.press({ key: 'row-STARK-3' })
   expect(await pane.find({ type: 'Text', text: `Last hour  ${' '.repeat(7)}◆${' '.repeat(4)}  now` })).toBeDefined()
@@ -530,18 +536,26 @@ test('Done tickets last lists the done tickets at the bottom, kept in the store 
   expect(await dividers(pane)).toEqual([])
 })
 
-test('each value of a detail line draws in its own color; a trouble count draws red, a zero failure dim', () => {
-  const keys = (line: string) => detailParts(line).map(p => [p.words, p.key ?? null])
-  expect(keys('Pull request: draupnir#992')).toEqual([['Pull request: ', null], ['draupnir#992', 'pr']])
-  expect(keys('In this step since 11:31.')).toEqual([['In this step since ', null], ['11:31.', 'blue']])
-  expect(keys('+1934 −476 in its worktree.')).toEqual([['+1934', 'green'], [' ', null], ['−476', 'blocked'], [' in its worktree.', null]])
-  expect(keys('Last tool call 1h14m ago.')).toEqual([['Last tool call ', null], ['1h14m ago.', 'amber']])
-  expect(keys('0 tool calls in the last 15 minutes.')[0]).toEqual(['0', 'blocked'])
-  expect(keys('12 tool calls in the last 15 minutes.')[0]).toEqual(['12', 'green'])
-  expect(keys('0 of the last 10 calls failed.')[0]).toEqual(['0', 'hint'])
-  expect(keys('3 of the last 10 calls failed.')[0]).toEqual(['3', 'blocked'])
-  // A line with no value is one part, as it was.
-  expect(keys('Its worker has not started yet.')).toEqual([['Its worker has not started yet.', null]])
+test('each value of a detail line draws in its own color; a trouble count draws red, a zero count dim', () => {
+  const keys = (line: string, done = false) => detailParts(line, done).map(p => [p.words, p.key ?? null, p.bold === true])
+  expect(keys('Pull request: draupnir#992')).toEqual([['Pull request: ', null, false], ['draupnir#992', 'pr', true]])
+  expect(keys('In this step since 11:31.')).toEqual([['In this step since ', null, false], ['11:31', 'blue', true], ['.', null, false]])
+  expect(keys('+1934 −476 in its worktree.')).toEqual([['+1934', 'green', true], [' ', null, false], ['−476', 'blocked', true], [' in its worktree.', null, false]])
+  // A count of none draws dim, whatever its sign.
+  expect(keys('+12 −0 in its worktree.')).toEqual([['+12', 'green', true], [' ', null, false], ['−0', 'hint', false], [' in its worktree.', null, false]])
+  expect(keys('+0 −0 in its worktree.').map(p => p[1])).toEqual(['hint', null, 'hint', null])
+  expect(keys('Last tool call 1h14m ago.')).toEqual([['Last tool call ', null, false], ['1h14m', 'amber', true], [' ago.', null, false]])
+  expect(keys('Running Bash for 5m.')).toEqual([['Running ', null, false], ['Bash', 'blue', true], [' for ', null, false], ['5m', 'amber', true], ['.', null, false]])
+  expect(keys('0 tool calls in the last 15 minutes.')).toEqual([['0', 'blocked', true], [' tool calls in the last ', null, false], ['15 minutes', null, true], ['.', null, false]])
+  expect(keys('12 tool calls in the last 15 minutes.')[0]).toEqual(['12', 'green', true])
+  // A done ticket makes no calls: its none is no trouble.
+  expect(keys('0 tool calls in the last 15 minutes.', true)[0]).toEqual(['0', 'hint', false])
+  expect(keys('0 of the last 10 calls failed.')[0]).toEqual(['0', 'hint', false])
+  expect(keys('3 of the last 10 calls failed.')[0]).toEqual(['3', 'blocked', true])
+  // A line with no value is one part, as it was; so is a title worded like a value line.
+  for (const line of ['Its worker has not started yet.', 'Running evals for the release skill', 'Pull request: merge on a green check', 'In this step since the spec merged.']) {
+    expect(keys(line)).toEqual([[line, null, false]])
+  }
 })
 
 test("no state's color is the id's, in the terminal or in an app's theme", () => {
