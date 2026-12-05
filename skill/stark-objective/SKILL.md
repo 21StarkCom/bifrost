@@ -95,16 +95,17 @@ Write the ticket in plain words, for a reader who is new to the work
         The map holds `description`, and `summary` for a new title.
    - A plain rewrite with no ADF parts: `frigg atlassian issue update EI-<n> --markdown-file <draft> --no-notify`.
    - Set the fields with `frigg atlassian issue update EI-<n> --field '<id>=<json>'`.
-     The assignee and the Owner (`customfield_11156`) are the owner. The
-     Start date (`customfield_10015`) is the start. The End date
-     (`customfield_10114`) and `duedate` are the end date.
+     The assignee is the owner. Do not set the Owner field
+     (`customfield_11156`): it is not on the edit screen of an Objective,
+     so the write fails. The Start date (`customfield_10015`) is the start.
+     The End date (`customfield_10114`) and `duedate` are the end date.
    - Give a new Objective its option in the field "Objective": follow
      "Upkeep" in decision 0048.
    - Attach `agent-context-EI-<n>.md` as decision 0045 says. frigg has no
      verb that attaches a file.
 8. **Read it back.** Run `frigg atlassian issue get EI-<n> --json`. Check
    the title length, each of the 7 parts, the parent, the assignee, the
-   Owner, the three dates and the attachment. Check that each panel, each
+   three dates and the attachment. Check that each panel, each
    status lozenge and the expand are in the ADF. Repair a missing field with
    `frigg atlassian issue update`, then read it back again.
 9. **Look at it.** Open `https://evinced.atlassian.net/browse/EI-<n>` in
