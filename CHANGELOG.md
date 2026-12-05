@@ -41,6 +41,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - stark-factory now ships as its own plugin (0.6.0) with dependencies on its progress pane and Interview mod, three user options, and a `/stark-factory-doctor` setup check.
 
 ### Added
+<!-- idun:pr-merge pr=613 runId=613 sha=f0ece9a9 -->
+- Add `team-plan` 0.1.0 plugin with the `team-objective` skill (renamed from `stark-objective`, one-screen template); `stark-plan` 0.18.0 drops the skill.
 <!-- idun:pr-merge pr=612 runId=612 sha=4fc16c50 -->
 - stark-objective follows decision 0055, the 12 general rules from the second lawyer gate on EI-1766; stark-plan 0.17.7.
 <!-- idun:pr-merge pr=611 runId=611 sha=a51e6472 -->
