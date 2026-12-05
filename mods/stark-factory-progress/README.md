@@ -1252,7 +1252,7 @@ waits 20 seconds on a call to the engine that does not answer is dropped:
 the next poll starts a new round, which writes the heartbeat and the stats
 file again and draws each pane again, and the dropped round writes nothing
 more. So a call that never answers delays them by about 20 seconds, never for
-the rest of the session (before 0.3.6 it stopped them for good), and `updated`
+the rest of the session (before 0.3.7 it stopped them for good), and `updated`
 stays under 90 seconds old. A command or a press waits on a round for at most
 3 seconds at a time, so a held round never runs it past the engine's
 10-second limit for a hook. Each round writes its own `.tmp`,

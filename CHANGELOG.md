@@ -13,7 +13,7 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 
 ### Fixed
 <!-- idun:pr-merge pr=599 runId=599 sha=3c9b3d3c -->
-- stark-factory-progress 0.3.6: a poll round stuck on an engine call is dropped after 20 s, so a worker's heartbeat and stats file no longer stop for the rest of the session.
+- stark-factory-progress 0.3.7: a poll round stuck on an engine call is dropped after 20 s, so a worker's heartbeat and stats file no longer stop for the rest of the session.
 <!-- idun:pr-merge pr=594 runId=594 sha=5bde7161 -->
 - The `stark-design-bible` skill now uses the vault-docs clone at `~/Code/Vaults/vault-docs`, so it no longer clones a second copy (stark-design 0.6.3).
 <!-- idun:pr-merge pr=589 runId=589 sha=cea4ff65 -->
