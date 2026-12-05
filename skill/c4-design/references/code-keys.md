@@ -64,14 +64,37 @@ hand-written file and never commits. `floorplan build` runs it first; `--no-scan
   `deployment.c4` and `deployment-views.c4` (the network, the deployments with the Google Cloud icon of each node,
   and the view `deployment`). From an `infra` key, it writes `deployment.c4` and `deployment-views.c4` from the
   inventory, with five views, and `infra-kit.c4` ([kit-and-rules.md](kit-and-rules.md#the-infra-kit)).
-- `model/scan/` is the scan's. Each file starts with `// Written by floorplan scan. Do not edit.` Never edit one:
-  R9 fails on the change, and the next scan writes the file again.
+- `model/scan/` is the scan's. Each `.c4` file starts with `// Written by floorplan scan. Do not edit.` Never edit
+  one: R9 fails on the change, and the next scan writes the file again.
 - The scan also owns the stack keys `language`, `language-version`, `runtime`, `frameworks` and `image`, the view
   ids `stack`, `infra`, `deployment`, `ingress`, `network` and `data`, and the style group id `languageLogos`.
   Do not write them by hand: floorplan's engine adds a hand-written value of a key to the scan's value, and a
   second view or style group with one of those ids is a duplicate.
 - A project with no key gets no `model/scan/` folder, and R9 passes.
 - A key with a problem stops `floorplan build`: it prints the problem and writes no outputs.
+
+## Map the code of an element
+
+The **code map** of an element lists the modules, the functions and the calls of the code under its `code` key. The
+board of the element draws it ([boards.md](boards.md#the-board-of-a-c4-element)). Its contract is `docs/code-map.md`
+of floorplan.
+
+1. Put a `code` key on the element, and commit its files: the map reads only the files that git tracks.
+2. Run `floorplan scan [dir] --code <element>`, such as `floorplan scan --code odin.odinctl`. It writes
+   `model/scan/code/<element>.json` (`code/1`), and nothing else. The MCP `scan` tool does not make a map.
+3. Commit the map. A plain `floorplan scan` and `floorplan build` keep `model/scan/code/`, and R9 does not check it.
+   Run `--code` again after a change of the code.
+
+- **The language:** the map reads the language with more files under the key.
+  - It reads the `.ts` files with the TypeScript compiler. It skips `index.ts`, the tests and the `.d.ts` files.
+  - It reads the Go packages with `go run`. With no `go` on the PATH, a scan of Go code stops with exit 1.
+  - It reads Swift, Rust and Python through the language server that `codeServers` of `floorplan.config.json`
+    names for the file extension, such as `"codeServers": { "swift": ["xcrun", "sourcekit-lsp"] }`. The other
+    examples are `rs`: `["rust-analyzer"]` and `py`: `["pyright-langserver", "--stdio"]`.
+- **The versions:** TypeScript and Go need floorplan 0.23.0. The language servers need the floorplan release after
+  0.23.0.
+- **The story:** the odin playbook `code-story` reads the map and writes `model/scan/code/<element>.story.json`
+  (`story/1`). So the scan refuses an element id that ends in `.story`.
 
 ## R9 and its fixes
 

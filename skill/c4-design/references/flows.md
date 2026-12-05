@@ -4,7 +4,8 @@ Read from [the c4-design skill](../SKILL.md#code-keys-flows-deployments-and-logo
 
 A process with steps and decisions in the landscape is a flow of the flow kit, not this page:
 [flow-kit.md](flow-kit.md). A playbook or a spec that the operator wants to see or change goes on a board:
-[boards.md](boards.md).
+[boards.md](boards.md). The calls between the functions of one element come from its code map, on the board of the
+element: [boards.md](boards.md#the-board-of-a-c4-element).
 
 A flow shows the steps of one main path through the code, in order, as a sequence diagram. Write it as a
 `dynamic view` with `variant sequence` in a `views` block of `model/`:

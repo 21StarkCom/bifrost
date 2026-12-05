@@ -46,13 +46,14 @@ of the loop, and when the operator asks for a review of a model or its diagrams.
 Read the reference for the task before you edit `model/`:
 
 - [references/code-keys.md](references/code-keys.md): before you write a `code`, `deploy`, `terraform` or `infra`
-  key, run `floorplan scan` or `floorplan infra pull`, fix an R9 error or an R14 warning, or show the deployments.
+  key, run `floorplan scan [--code]` or `floorplan infra pull`, fix an R9 error or an R14 warning, or show the
+  deployments.
 - [references/flows.md](references/flows.md): before you write a flow, a sequence view of one main path.
 - [references/flow-kit.md](references/flow-kit.md): before you model a process (a feature, a loop, a playbook in the
   landscape) as C4 steps and decisions, or run `floorplan import`.
-- [references/boards.md](references/boards.md): when the operator wants to see, play with or change a playbook or a
-  spec: its board, its flow file, a patch of its words, a pointer. To show a design as a flow, write
-  `<spec>.flow.json` beside `<spec>.md` with `flow` (`flow/3`), then call `board_open`.
+- [references/boards.md](references/boards.md): when the operator wants to see, play with or change a playbook, a
+  spec or the code of a C4 element: its board, its flow file, a comment, a patch of its words, a pointer. To show a
+  design as a flow, write `<spec>.flow.json` beside `<spec>.md` with `flow` (`flow/3`), then call `board_open`.
 - [references/logos.md](references/logos.md): before you give an element a logo, or when an icon name fails
   `floorplan check`.
 - [references/lenses.md](references/lenses.md): before you write a lens key of the studio panel or a flow that is a line of an element, or answer a
@@ -90,7 +91,7 @@ Each step names the `floorplan` MCP tool, then the CLI command that does the sam
 | 3. Show in the studio | `studio_start` {dir} | `floorplan studio [dir]` in the background (prints `url` and `pid`, then stays in the foreground) |
 | 4a. Ask in a thread | `thread_post` {dir, view, element, title, text, choices or proposal} | none: threads have no CLI command |
 | Ask on a tour | `thread_post` {dir, tour, step or screen, title, text} | none |
-| Ask on a board | `thread_post` {dir, doc, node, quote?, title, text, choices or patch} | none |
+| Ask on a board | `thread_post` {dir, doc or element, node or spot, view?, quote?, title, text, choices or patch} | none |
 | Answer in a thread | `thread_post` {dir, thread, text} | none |
 | Read the threads | `threads` {dir, thread?, status?} | none |
 | Close a thread | `thread_resolve` {dir, thread, text?} | none |
