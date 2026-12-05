@@ -25,8 +25,9 @@ follow [standard help](../../standards/help.md), then stop.
 # stark-objective
 
 Decision 0049 holds the rules: the levels, the rule list, the 6-question
-test, the 17 traps and the 7 parts of the ticket. Read it in full before
-step 1. When this skill and 0049 disagree, 0049 wins.
+test, the 17 traps and the 7 parts of the ticket. Decisions 0050 and 0052
+change the parts of the ticket. Read the three in full before step 1. When
+this skill and a decision disagree, the decision wins.
 
 Read each decision that this skill names from `main` of
 21StarkCom/atlassian-management, because a local checkout can be behind:
@@ -54,8 +55,8 @@ Write the ticket in plain words, for a reader who is new to the work
    and write "none" where the ticket has nothing.
    1. Name the change: one outcome, as if it is true, in 45 characters or
       fewer, with no "and".
-   2. Prove it: 2 to 4 Key Results, each with a measure, a start with its
-      date, a target and the end date.
+   2. Prove it: 2 to 4 Key Results, each with a measure, a baseline with
+      its period, a target and the days it counts.
    3. Guard it: one pair, a measure that must not get worse.
    4. Pin it down: one owner, an end date 1 to 3 months after the start,
       and Committed or Aspirational.
@@ -68,9 +69,13 @@ Write the ticket in plain words, for a reader who is new to the work
 4. **Run the 6-question test.** Answer each question yes or no, with one
    line of evidence. For each "no", split the Objective, move the part to
    the Area as a health metric, or make the part an Epic.
-5. **Draft the ticket** from [template.md](template.md). Keep it to one
-   screen. Put the history, the old text and the commands in
+5. **Draft the ticket** from [template.md](template.md). The visible part
+   holds the facts that the owner needs to act; the commands go in "How
+   to check", which becomes an expand. Put the history and the old text in
    `agent-context-EI-<n>.md`, not in the description.
+   - Each number in the draft comes from a command in "How to check", with
+     the same window for the baseline and for each result.
+   - The pair and "Left out of the count" name items, not kinds.
 6. **Report.** Give one table of the traps (trap, evidence, fix), then the
    test, then the draft. With `--review`, stop here.
 7. **Write it.** Put `TYR_JIRA_ISSUE_WRITES_ENABLE=1` on each frigg write.
@@ -78,7 +83,17 @@ Write the ticket in plain words, for a reader who is new to the work
    - Do not change the target of an Objective that has started. A new
      target is a new Objective: close the old one as decision 0033 says.
    - A new Objective: `frigg atlassian issue create --project EI --type Objective --summary "<title>" --markdown-file <draft> --field 'parent={"key":"EI-<Area>"}' --json`.
-   - A rewrite: `frigg atlassian issue update EI-<n> --markdown-file <draft> --no-notify`.
+   - Make the description pretty, as decision 0052 says. frigg's Markdown
+     has no panel, status lozenge or expand:
+     1. Make the ADF: `frigg atlassian issue update EI-<n> --markdown-file <draft> --dry-run`.
+        Save the JSON after the `PUT` line, and keep its `fields` map.
+     2. Edit that JSON by hand, by the table "The ADF parts" in
+        [template.md](template.md). Do not write a script that builds ADF.
+     3. Check it with `jq`: it parses, and its top-level nodes are the
+        parts that you meant.
+     4. Write it: `frigg atlassian issue update EI-<n> --fields-json <map> --no-notify`.
+        The map holds `description`, and `summary` for a new title.
+   - A plain rewrite with no ADF parts: `frigg atlassian issue update EI-<n> --markdown-file <draft> --no-notify`.
    - Set the fields with `frigg atlassian issue update EI-<n> --field '<id>=<json>'`.
      The assignee and the Owner (`customfield_11156`) are the owner. The
      Start date (`customfield_10015`) is the start. The End date
@@ -89,5 +104,9 @@ Write the ticket in plain words, for a reader who is new to the work
      verb that attaches a file.
 8. **Read it back.** Run `frigg atlassian issue get EI-<n> --json`. Check
    the title length, each of the 7 parts, the parent, the assignee, the
-   Owner, the three dates and the attachment. Repair a missing field with
+   Owner, the three dates and the attachment. Check that each panel, each
+   status lozenge and the expand are in the ADF. Repair a missing field with
    `frigg atlassian issue update`, then read it back again.
+9. **Look at it.** Open `https://evinced.atlassian.net/browse/EI-<n>` in
+   the browser, and check that the panels, the lozenges and the expand
+   show.
