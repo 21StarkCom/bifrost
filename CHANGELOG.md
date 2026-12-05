@@ -43,6 +43,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - stark-factory now ships as its own plugin (0.6.0) with dependencies on its progress pane and Interview mod, three user options, and a `/stark-factory-doctor` setup check.
 
 ### Added
+<!-- idun:pr-merge pr=615 runId=615 sha=c4e9a886 -->
+- Added the `team-epic` skill to `team-plan` 0.2.0: write, rewrite or review a Jira Epic that a team member can act on with no questions.
 <!-- idun:pr-merge pr=613 runId=613 sha=f0ece9a9 -->
 - Add `team-plan` 0.1.0 plugin with the `team-objective` skill (renamed from `stark-objective`, one-screen template); `stark-plan` 0.18.0 drops the skill.
 <!-- idun:pr-merge pr=612 runId=612 sha=4fc16c50 -->
