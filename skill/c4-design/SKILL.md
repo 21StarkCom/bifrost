@@ -65,13 +65,16 @@ Read the reference for the task before you edit `model/`:
 1. **Find the project.** A product keeps it in `docs/architecture/`, the folder of `floorplan.config.json`. The model
    is `model/*.c4`, open proposals are `proposals/*.c4`, and `generated/` holds the outputs. Never edit
    `generated/` or `kit/spec.c4`: `floorplan build` writes them. Never edit `model/scan/`: `floorplan scan` writes it.
-2. **Find the tools.** `floorplan install` registers two MCP servers with Claude Code and Codex: `floorplan` (the
-   tools below; on Claude, `mcp__floorplan__<tool>`) and `floorplan-model` (Floorplan's own server, to read and query
-   the model). With no `floorplan` MCP server, use the CLI: `floorplan --version`. With neither, install it:
-   `brew install 21StarkCom/tap/floorplan`, then `floorplan install`, and use the CLI in this session. When the
-   install fails, report its error, and stop.
-3. **Pass an absolute `dir`** to each `floorplan` MCP tool. The server resolves a relative path against its own
-   start folder, not yours.
+2. **Find the tools.** `floorplan install` registers two MCP servers: `floorplan` (the tools below; on Claude,
+   `mcp__floorplan__<tool>`) and `floorplan-model` (to read and query the model). Each Codex session has them. On
+   Claude Code, only the `floorplan` agent has them, while it runs.
+   - With no `floorplan` MCP tools, run the loop in a subagent of type `floorplan`. Give it the task and the absolute
+     project folder, and relay its report.
+   - With no `floorplan` agent, use the CLI: `floorplan --version`. With no CLI, install it: `brew install
+     21StarkCom/tap/floorplan`, then `floorplan install`, and use the CLI in this session. When the install fails,
+     report its error, and stop.
+3. **Pass an absolute `dir`** to each tool of both servers. `floorplan` resolves a relative path against its own
+   start folder, and `floorplan-model` refuses one.
 4. **Find Huginn.** `list_huginns` (MCP server `sleipnir`) names each installation. Pick one that is `online`, not
    `stale`. Before your first Huginn call, read [huginn-annotate.md](references/huginn-annotate.md#the-huginn-build)
    for its features, its grants and the fields of a call.
