@@ -204,10 +204,10 @@ test("Orchestrator's tab opens the pane once, and the band keeps one line only w
   ])
   // No worktree is named for these tickets here, so git never runs: the processes
   // are one ask of ticketctl for the epic's title, over two polls, and the rename of
-  // Orchestrator's stats file, written once.
+  // Orchestrator's stats file, written once, from the `.tmp` of the first poll round.
   expect(seen.runs).toEqual([
     ['ticketctl', 'task', 'show', 'STARK-10', '--json'],
-    ['mv', '-f', `${DIR}/run-STARK-10.stats.json.tmp`, `${DIR}/run-STARK-10.stats.json`],
+    ['mv', '-f', `${DIR}/run-STARK-10.stats.json.1.tmp`, `${DIR}/run-STARK-10.stats.json`],
   ])
 })
 
@@ -862,6 +862,177 @@ test("a worker's tab writes its cmux surface into its heartbeat, and a keep-aliv
   expect(beatMoves()).toBe(2)
   // 60 seconds after the first write, at the poll of T0 + 61 s.
   expect(JSON.parse(disk['STARK-1.beat.json'] ?? '{}').updated).toBe(new Date(T0 + 61_000).toISOString())
+})
+
+/**
+ * A worker tab whose engine can hold calls back: a held call never answers until the test lets it go.
+ * `hold.beat` holds the next write of the heartbeat's `.tmp`, and `hold.ticketView` the next write of the
+ * ticket pane's state. With `isLandingLate`, the held writes answer right before the next rename of the heartbeat.
+ * `writes` keeps each `.tmp` until a rename moves it or an `rm` removes it.
+ */
+function holdingStage(on: On) {
+  const disk: Record<string, string> = { 'STARK-1.json': ticket('STARK-1', 'pr') }
+  const writes: Record<string, string> = {}
+  const hold = { beat: false, ticketView: false, isLandingLate: false }
+  const held: (() => void)[] = []
+  const ticketViews: unknown[] = []
+  mock.env(on, { HOME: '/h' })
+  const clock = mock.clock(on, { now: T0 })
+  on('session.start', (_$, e) => ({ cwd: e.cwd }))
+  on('command.register', (_$, e) => ({ value: { command: e.name } }))
+  on('session.root', () => ({ value: WORKTREE }))
+  on('session.id', () => ({ value: 'w' }))
+  on('ui.open', () => ({ value: { isPlaced: false as const, reason: 'the terminal is narrow' } }))
+  on('ui.panes', () => ({ value: [] }))
+  on('fs.list', () => ({
+    value: Object.keys(disk).map(name => ({ name, kind: 'file' as const, size: 1, mtimeMs: 0, isLink: false })),
+  }))
+  on('fs.read', (_$, e) => {
+    const text = disk[nameOf(e.path)]
+    if (text === undefined) throw new Error(`ENOENT ${e.path}`)
+    return { value: text }
+  })
+  on('fs.write', (_$, e) => {
+    if (hold.beat && /\/STARK-1\.beat\.json\.(\d+\.)?tmp$/.test(e.path)) {
+      hold.beat = false
+      return new Promise(resolve => {
+        held.push(() => {
+          writes[e.path] = e.text
+          resolve({ value: undefined })
+        })
+      })
+    }
+    writes[e.path] = e.text
+    return { value: undefined }
+  })
+  on('state.set', (_$, e, next) => {
+    if (e.key !== 'ticket') return next(e)
+    ticketViews.push(e.value)
+    if (!hold.ticketView) return next(e)
+    hold.ticketView = false
+    return new Promise(resolve => {
+      held.push(() => resolve(next(e)))
+    })
+  })
+  on('process.run', (_$, e) => {
+    const argv = [...e.argv]
+    const path = argv[2] ?? ''
+    if (argv[0] === 'mv' && hold.isLandingLate && path.includes('/STARK-1.beat.json.')) {
+      hold.isLandingLate = false
+      for (const letGo of held.splice(0)) letGo()
+    }
+    if (argv[0] === 'mv') {
+      disk[nameOf(argv[3] ?? '')] = writes[path] ?? ''
+      delete writes[path]
+    }
+    if (argv[0] === 'rm') delete writes[path]
+    const exitCode = argv[0] === 'mv' || argv[0] === 'rm' ? 0 : 1
+    return { value: { exitCode, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+  })
+  on('tool.call', () => ({ result: {} }))
+  const beat = () => JSON.parse(disk['STARK-1.beat.json'] ?? '{}') as { updated?: string; lastActivity?: string; minutes?: { calls: number }[] }
+  const ageOf = (file: string) => {
+    const updated = (JSON.parse(disk[file] ?? '{}') as { updated?: string }).updated
+    return updated === undefined ? Number.POSITIVE_INFINITY : clock.now() - Date.parse(updated)
+  }
+
+  return { disk, writes, hold, held, ticketViews, clock, beat, ageOf }
+}
+
+test('a poll round held by a call that never answers is dropped: the heartbeat and the stats go on through a 5-minute gap with no call, and after it', async ($, on) => {
+  const { hold, held, clock, beat, ageOf } = holdingStage(on)
+
+  await $.session.start({ cwd: WORKTREE, surface: 'terminal', isInteractive: true })
+  await clock.advance(1000)
+  expect(beat().updated).toBe(new Date(T0 + 1000).toISOString())
+
+  // A call, then the flush of its change: the engine never answers that write, so the round waits on it.
+  const firstCallAt = clock.now()
+  await $.tool.call({ tool: 'Bash', command: 'ls' })
+  hold.beat = true
+  await clock.advance(5000)
+  expect(held).toHaveLength(1)
+
+  // 20 seconds on, the next poll drops the held round, and the new round writes the call it held.
+  await clock.advance(20_000)
+  expect(beat().lastActivity).toBe(new Date(firstCallAt).toISOString())
+
+  // Five minutes with no call: the heartbeat and the stats file stay under 90 seconds old.
+  for (let s = 0; s < 300; s += 30) {
+    await clock.advance(30_000)
+    expect(ageOf('STARK-1.beat.json')).toBeLessThan(90_000)
+    expect(ageOf('STARK-1.stats.json')).toBeLessThan(90_000)
+  }
+
+  // New calls after the gap reach the heartbeat within 5 seconds.
+  const callsAt = clock.now()
+  await $.tool.call({ tool: 'Bash', command: 'ls' })
+  await $.tool.call({ tool: 'Bash', command: 'ls' })
+  await clock.advance(5000)
+  expect(beat().lastActivity).toBe(new Date(callsAt).toISOString())
+  expect(beat().minutes?.reduce((sum, m) => sum + m.calls, 0)).toBe(3)
+})
+
+test("a held keep-alive leaves the heartbeat at most 80 seconds old, and its late write never lands in a newer round's file", async ($, on) => {
+  const { writes, hold, held, clock, beat, ageOf } = holdingStage(on)
+  await $.session.start({ cwd: WORKTREE, surface: 'terminal', isInteractive: true })
+  await clock.advance(1000)
+
+  // A keep-alive write that never answers: second by second, the heartbeat gets at most 80 seconds old
+  // (60 to the keep-alive, 20 to the drop), so a slow poll on a real clock still keeps it under 90.
+  hold.beat = true
+  let oldest = 0
+  for (let s = 0; s < 100; s += 1) {
+    await clock.advance(1000)
+    oldest = Math.max(oldest, ageOf('STARK-1.beat.json'))
+  }
+  expect(held).toHaveLength(1)
+  expect(oldest).toBeLessThanOrEqual(80_000)
+
+  // The held write answers at last, right before a newer round renames its own `.tmp`. It lands in its
+  // own round's `.tmp`, so no old heartbeat is renamed into place, and the dropped round removes its `.tmp`.
+  hold.isLandingLate = true
+  const lateAt = clock.now()
+  await $.tool.call({ tool: 'Bash', command: 'ls' })
+  await clock.advance(6000)
+  expect(hold.isLandingLate).toBe(false)
+  expect(Date.parse(beat().updated ?? '')).toBeGreaterThan(lateAt)
+  expect(beat().lastActivity).toBe(new Date(lateAt).toISOString())
+  expect(Object.keys(writes).filter(path => path.endsWith('.tmp'))).toEqual([])
+})
+
+test("a command waits on a held poll round for at most 3 seconds a wait, inside the engine's 10-second limit", async ($, on) => {
+  const { hold, held, clock } = holdingStage(on)
+  await $.session.start({ cwd: WORKTREE, surface: 'terminal', isInteractive: true })
+  await clock.advance(1000)
+  await $.tool.call({ tool: 'Bash', command: 'ls' })
+  hold.beat = true
+  await clock.advance(5000)
+  expect(held).toHaveLength(1)
+
+  // The command waits on the round in flight, then on the poll it starts, as each command and press of the panes does.
+  // The round stays held for 20 seconds; each wait ends after 3, so the command answers with what the tab knows.
+  let answer: string | null = null
+  void $.command.run(command('factory-ticket-board')).then(r => {
+    answer = r.text ?? ''
+  })
+  await clock.advance(3000)
+  expect(answer).toBe(null)
+  await clock.advance(3000)
+  expect(answer).toBe('The ticket pane waits: the terminal is narrow.')
+})
+
+test('a round held while it draws the ticket pane is dropped, and the next round draws the pane again', async ($, on) => {
+  const { hold, held, ticketViews, clock } = holdingStage(on)
+  // The first round's draw of the ticket pane never answers.
+  hold.ticketView = true
+  await $.session.start({ cwd: WORKTREE, surface: 'terminal', isInteractive: true })
+  await clock.advance(1000)
+  expect(held).toHaveLength(1)
+  expect(ticketViews).toHaveLength(1)
+  // Within the same minute, the round that drops it finds the same view, and still draws it.
+  await clock.advance(21_000)
+  expect(ticketViews).toHaveLength(2)
 })
 
 test("an idle second session in a worker's worktree never takes the heartbeat from the worker whose tab lives", async ($, on) => {
