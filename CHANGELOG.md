@@ -12,6 +12,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - Retired the Gru family from stark-ops (gru, super-gru, minion, agnes, stark-run-list, the stark-progress mod); stark-factory replaces it. stark-ops 0.73.0.
 
 ### Fixed
+<!-- idun:pr-merge pr=604 runId=604 sha=f1c8c767 -->
+- stark-factory-progress 0.3.8: the ticket pane now colors its Activity values, as the Orchestrator pane does, and draws the commit count green or dim at 0.
 <!-- idun:pr-merge pr=599 runId=599 sha=3c9b3d3c -->
 - stark-factory-progress 0.3.7: a poll round stuck on an engine call is dropped after 20 s, so a worker's heartbeat and stats file no longer stop for the rest of the session.
 <!-- idun:pr-merge pr=594 runId=594 sha=5bde7161 -->
