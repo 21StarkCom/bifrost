@@ -4,7 +4,7 @@ import type { Engine } from 'claude-code/testing'
 
 import { buildBoard } from './board'
 import { ANSWER } from './github-fixture'
-import { paletteFor, wrapWords } from './pane'
+import { detailParts, paletteFor, wrapWords } from './pane'
 import { ORCHESTRATOR_INK } from './supervisor-pane'
 
 const T0 = Date.parse('2026-10-29T12:00:00Z')
@@ -528,6 +528,20 @@ test('Done tickets last lists the done tickets at the bottom, kept in the store 
   expect(await listOrder(pane)).toEqual(['STARK-1', 'STARK-2', 'STARK-3', 'STARK-4'])
   // The run's order has no groups, so no line.
   expect(await dividers(pane)).toEqual([])
+})
+
+test('each value of a detail line draws in its own color; a trouble count draws red, a zero failure dim', () => {
+  const keys = (line: string) => detailParts(line).map(p => [p.words, p.key ?? null])
+  expect(keys('Pull request: draupnir#992')).toEqual([['Pull request: ', null], ['draupnir#992', 'pr']])
+  expect(keys('In this step since 11:31.')).toEqual([['In this step since ', null], ['11:31.', 'blue']])
+  expect(keys('+1934 −476 in its worktree.')).toEqual([['+1934', 'green'], [' ', null], ['−476', 'blocked'], [' in its worktree.', null]])
+  expect(keys('Last tool call 1h14m ago.')).toEqual([['Last tool call ', null], ['1h14m ago.', 'amber']])
+  expect(keys('0 tool calls in the last 15 minutes.')[0]).toEqual(['0', 'blocked'])
+  expect(keys('12 tool calls in the last 15 minutes.')[0]).toEqual(['12', 'green'])
+  expect(keys('0 of the last 10 calls failed.')[0]).toEqual(['0', 'hint'])
+  expect(keys('3 of the last 10 calls failed.')[0]).toEqual(['3', 'blocked'])
+  // A line with no value is one part, as it was.
+  expect(keys('Its worker has not started yet.')).toEqual([['Its worker has not started yet.', null]])
 })
 
 test("no state's color is the id's, in the terminal or in an app's theme", () => {

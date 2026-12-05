@@ -155,6 +155,57 @@ export const paletteFor = (surface: string): Palette => (surface === 'terminal' 
 const TONE: Record<BoardTone, keyof Palette> = { done: 'green', move: 'blue', warn: 'amber', idle: 'gray', none: 'track' }
 export const toneOf = (P: Palette, tone: BoardTone) => P[TONE[tone]]
 
+/** A detail line's part: its words, and the palette key and weight they draw in; a part with no key keeps the line's text color. */
+type Part = { words: string; key?: keyof Palette; bold?: boolean }
+
+// Each value of a detail line in its own color, so the eye finds the values among the words.
+// A count that says trouble (no calls, a failure) draws red; a count that says none draws dim.
+const DETAIL: Array<[RegExp, (m: RegExpMatchArray) => Part[]]> = [
+  [/^(Pull request: )(.+)$/, m => [{ words: m[1] ?? '' }, { words: m[2] ?? '', key: 'pr', bold: true }]],
+  [/^(In this step since )(.+)$/, m => [{ words: m[1] ?? '' }, { words: m[2] ?? '', key: 'blue', bold: true }]],
+  [
+    /^(\+\d+)( )(−\d+)( in its worktree\.)$/,
+    m => [{ words: m[1] ?? '', key: 'green', bold: true }, { words: m[2] ?? '' }, { words: m[3] ?? '', key: 'blocked', bold: true }, { words: m[4] ?? '' }],
+  ],
+  [/^(Last tool call )(.+ ago\.)$/, m => [{ words: m[1] ?? '' }, { words: m[2] ?? '', key: 'amber', bold: true }]],
+  [/^(Running )(\S+)( for )(.+)$/, m => [{ words: m[1] ?? '' }, { words: m[2] ?? '', key: 'blue', bold: true }, { words: m[3] ?? '' }, { words: m[4] ?? '', key: 'amber', bold: true }]],
+  [
+    /^(\d+)( tool calls in the last )(\d+ minutes\.)$/,
+    m => [{ words: m[1] ?? '', key: m[1] === '0' ? 'blocked' : 'green', bold: true }, { words: m[2] ?? '' }, { words: m[3] ?? '', bold: true }],
+  ],
+  [
+    /^(\d+)( of the last )(\d+)( calls failed\.)$/,
+    m => [{ words: m[1] ?? '', key: m[1] === '0' ? 'hint' : 'blocked', bold: m[1] !== '0' }, { words: m[2] ?? '' }, { words: m[3] ?? '', bold: true }, { words: m[4] ?? '' }],
+  ],
+]
+
+/** A line's parts: the first pattern it matches splits it, else it is one part. */
+export function detailParts(line: string): Part[] {
+  for (const [re, split] of DETAIL) {
+    const m = line.match(re)
+    if (m !== null) return split(m)
+  }
+  return [{ words: line }]
+}
+
+/** One detail line: the words in the text's color, each value in its own. */
+export function detailLine(ui: UI, line: string, key: string) {
+  const { Text, P } = ui
+  return (
+    <Text key={key} color={P.text}>
+      {detailParts(line).map((p, i) =>
+        p.key === undefined && p.bold !== true ? (
+          p.words
+        ) : (
+          <Text key={`p${i}`} color={p.key === undefined ? P.text : P[p.key]} bold={p.bold === true}>
+            {p.words}
+          </Text>
+        ),
+      )}
+    </Text>
+  )
+}
+
 /**
  * A status word as a badge: bold, with a space on each side, on its own color
  * in the pane's dark, so it reads at one look on every surface.
@@ -779,11 +830,7 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, board: Boa
         </Box>
         {isOpen && (
           <Box flexDirection="column" paddingLeft={2} marginTop={1}>
-            {r.detail.map((words, i) => (
-              <Text key={`d${i}`} color={P.text}>
-                {words}
-              </Text>
-            ))}
+            {r.detail.map((words, i) => detailLine(ui, words, `d${i}`))}
             {hasHour(r.hour) && (
               <Box flexDirection="column" marginTop={1}>
                 <Text color={P.hint}>Last hour, calls a minute</Text>
@@ -945,11 +992,7 @@ function overview(ui: UI, w: number, board: Board, view: PaneView) {
               )}
               {isOpen && (
                 <Box flexDirection="column" paddingLeft={2} marginBottom={isLast ? 0 : 1}>
-                  {r.detail.map((words, i) => (
-                    <Text key={`d${i}`} color={P.text}>
-                      {words}
-                    </Text>
-                  ))}
+                  {r.detail.map((words, i) => detailLine(ui, words, `d${i}`))}
                   {pics && hasHour(r.hour) ? hourChart(ui, w, r, scale) : hour(ui, r.cells)}
                 </Box>
               )}
