@@ -373,7 +373,8 @@ function detailOf(
   if (pr !== null) out.push(`Pull request: ${prName(pr)}`)
   if (updated !== null && r.stage !== 'closed') out.push(`In this step since ${clockOf(updated)}.`)
   const ended = endedAt(beat, now)
-  if (ended !== null && r.stage !== 'closed') out.push(`Its worker's session ended at ${clockOf(ended)}.`)
+  // As calm() reads it: a blocked or a closed ticket keeps its state, so its worker's stand-down is no news.
+  if (ended !== null && r.stage !== 'closed' && r.stage !== 'blocked') out.push(`Its worker's session ended at ${clockOf(ended)}.`)
   if (r.diff !== null) out.push(`${r.diff} in its worktree.`)
   // As row() reads it: a closed ticket's or a dead session's running call never ends.
   if (beat !== null) out.push(...callsOf(r.stage === 'closed' || ended !== null ? { ...beat, running: null } : beat, now))

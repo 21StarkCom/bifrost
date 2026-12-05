@@ -271,6 +271,7 @@ test("a ticket whose worker's session ended reads terminated at its station, hel
   expect(by('STARK-1')?.detail.some(line => line.startsWith('Running'))).toBe(false)
   expect(by('STARK-1')?.cells.some(c => c.kind === 'running')).toBe(false)
   expect(by('STARK-1')?.hour?.runningFrom).toBeNull()
+  expect(by('STARK-4')?.detail.some(line => line.startsWith("Its worker's session ended"))).toBe(false)
   expect(by('STARK-5')?.detail.some(line => line.startsWith("Its worker's session ended"))).toBe(false)
   // Terminated tickets are not in progress; they still count at their station in the graph.
   expect([board.done, board.inProgress, board.terminated, board.notStarted]).toEqual([1, 4, 2, 0])

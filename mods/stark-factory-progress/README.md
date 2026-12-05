@@ -305,7 +305,7 @@ left.
   whole, and the box below still names each ticket.
 - A box, `🙋 Worth a look`, of the tickets worth a look, with the reason: the
   band calls it `blocked`, `idle` or `stalled`, or 5 of its last 10 calls
-  failed. The card says how many, so the box's title does not. With none,
+  failed, unless it reads `TERMINATED`. The card says how many, so the box's title does not. With none,
   `🌿 Nothing needs you right now.`
 - `🚇 Where each ticket is`: a name, `[<ticket>] <title>` (the title without
   its `[tag]`, `<repo>: ` lead and `(slice n of m)` tail), then the track and
@@ -381,7 +381,9 @@ word, a closed tab or a crash), so no one works on it. It wins over `HELD`,
 `LONG RUNNING`, `QUIET`, `SLOW` and the step's own state, and stays at the
 station it stopped at, in the graph too. Its badge is the gray of `NOT
 STARTED`, with no emoji: Orchestrator relaunches a death or blocks it, so it
-is not worth a look. Its detail says `Its worker's session ended at <HH:MM>.`
+is not worth a look. A ticket at `merged` whose Executor reported `done …
+release deferred` stood down by design, and reads terminated too until
+Orchestrator's release closes it. Its detail says `Its worker's session ended at <HH:MM>.`
 A relaunch writes a fresh heartbeat, and the row reads its live state again.
 A blocked or closed ticket keeps its state. A worker with no heartbeat (a
 Codex worker, or a session without the mod) never reads terminated. The

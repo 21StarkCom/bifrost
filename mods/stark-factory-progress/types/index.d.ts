@@ -278,7 +278,7 @@ export type Board = {
   rows: BoardRow[]
   /** Closed tickets, as the band counts them. */
   done: number
-  /** Open tickets with a live worker or none known: not done, not started, not terminated. */
+  /** The other tickets with a file: not done, not started and not terminated, blocked ones included. */
   inProgress: number
   notStarted: number
   /** Open tickets whose worker's session ended. */
