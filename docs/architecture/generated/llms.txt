@@ -1,6 +1,6 @@
 element operator | person | Operator |  | Starts the skills with slash commands, watches the worker runs in the progress panes, and answers the questions of the agents.
 element agent | person | Coding agent |  | A Claude Code or Codex session that loads the skill plugins, follows a skill step by step, and runs the tools and the fleet CLIs that it names.
-element bifrost | softwareSystem | Bifröst |  | The skills layer of the 21Stark fleet: 36 skills in eight Claude Code plugins, the TypeScript tools that they call, three hooks and four mods, served from source as a Claude Code marketplace.
+element bifrost | softwareSystem | Bifröst |  | The skills layer of the 21Stark fleet: 37 skills in eight Claude Code plugins, the TypeScript tools that they call, three hooks and four mods, served from source as a Claude Code marketplace.
 element alfred | externalSystem | alfred |  | The ticket CLI of the fleet: binds a ticket to a session, and reads, files and moves the ClickUp tickets.
 element muxControl | externalSystem | mux-control |  | Holds muxctl, which places the tabs of the agents in cmux or tmux, carries their messages, and closes the tabs.
 element idun | externalSystem | idun |  | Holds valkyrie, which launches, watches, messages and stops the stark-factory workers by its host contract.

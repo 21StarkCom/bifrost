@@ -113,13 +113,14 @@ Codex reads the same skills from a clone: idavoll links them in at session start
 
 ## Skills
 
-36 skills in eight plugins. Each skill's `SKILL.md` is its own documentation.
+37 skills in eight plugins. Each skill's `SKILL.md` is its own documentation.
 
 ### stark-plan: spec and ticket authoring
 
 | Skill | What it does |
 |---|---|
 | [`/stark-author`](skill/stark-author/SKILL.md) | A human-gated spec and task DAG in one session: recon, a plain-language interview, one advisory pass, your sign-off, then a spec PR that it merges, and the epic's tickets. |
+| [`/stark-objective`](skill/stark-objective/SKILL.md) | Write, rewrite or review an EI Objective by decision 0049 in atlassian-management: the 5 steps, the 17 traps, the 6-question test, then a one-screen ticket from its template. `--review` reads only. Loads on its own before an Objective is written. |
 | [`/stark-ticket`](skill/stark-ticket/SKILL.md) | A short checklist for a ticket someone else can pick up: a twin check, alfred's headings, prose in ASD-STE100 Simplified Technical English, no guessed claims. Loads on its own before `alfred task start`/`task new`. |
 
 ### stark-implement: autonomous build
