@@ -830,6 +830,34 @@ test("skill smoke: plugins/stark-factory/docs — the scoped re-run after --fix 
   }
 });
 
+// In an Orchestrator run, an Executor checks only what its ticket changes, and
+// the full sweep runs once for each repo: in the epic's last slice, or before
+// a `release now` release. The ticket skills keep the whole e2e suite and the
+// release in that last slice, so no slice asks for them again.
+test("skill smoke: plugins/stark-factory/docs — an Orchestrator run checks only what each ticket changes", () => {
+  const spine = fs.readFileSync(path.join(FACTORY_DOCS, "worker-spine.md"), "utf8");
+  const sectionOf = (title: string) =>
+    (spine.split(`\n${title}\n`)[1] ?? "").split(/\n## /)[0].replace(/\s+/g, " ");
+  const verify = sectionOf("## 3. Verify live");
+  for (const rule of [
+    "**In an Orchestrator run** ([§8](#8-releases-and-other-repos)), **check only what your ticket changes:**",
+    "Leave the full sweep (the whole gate and e2e suite, each screen, theme and mode) to the run's end",
+    "A repo file that names its gate does not ask for it whole",
+  ]) {
+    assert.ok(verify.includes(rule), `worker-spine.md §3 lost: ${rule}`);
+  }
+  const releases = sectionOf("## 8. Releases and other repos");
+  assert.ok(
+    releases.includes("On `release now`: run [§3's full sweep](#3-verify-live) on the merge sha"),
+    "worker-spine.md §8 releases with no full sweep first",
+  );
+  for (const file of ["skill/stark-ticket/SKILL.md", "plugins/stark-factory/skills/stark-factory-ticket/SKILL.md"]) {
+    const text = fs.readFileSync(path.join(REPO_ROOT, ...file.split("/")), "utf8").replace(/\s+/g, " ");
+    assert.ok(text.includes("the whole e2e suite"), `${file} no longer keeps the whole e2e suite in an epic's last slice`);
+    assert.ok(text.includes("Name a release only in that slice"),`${file} no longer keeps the release in an epic's last slice`);
+  }
+});
+
 // The workers' stamps write a ticket's progress file by the spine's one
 // command instead of restating it, and check 6b reads only a link's file half,
 // so the heading those anchors land on and the atomic, guard-safe command under

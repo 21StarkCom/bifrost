@@ -1,0 +1,5 @@
+{
+  "name": "interview",
+  "version": "0.0.0",
+  "description": "Eval stub of the Interview mod, a dependency of stark-factory, so the plugin loads in an eval run."
+}
