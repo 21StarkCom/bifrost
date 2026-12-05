@@ -60,8 +60,9 @@ it lands, by [the spine's ticket section](../../docs/worker-spine.md#the-ticket)
    `/stark-factory-run-list <launch id>`; a failed start costs one line in step 6. Move an `Open` epic to
    `in progress`. Comment 🧭 the children in scope.
 2. **Read the board.** A `done` or `Closed` ticket gets step 5's confirm, on the PR alone when no report came, then a
-   skip. A ticket whose `valkyrie list --json` row is not `exited` and whose `worktree` ends in its id is owned. A
-   ticket whose Executor reported `blocked` or `follow-up … stopping`, one with no repo, and one the settings hold are
+   skip. A ticket in `review` whose PR merged and whose comments hold its ⏸️ deferred release is deferred: count it
+   finished, launch nothing, and close it by [Releases](#releases). A ticket whose `valkyrie list --json` row is not
+   `exited` and whose `worktree` ends in its id is owned. A ticket whose Executor reported `blocked` or `follow-up … stopping`, one with no repo, and one the settings hold are
    blocked. When a block clears (the operator says so, or step 5 confirms what it waited on), confirm it on the real
    surface (the PR `MERGED`, the tag on the remote), then send that Executor `unblocked <what cleared it>`. The rest
    are ready once each dependency is confirmed.
@@ -75,7 +76,8 @@ it lands, by [the spine's ticket section](../../docs/worker-spine.md#the-ticket)
 4. **Wait** on the watch, by [references/observe.md](references/observe.md): no timer wakes you, and you read a screen
    only to answer a `prompt` line. Executors report `done <PR> merged <sha> verified <check>`, `blocked <reason>`,
    `follow-up <new ticket> filed, stopping`, or `held: <merge or release> by the ticket's settings` ([not a
-   block](references/observe.md#a-lazy-or-held-executor)). Stamp a `blocked` or `follow-up … stopping` ticket
+   block](references/observe.md#a-lazy-or-held-executor)). Answer a `merged … release waits` at once, by
+   [Releases](#releases). Stamp a `blocked` or `follow-up … stopping` ticket
    `blocked`, log it and comment ⛔. With `followUps` on, a follow-up joins by step 1; with `decideForMe` on, a
    `blocked` on a PR, a run or a release in another repo ([§8](../../docs/worker-spine.md#8-releases-and-other-repos))
    is a split by step 1. Once step 5 confirms the new ticket, step 2 resumes the stopped Executor; with the setting
@@ -83,8 +85,11 @@ it lands, by [the spine's ticket section](../../docs/worker-spine.md#the-ticket)
    [references/confirm.md](references/confirm.md#a-dead-executor) before you count one dead.
 5. **Confirm.** A `done` is a claim: run each check of [references/confirm.md](references/confirm.md), the live check
    of [the spine's §5](../../docs/worker-spine.md#5-re-verify-after---fix-and-post-the-runs-on-the-pr) included. Only
-   when each passes, count it finished, stamp it `closed`, log it, comment ✅, and release the tickets that wait on it.
-6. **Loop** steps 2 to 5 until each ticket is finished or blocked. Run [`cleanup`](../../docs/options.md#cleanup) for
+   when each passes, count it finished, stamp it `closed`, log it, comment ✅, and make ready the tickets that wait on
+   it. A `done … release deferred` is finished with its ticket in `review`: stamp nothing, and close it by
+   [Releases](#releases).
+6. **Loop** steps 2 to 5 until each ticket is finished or blocked, and [Releases](#releases)' sweep finds no deferred
+   ticket that no confirmed release holds. Run [`cleanup`](../../docs/options.md#cleanup) for
    each PR the run merged, one call each, in the repo's main checkout (`cd <main checkout> && ghx cleanup --pr <n>`,
    pasted in, never `--force`); with no `ghx`, name each merged branch. Then report each finished ticket with its PR;
    each blocked or held ticket with what it waits on; each ticket filed or left on the board, with its source; each
@@ -99,6 +104,35 @@ it lands, by [the spine's ticket section](../../docs/worker-spine.md#the-ticket)
    `cancelled`, move the epic to `done`. Delete the run's files and each ticket's settings file. With a leader, send
    [the end message](references/leader.md#the-kinds). Then [stand down](#stand-down).
 
+## Releases
+
+The run releases each repo one time, after its last merge. Each release between two tickets costs minutes, and the
+next release ships the same merges. In an Orchestrator run, an Executor asks before it releases
+([§8](../../docs/worker-spine.md#8-releases-and-other-repos)): answer its `merged … release waits` at once, by its
+route, with one word.
+
+- **`release now`** only for a must:
+  - each other in-scope ticket of the repo is finished or blocked, so this merge is the repo's last in the run;
+  - the ticket's whole job is the release (a release-only ticket);
+  - another in-scope ticket needs the published release, not only the merged code: it pins the new version, or
+    installs it.
+- **`release deferred`** in each other case. Log it, and comment it in the epic's table: the ticket waits on the
+  release of its repo.
+
+A deferred ticket is finished at step 5's confirm, for the musts above and for step 6's loop. Its `closed` stamp waits
+for its close.
+
+**Close a deferred ticket** once step 5 confirms a `done … released <ref>` in its repo. Check that the ref holds its
+merge sha: `gh api repos/<owner>/<repo>/compare/<sha>...<ref> --jq .status` prints `identical` or `ahead`. Then move
+it to `done` (`ticketctl task move <ticket> done`, with its `write_gate`), comment ✅ with the ref, and stamp it
+`closed`. A ref that does not hold the sha leaves the ticket to the sweep.
+
+**The sweep.** When steps 2 to 5 leave each ticket finished, blocked or held, find each deferred ticket that no
+confirmed release holds. For each repo with one, relaunch an Executor by step 3 on the deferred ticket that merged
+last: its merge holds the others. The Executor finds its PR merged and asks again: answer `release now`. Run the sweep
+before step 6's report, the epic's move and the deletion of the run's files. A blocked release leaves the deferred
+tickets in `review`: step 6 names them with what they wait on.
+
 ## Stand down
 
 At the end of step 6, close your own session, worktree and tab by [the stand-down contract](../../docs/stand-down.md),
@@ -112,8 +146,9 @@ file of the run (a `--body-file` body too) under `mktemp -d`: a file in your wor
   [references/preflight.md](references/preflight.md) at its first launch:
   - **A queue:** no sequencing. Each Executor runs `pr-merge` the moment it is green.
   - **No queue**, or a read that failed: one Executor per repo runs `pr-merge` at a time. Tell the next to hold its
-    merge until the previous `done` is confirmed. In a repo whose done is *released*, that `done` comes after the
-    release, so two release chains never run there at once. Never lift the hold because the tickets look independent.
+    merge until the previous `done` is confirmed. A `done … release deferred` comes at the merge. After
+    `release now`, the `done` comes after the release, so two release chains never run there at once. Never lift the
+    hold because the tickets look independent.
 - Resolve routine questions from the ticket, the spec and the repo's rules. Ask the operator only a choice you cannot
   make, with the evidence, by [the charter's Ask](../../docs/charter.md#ask), and keep each other ticket moving.
 - **Each launch is the operator's standing GO for its work** ([§3](../../docs/worker-spine.md#3-verify-live)), the

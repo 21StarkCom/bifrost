@@ -28,7 +28,8 @@ after an `exited` line, with the names live then. Stop it once no Executor is li
 
 - **`prompt`:** read it once with `valkyrie read <name> --lines 40`, and act by [Keys](#keys).
 - **`idle`:** do not read its screen. Act on its last report or message by step 4. Leave it when it waits on you (a
-  merge hold, a question) or named a wait since its last idle (CI, a review run, a hold). Else send it one message:
+  merge hold, a question, a `release waits`) or named a wait since its last idle (CI, a review run, a
+  hold). Else send it one message:
   `<ticket>: you went idle with the ticket open. Report your status in one line, then carry on with the next spine step.`
   A second unexplained idle on the same step is a blocker: escalate it.
 - **`exited`:** read [confirm.md](confirm.md#a-dead-executor).

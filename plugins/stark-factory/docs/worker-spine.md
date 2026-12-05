@@ -128,7 +128,8 @@ changes, by [the charter](charter.md#review-by-change-type). On a code PR, drop 
 [settings](#ticket-settings) set `reviewDepth` to `deep`.
 
 Close the ticket the moment the PR merges, unless the repo's agent instructions file defines done as *released*: then
-run its release by [§8](#8-releases-and-other-repos), and close at its end.
+run its release by [§8](#8-releases-and-other-repos), and close at its end. In an Orchestrator run, §8 asks your
+leader first.
 
 **Merge contention is yours to resolve, not to wait out.** When `pr-merge` refuses on a stale base, a merge commit
 from the base, a check that needs a fresh head, or a PR the queue removed: fetch, rebase onto the base, push
@@ -204,6 +205,20 @@ says. A prompt only a person can answer (Touch ID, a `sudo` password, a keychain
 
 **A release of your own repo is yours.** In a repo whose done is *released*, or when your ticket asks for a release,
 run it in your session once your PR merges, by [the release doc](release.md).
+
+**In an Orchestrator run, ask before you release.** It is a run whose run file
+`~/.cache/stark-factory/run-<launch id>.json` holds your ticket in `tickets`. The run releases each repo one time,
+after its last merge, since each release between two of its tickets costs minutes and ships less than the next one.
+A chain that runs on the merge (a deploy or an apply) asks nothing: it ran with your merge, so follow the release doc.
+
+1. Once your PR merges, write the [progress file](#progress-file) at stage `merged`, and report
+   `merged <PR url> <sha> verified <the live check you ran>, release waits`. Then wait for your leader's word.
+2. On `release now`: run the release by [the release doc](release.md), close the ticket, and report
+   `done <PR url> merged <sha> verified <the live check you ran> released <ref>`. The `<ref>` is the tag, or the sha
+   the chain published when it makes no tag.
+3. On `release deferred`: leave the ticket in `review`, and comment ⏸️ that the run's last release of the repo ships
+   it. Report `done <PR url> merged <sha> verified <the live check you ran> release deferred`. Your leader closes the
+   ticket after that release.
 
 **A need in another repo is a `blocked`.** Your git cannot leave your worktree, and that repo's merges and releases
 are its own workers'. The need is a PR there that must merge first, a review or a rerun there, a release of that repo,

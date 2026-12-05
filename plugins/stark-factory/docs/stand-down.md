@@ -13,7 +13,7 @@ are the lasting copy of your evidence.
 ## When
 
 - **On a `done` exit, it is mandatory.** A worker that stays leaves a session, a worktree and a tab.
-- **Only after [`pr-merge`](options.md#pr-merge) and the ticket close.** For `/orchestrator`, after a finished run, as [its skill](../skills/orchestrator/SKILL.md#stand-down) says.
+- **Only after [`pr-merge`](options.md#pr-merge) and the ticket close.** An Executor's `release deferred` ([the spine's §8](worker-spine.md#8-releases-and-other-repos)) stands in for the close: its leader closes the ticket. For `/orchestrator`, after a finished run, as [its skill](../skills/orchestrator/SKILL.md#stand-down) says.
 - **Report first, then stop.** The stop quits your agent moments after it arms, mid-turn if need be.
 - **Never on `blocked` or `follow-up … stopping`.** Your leader or the operator may need your worktree, your tab and your scrollback: report, then stop and leave all in place.
 - **Never on any other trigger.** The stop needs no go-ahead, but it needs this scope.

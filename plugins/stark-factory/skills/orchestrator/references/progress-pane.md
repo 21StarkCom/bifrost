@@ -19,8 +19,9 @@ command](../../../docs/worker-spine.md#progress-file) does, and only append to a
   lets a ticket an Executor files join the run; `decideForMe` lets you file a split and add a ticket that joins by a
   `Blocked by` link or a named dependency. Either false: stamp the ticket `blocked`.
 - **A ticket's file**, `<ticket>.json`, is its worker's. Your two stamps, by the spine's command with its title and PR
-  url: `blocked` at step 4, and `closed` once step 5 confirms it. A stamp writes your folder as `worktree`, which the
-  pane skips, and leaves `hold` empty.
+  url: `blocked` at step 4, and `closed` once step 5 confirms it (a deferred release: once
+  [Releases](../SKILL.md#releases) closes it). A stamp writes your folder as `worktree`, which the pane skips, and
+  leaves `hold` empty.
 - **The run's log**, `run-<launch id>.log.jsonl`, by the spine's [log rules](../../../docs/worker-spine.md#log-file):
   the start, each launch, join, split, block and confirmed `done`, naming a ticket by what it does ("Sent a helper to
   make the board show each step."). Only the `wake: <event> <worker>` line names a worker.
