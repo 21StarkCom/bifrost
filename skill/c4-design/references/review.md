@@ -23,16 +23,16 @@ most of them.
 Read the `.c4` files of `model/` and of the proposal. For each check, the fix is in
 [modeling.md](modeling.md) or [views.md](views.md).
 
-The MCP tools of the server `floorplan-model` take a `project` argument: the project's id. The id is the `name` of
-the project's `floorplan.config.json`, and `list-projects` lists each id. With no `project`, a tool reads the
-project `default`, which can be another model.
+Pass `dir`, the absolute project folder, to each MCP tool of the server `floorplan-model`. The server then loads
+only that project. The tools also take a `project` argument: the project's id, the `name` of the project's
+`floorplan.config.json`. With no `project`, a tool reads the only project of `dir`. With no `dir`, a tool reads the
+folder where the server started, which can hold many projects or another model.
 
-The server reads only the projects under the folder where the session started. When `list-projects` does not list
-the project, read the project's `generated/model.json` in place of the tools: `views.<id>.nodes` lists the elements
-of a view, `views.<id>.edges` its lines, and `relations` the relationships of the model. In a flow, an edge whose
-`relations` list is empty (`"relations": []`) is a return step or a step with no relationship. It is a return
-step `a <- b` when it goes from `b` to `a` and the model has the relationship `a -> b`. The key `dir: "back"` does
-not mark a return step: a forward step drawn from right to left has it too.
+When the tools are not there, read the project's `generated/model.json` in their place: `views.<id>.nodes` lists
+the elements of a view, `views.<id>.edges` its lines, and `relations` the relationships of the model. In a flow, an
+edge whose `relations` list is empty (`"relations": []`) is a return step or a step with no relationship. It is a
+return step `a <- b` when it goes from `b` to `a` and the model has the relationship `a -> b`. The key `dir: "back"`
+does not mark a return step: a forward step drawn from right to left has it too.
 
 | #  | Check                                                                                       | How to find a failure                                                     |
 | -- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
