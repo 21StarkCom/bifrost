@@ -26,9 +26,13 @@ follow [standard help](../../standards/help.md), then stop.
 
 Decision 0049 holds the rules: the levels, the rule list, the 6-question
 test, the 17 traps and the 7 parts of the ticket. Read it in full before
-step 1:
-`~/Code/21Stark/atlassian-management/decisions/0049-ei-objective-framework.md`.
-When this skill and 0049 disagree, 0049 wins.
+step 1. When this skill and 0049 disagree, 0049 wins.
+
+Read each decision that this skill names from `main` of
+21StarkCom/atlassian-management, because a local checkout can be behind:
+`ghx api repos/21StarkCom/atlassian-management/contents/decisions/<file> -H 'Accept: application/vnd.github.raw'`.
+List the files with `ghx api repos/21StarkCom/atlassian-management/contents/decisions --jq '.[].name'`.
+Decision 0049 is `0049-ei-objective-framework.md`.
 
 Name each trap with its words in 0049, so that a reader finds it there.
 Write the ticket in plain words, for a reader who is new to the work

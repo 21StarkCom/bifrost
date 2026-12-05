@@ -193,7 +193,7 @@
       "name": "stark-plan",
       "source": "./",
       "description": "Plan work before it starts — author a human-gated spec with its task DAG, and write short tickets someone else can pick up, with no guessed claims, and EI Objectives by one framework.",
-      "version": "0.17.0",
+      "version": "0.17.1",
       "author": {
         "name": "21 Stark AI",
         "email": "engineering@21stark.com"
