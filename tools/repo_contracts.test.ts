@@ -816,7 +816,7 @@ test("the secret-scan caller reports under the fleet context `secret-scan / secr
   );
 });
 
-test("the secret-scan caller keeps all three fleet triggers and no skip guard", () => {
+test("the secret-scan caller keeps the fleet triggers, no push trigger and no skip guard", () => {
   const body = readSecretScanCaller();
   for (const banned of [/^\s+paths(-ignore)?:/m, /^\s+if:/m]) {
     const hit = banned.exec(body);
@@ -834,7 +834,6 @@ test("the secret-scan caller keeps all three fleet triggers and no skip guard", 
   // deleting it breaks the byte-identity while every gate in this repo stays green.
   const triggers: Array<[string, string]> = [
     ["pull_request", "the PR run is the scan that happens BEFORE a secret reaches main"],
-    ["push", "the push-to-main run is what produces a check run ON the default branch, the precondition for ever requiring this context"],
     ["merge_group", "it never fires here (bifrost has no merge queue), but it is part of the fleet render this file must stay byte-identical to"],
   ];
   for (const [key, why] of triggers) {
@@ -843,6 +842,12 @@ test("the secret-scan caller keeps all three fleet triggers and no skip guard", 
       `${SECRET_SCAN_REL} lost its \`${key}\` trigger; ${why}.`,
     );
   }
+  // The fleet render has no push trigger (21stark's `scan_on_push` is false by
+  // default), so a push trigger here is a hand edit that diverges from it.
+  assert.ok(
+    !/^ {2}push\s*:/m.test(body),
+    `${SECRET_SCAN_REL} has a \`push\` trigger, which 21stark's render does not have: a pending update on its plan.`,
+  );
 });
 
 test("the caller passes no selftest_rule_id override while .gitleaks.toml carries the rule", () => {

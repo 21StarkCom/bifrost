@@ -74,15 +74,16 @@ only two workflows. Nothing in CI can push to `main`, open a PR, or merge one;
 every merge is an operator merge under a user token. That also closes the old
 `GITHUB_TOKEN` anti-loop gap — a push made with `GITHUB_TOKEN` starts no workflow
 run, which used to leave the auto-published sync merge unscanned on `main`. The
-workflow that did that (`publish-sync-pr.yml`) is deleted, so every push to
-`main` now fires both `ci` and `secret-scan`. **STARK-7717** is still open and
+workflow that did that (`publish-sync-pr.yml`) is deleted. Since STARK-21567 a
+push to `main` fires no workflow: `ci` and `secret-scan` run on the PR, before
+the merge. **STARK-7717** is still open and
 describes machinery that no longer exists here; close it against this file rather
 than implementing it.
 
 ### The fifth check that reports and is not required
 
 `.github/workflows/secret-scan.yml` is the second `pull_request` workflow in this
-repo (it also fires on push to `main` and on `merge_group`). It produces
+repo (it also fires on `merge_group`). It produces
 **`secret-scan / secret-scan`**, and that context is **absent from the table
 above**.
 
@@ -387,22 +388,23 @@ the head SHA.
 (`cancel-in-progress: ${{ github.event_name == 'pull_request' }}`): a superseded
 PR run is on a sha that is no longer the head. It keys its concurrency group on
 `github.event.pull_request.number || github.sha` — per PR on a PR event, per
-commit on every other event. Both halves are deliberate: **GitHub counts a
-CANCELLED required check as FAILING**, and `main` has already carried commits
-with `engine: cancelled` from back-to-back merges sharing one
-`ci-refs/heads/main` group. `cancel-in-progress` false on a push alone does not buy "never
-cancelled" — GitHub also cancels a run still PENDING in a group when a newer one
-queues behind it — so it is the `github.sha` half that actually retires that
-failure: every push to `main` lands in a group of its own and can never queue
-behind another merge's run. With `test` and `typecheck` required, a cancelled run
-is a blocked merge that only a new commit clears.
+commit on every other event. CI runs on pull requests only since STARK-21567,
+so today each run takes the PR half. Both halves are deliberate: **GitHub
+counts a CANCELLED required check as FAILING**, and `main` has already carried
+commits with `engine: cancelled` from back-to-back merges sharing one
+`ci-refs/heads/main` group, when CI still ran on push. `cancel-in-progress`
+false on a non-PR run alone does not buy "never cancelled" — GitHub also
+cancels a run still PENDING in a group when a newer one queues behind it — so
+the `github.sha` half keeps a non-PR trigger added later in a group of its own
+commit. With `test` and `typecheck` required, a cancelled run is a blocked merge
+that only a new commit clears.
 `secret-scan.yml` cancels in progress **on PR events only**
 (`cancel-in-progress: ${{ github.event_name == 'pull_request' }}`) — never on a
-push or a merge_group run, each of which scans its own commit range. Keep both as
+merge_group run, which scans its own commit range. Keep both as
 they are; `secret-scan.yml`'s bytes are not this repo's to design (§1).
 
 Apart from the path gate above, the one `if:` in `ci.yml` is step-level and correct: the second gitleaks pass
-carries `if: github.event_name == 'pull_request'` because a push has no
+carries `if: github.event_name == 'pull_request'` because a non-PR run has no
 `base..head` range to scan. The unconditional fail-closed whole-tree scan above
 it is what the context actually proves, so the job never concludes SUCCESS having
 executed nothing. That is the distinction — a step-level `if:` that skips the
