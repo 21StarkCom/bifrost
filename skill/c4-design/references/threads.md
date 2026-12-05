@@ -76,7 +76,7 @@ draupnir for a document, and the board kinds spec of draupnir for a comment.
    - a comment on an element: `on the node <id> of the board of <element> (board view <view>, project <dir>)`, or
      `the spot (<x>, <y>)` in place of the node.
 
-   The `("<words>")` part shows only when the node has words of the document.
+   The `("<words>")` part shows only when the thread has a `quote`.
 
    Answer with `thread_post`: `thread` is the id from the message, `dir` is its `project`, and `text` is your
    answer. The panel shows the answer with no reload. An answer can ask again with `choices` or a `proposal`.
@@ -120,8 +120,9 @@ design is D7 and D9 of `docs/specs/2026-12-01-flow-review-spec.md` in draupnir.
 2. **Ask.** For each question, run `thread_post` with `dir`, `doc`, `node`, `title`, `text` and `choices`, with
    no `view`, by item 1 for a thread of the classic board. Open one thread for each question.
 3. **Tell the operator** the `url` with `?board=classic` at its end, and the threads, by item 2. Its button
-   **Show Discussion** opens the panel, and the Discussion tab shows the review bar, "n of m answered". Back and Skip step through the questions in the order of the nodes in the flow file. They go round at
-   both ends: Skip from the last to the first, and Back from the first to the last. A question on a node that the
+   **Show Discussion** opens the panel, and the Discussion tab shows the review bar, "n of m answered". Back and
+   Skip step through the questions in the order of the nodes in the flow file. They go round at both ends: Skip from
+   the last to the first, and Back from the first to the last. A question on a node that the
    flow does not show comes last. The thread list over the bar is in another order: newest first.
 4. **Each answer** arrives as a studio message by item 4: `The operator chose "<choice>".` Act on it, but post
    nothing in the thread and keep it open until Send. In a review, this item wins over items 3 and 4 above and
