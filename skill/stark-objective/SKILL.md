@@ -80,7 +80,11 @@ Write the ticket in plain words, for a reader who is new to the work
    - "Done when" says the condition (each KR with ≤ or ≥, and the pair),
      who checks it, on which date, from which numbers, where the result
      goes, and what Met and Missed mean.
-6. **Run the lawyer gate** (decision 0053). Give the draft path to a
+   - Apply the 14 rules of decision 0054: the count as a formula, "average
+     per day", one check day, the Jira end state, who is told, the formula
+     decides, the pair check by name, a Bets decider, amounts for absolute
+     claims, the rounding, date-fixed commands, and no Owner column.
+6. **Run the lawyer gate** (decisions 0053 and 0054). Give the draft path to a
    zero-context subagent with this prompt, and nothing else:
 
    > You are a cynical, vicious, righteous, smart-ass and brilliant team
