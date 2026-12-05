@@ -867,9 +867,9 @@ test("a worker's tab writes its cmux surface into its heartbeat, and a keep-aliv
 test('a poll round held by a call that never answers is dropped: the heartbeat and the stats go on through a 5-minute gap with no call, and after it', async ($, on) => {
   const disk: Record<string, string> = { 'STARK-1.json': ticket('STARK-1', 'pr') }
   const writes: Record<string, string> = {}
-  // The engine's answer to one write of the heartbeat, held back: the call never answers until the test lets it go.
+  // The engine's answers to writes of the heartbeat, held back: each call never answers until the test lets it go.
   let isHolding = false
-  const held: { letGo: (() => void) | null } = { letGo: null }
+  const held: (() => void)[] = []
   mock.env(on, { HOME: '/h' })
   const clock = mock.clock(on, { now: T0 })
   on('session.start', (_$, e) => ({ cwd: e.cwd }))
@@ -890,10 +890,10 @@ test('a poll round held by a call that never answers is dropped: the heartbeat a
     if (isHolding && e.path === `${DIR}/STARK-1.beat.json.tmp`) {
       isHolding = false
       return new Promise(resolve => {
-        held.letGo = () => {
+        held.push(() => {
           writes[e.path] = e.text
           resolve({ value: undefined })
-        }
+        })
       })
     }
     writes[e.path] = e.text
@@ -920,10 +920,10 @@ test('a poll round held by a call that never answers is dropped: the heartbeat a
   await $.tool.call({ tool: 'Bash', command: 'ls' })
   isHolding = true
   await clock.advance(5000)
-  expect(held.letGo).not.toBe(null)
+  expect(held).toHaveLength(1)
 
-  // 30 seconds on, the next poll drops the held round, and the new round writes the call it held.
-  await clock.advance(30_000)
+  // 20 seconds on, the next poll drops the held round, and the new round writes the call it held.
+  await clock.advance(20_000)
   expect(beat().lastActivity).toBe(new Date(firstCallAt).toISOString())
 
   // Five minutes with no call: the heartbeat and the stats file stay under 90 seconds old.
@@ -933,6 +933,17 @@ test('a poll round held by a call that never answers is dropped: the heartbeat a
     expect(ageOf('STARK-1.stats.json')).toBeLessThan(90_000)
   }
 
+  // A keep-alive write that never answers: second by second, the heartbeat gets at most 80 seconds old
+  // (60 to the keep-alive, 20 to the drop), so a slow poll on a real clock still keeps it under 90.
+  isHolding = true
+  let oldest = 0
+  for (let s = 0; s < 120; s += 1) {
+    await clock.advance(1000)
+    oldest = Math.max(oldest, ageOf('STARK-1.beat.json'))
+  }
+  expect(held).toHaveLength(2)
+  expect(oldest).toBeLessThanOrEqual(80_000)
+
   // New calls after the gap reach the heartbeat within 5 seconds.
   const callsAt = clock.now()
   await $.tool.call({ tool: 'Bash', command: 'ls' })
@@ -941,9 +952,9 @@ test('a poll round held by a call that never answers is dropped: the heartbeat a
   expect(beat().lastActivity).toBe(new Date(callsAt).toISOString())
   expect(beat().minutes?.reduce((sum, m) => sum + m.calls, 0)).toBe(3)
 
-  // The held write answers at last: the dropped round renames nothing over the newer heartbeat.
+  // The held writes answer at last: the dropped rounds rename nothing over the newer heartbeat.
   const newest = beat().updated
-  held.letGo?.()
+  for (const letGo of held) letGo()
   await clock.advance(1000)
   expect(beat().updated).toBe(newest)
 })

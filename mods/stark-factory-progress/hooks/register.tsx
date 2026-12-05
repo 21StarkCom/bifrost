@@ -61,8 +61,13 @@ const GIT_MS = 30_000
 const BEAT_MS = 5000
 /** A worker's tab writes its heartbeat at least this often, with no call too, so the Orchestrator pane sees the tab is open. */
 const ALIVE_MS = 60_000
-/** A poll round still running after this long waits on an engine call that never answers: the next poll drops it and starts a new one. */
-const STUCK_MS = 30_000
+/**
+ * A poll round still running after this long waits on an engine call that never answers: the next poll drops it and starts a new one.
+ * A round awaits only quick engine calls (files, state, the session, panes, pictures, `mv` and `rm`); git, gh and ticketctl
+ * run beside it. So a sound round ends in milliseconds. With a held keep-alive, the heartbeat gets at most
+ * ALIVE_MS + STUCK_MS + POLL_MS old: 81 s, under 90 s.
+ */
+const STUCK_MS = 20_000
 const PANE = 'orchestrator-board'
 const PANE_TITLE = 'Orchestrator'
 const TICKET_PANE = 'factory-ticket-board'
