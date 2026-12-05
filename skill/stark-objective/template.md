@@ -3,13 +3,16 @@
 The summary is the title: the outcome, as if it is true, in 45 characters
 or fewer. The description is the Markdown below. Replace each `<…>`.
 Leave out the table "Epics: the bets" when the Objective has no Epic.
+When the measure is not a daily rate, write its unit in place of "a day"
+and "per day". When the Key Results count different things, write one
+Start line for each.
 
 ```markdown
 > **In short:** <what changes, for whom, by when. One sentence.>
 
 | Owner | Ends | Type | Area |
 |---|---|---|---|
-| <one person> | <end date, 1 to 3 months after the start> | <Committed or Aspirational> | EI-<n> <Area> |
+| <one person> | <end date, 1 to 3 months after the start> | <Committed: must hit 100%, or Aspirational: good at 70%> | EI-<n> <Area> |
 
 ## Why it matters
 
@@ -18,11 +21,17 @@ Leave out the table "Epics: the bets" when the Objective has no Epic.
 
 ## Key results
 
-| KR | Measure | Start | Target | Now |
+Start: <month>, <value> a day.
+
+| Result | What we count, per day | Target | Now | Status |
 |---|---|---|---|---|
-| KR1 | <what we count> | <value, date> | <value> | <value, date> |
-| KR2 | <what we count> | <value, date> | <value> | <value, date> |
-| Pair | <what must not get worse> | <value, date> | <limit> | <value, date> |
+| KR1 | <what we count, and when> | <value> | <value> | <Met, On track or At risk> |
+| KR2 | <what we count, and when> | <value> | <value> | <Met, On track or At risk> |
+| Pair | <what must not get worse> | <limit> | <value> | <under the limit, or over by how much> |
+
+- The pair shows <what KR1 and KR2 leave out>.
+- Each Sunday, <owner> updates the Now and Status columns.
+- When a result is at risk, <owner> names the bet that will move it, at the Sunday update.
 
 ## Epics: the bets
 
@@ -45,5 +54,5 @@ Leave out the table "Epics: the bets" when the Objective has no Epic.
 For agents: read the attached `agent-context-EI-<n>.md` first.
 ```
 
-The owner updates the column "Now" each Monday. That update is the
-check-in.
+The Sunday update is the check-in. The shape follows decisions 0049 and
+0050 in 21StarkCom/atlassian-management.
