@@ -21,9 +21,10 @@ has no inbox: its panel says **No session**.
 
 A **thread** is a talk between the operator and you on one element, on one view, or on one node of a document on a
 [board](boards.md). It is one file, `threads/<id>.jsonl` in the project, beside `proposals/`, and it goes into git
-with the design. The panel shows it in Discussion. A thread waits for the operator when its last message is yours,
-and for you when it is the operator's. The design is in § 5 to § 7 of the floorplan spec
-`docs/specs/2026-11-13-flow-views-and-design-threads.md`, and § D9 of the boards spec of draupnir for a document.
+with the design. The panel shows it in Discussion, and the default page of a board shows it as a comment. A thread
+waits for the operator when its last message is yours, and for you when it is the operator's. The design is in § 5 to
+§ 7 of the floorplan spec `docs/specs/2026-11-13-flow-views-and-design-threads.md`, § D9 of the boards spec of
+draupnir for a document, and the board kinds spec of draupnir for a comment.
 
 1. **Ask.** Run `thread_post` with `dir`, `view`, `element` (leave it out for a thread on the view), a short
    `title` and `text` (1 to 2000 characters, plain text: no Markdown, links or code). It opens the thread and
@@ -34,14 +35,24 @@ and for you when it is the operator's. The design is in § 5 to § 7 of the floo
      set to its `name`. The panel shows a proposal card: its title, its counts, and **Show on canvas**, **Accept**
      and **Discard**. Show on canvas sets the diagram to the proposal, in Changes.
    - **A question with no fixed answers:** `text` alone.
-   - **On a node of a board:** give `doc` and `node` (an id that `board_read` lists) in place of `view` and
-     `element`. With no `quote`, the thread takes the words of the first line of the node. A new thread takes
-     `element`, `tour` or `doc`, never two. On the flow chart of a spec, `node` is the first of the `threadNodes`
-     of the node of `graph`. A node with no line of the spec (no quote of it binds, also when it has `text`) has
-     its own id there, and takes no `quote`. Nodes that show one part of the spec share that part's id: a thread on
-     it is on the part, not on one card, so name the card in its `title`.
-   - **A change of the words of a document:** on a thread on a document, add `patch`
-     ([boards.md](boards.md#offer-a-change-of-the-words)). The panel shows a patch card with **Accept** and
+   - **A comment on the default page of a board** ([boards.md](boards.md#the-kinds-of-board)): give `view`, a view
+     id of the board such as `flow`, and `doc` or `element`. Give `node`, the id of a shape of that view, or
+     `spot`, the point `[x, y]` on its canvas.
+     - On the flow chart of a spec, `node` is the `id` of a node of `graph`. On the board of an element, it is a
+       module `m:<path>`, a function id of the code map, or a shape of the design.
+     - `fx` and `fy`, from 0 to 1, put the pin at a point in the shape.
+     - The page shows the comment as a pin or a sticky, with Reply and Resolve. It shows no choice card and no
+       patch card.
+   - **A thread of the classic board:** give `doc` and `node` (an id of `nodes` that `board_read` lists), with no
+     `view`. With no `quote`, the thread takes the words of the first line of the node. On the flow chart of a
+     spec, `node` is the first of the `threadNodes` of the node of `graph`. A node with no line of the spec (no
+     quote of it binds, also when it has `text`) has its own id there, and takes no `quote`. Nodes that show one
+     part of the spec share that part's id: a thread on it is on the part, not on one card, so name the card in
+     its `title`. The classic board shows its choice card and its patch card. The default page puts it on no shape.
+   - A new thread takes `element`, `tour` or `doc`, never two. With `thread`, `place` (`[x, y]`) moves the sticky
+     of the thread, and `withdraw` (a number from 1) takes back that message of yours. `text` is then optional.
+   - **A change of the words of a document:** on a thread of the classic board, add `patch`
+     ([boards.md](boards.md#offer-a-change-of-the-words)). The classic board shows a patch card with **Accept** and
      **Discard**. Only a thread on a document takes a patch.
    - `thread_post` refuses a view, an element or a proposal that the project does not have, a doc that is no file
      of the repo, a quote that no line of the doc holds, and a thread of 200 messages.
@@ -58,7 +69,14 @@ and for you when it is the operator's. The design is in § 5 to § 7 of the floo
    Answer with the floorplan MCP tool thread_post, thread "20261113-s7y-3f2a".
    ```
 
-   A thread on a document names `on the node <id> ("<words>") of <doc> (project <dir>)`, with no view.
+   A thread on a board names its place in the first line:
+   - a thread of the classic board: `on the node <id> ("<words>") of <doc> (project <dir>)`, with no view;
+   - a comment on a document: `on the node <id> ("<words>") of <doc> (board view <view>, project <dir>)`, or
+     `on the spot (<x>, <y>) on the board of <doc> (board view …)`;
+   - a comment on an element: `on the node <id> of the board of <element> (board view <view>, project <dir>)`, or
+     `the spot (<x>, <y>)` in place of the node.
+
+   The `("<words>")` part shows only when the thread has a `quote`.
 
    Answer with `thread_post`: `thread` is the id from the message, `dir` is its `project`, and `text` is your
    answer. The panel shows the answer with no reload. An answer can ask again with `choices` or a `proposal`.
@@ -93,17 +111,18 @@ and for you when it is the operator's. The design is in § 5 to § 7 of the floo
 ## Run a review
 
 A review asks the operator the open questions of a design on its board, each on the node that it is about. The
-review is the threads, with no other store. The design is D7 and D9 of `docs/specs/2026-12-01-flow-review-spec.md`
-in draupnir.
+review is the threads, with no other store. Only the classic board has the review bar: run a review there. The
+design is D7 and D9 of `docs/specs/2026-12-01-flow-review-spec.md` in draupnir.
 
 1. **Start the studio here.** One studio hears one session: the session that asks starts the studio of its repo
    with `board_open` ([boards.md](boards.md#show-a-design-as-a-flow)), also when another studio runs. A session
    that posts into the studio of another session gets no message in its inbox: it reads the answers by item 7.
-2. **Ask.** For each question, run `thread_post` with `dir`, `doc`, `node`, `title`, `text` and `choices`, by
-   item 1. Open one thread for each question.
-3. **Tell the operator** the `url` and the threads, by item 2. The Discussion tab shows the review bar, "n of m
-   answered". Back and Skip step through the questions in the order of the nodes in the flow file. They go round at
-   both ends: Skip from the last to the first, and Back from the first to the last. A question on a node that the
+2. **Ask.** For each question, run `thread_post` with `dir`, `doc`, `node`, `title`, `text` and `choices`, with
+   no `view`, by item 1 for a thread of the classic board. Open one thread for each question.
+3. **Tell the operator** the `url` with `?board=classic` at its end, and the threads, by item 2. Its button
+   **Show Discussion** opens the panel, and the Discussion tab shows the review bar, "n of m answered". Back and
+   Skip step through the questions in the order of the nodes in the flow file. They go round at both ends: Skip from
+   the last to the first, and Back from the first to the last. A question on a node that the
    flow does not show comes last. The thread list over the bar is in another order: newest first.
 4. **Each answer** arrives as a studio message by item 4: `The operator chose "<choice>".` Act on it, but post
    nothing in the thread and keep it open until Send. In a review, this item wins over items 3 and 4 above and
