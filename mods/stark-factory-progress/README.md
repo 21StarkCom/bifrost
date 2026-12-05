@@ -325,7 +325,12 @@ left.
   `In progress`, `To do`, then `Done`, each in run order; an empty group draws
   no line. Off, the list keeps the run order with no line. Select a name to open its detail: the whole title, the slice, the PR, when the step began,
   the diff size, the running or last tool call, the calls in the last 15
-  minutes, the failures among the last 10, and its last hour: the band's
+  minutes, the failures among the last 10 (each value bold in its own color:
+  the PR periwinkle, the clock and a running tool blue, `+n` green, `−n` red,
+  a tool call's age amber, 0 calls red, a failure count red; a count of none,
+  `+0`, `−0` or 0 failures, is dim, and so are 0 calls on a done ticket; a
+  title worded like one of these lines keeps one color),
+  and its last hour: the band's
   12 cells of 5 minutes, oldest first, with a legend of the marks it shows
   (`◆` milestone, `▃` tool calls per 5 min, amber `✕` most calls failed, `─`
   one long call, `·` no calls, and `blank: no heartbeat` when the worker

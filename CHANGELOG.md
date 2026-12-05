@@ -33,6 +33,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - stark-factory now ships as its own plugin (0.6.0) with dependencies on its progress pane and Interview mod, three user options, and a `/stark-factory-doctor` setup check.
 
 ### Added
+<!-- idun:pr-merge pr=600 runId=600 sha=dec44e4f -->
+- stark-factory-progress: the open ticket detail on the Orchestrator pane colors each value (PR, clock, +/−, last-call age, calls, failures); mod 0.3.6.
 <!-- idun:pr-merge pr=598 runId=598 sha=b8955c2d -->
 - stark-factory 0.12.0: in an Orchestrator run, each repo releases once after its last merge; Executors ask the Orchestrator for a `release now` or `release deferred` word.
 <!-- idun:pr-merge pr=597 runId=597 sha=52bd1eb9 -->
