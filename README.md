@@ -92,7 +92,7 @@ stark-factory is a self-contained plugin in `plugins/stark-factory/`. One instal
 
 On Claude, a factory worker asks the operator its questions in the Interview pane (its `ask` tool) and keeps working; on Codex, or with no pane, it ends its message on a `Needs you` line. [The charter](plugins/stark-factory/docs/charter.md#ask) holds the rule.
 
-Eval cases in `plugins/stark-factory/evals/` guard the skills: a launch, a `prompt` event, a question round trip, a blocked exit, a merge hold and a stop. Run them with `claude plugin eval plugins/stark-factory` (add `--trust-plugin` with no TTY); each run's output goes to `evals/results/`, which git ignores. An eval run loads only the plugin under test, so each case ships two stub manifests in its `deps/` that satisfy the plugin's `dependencies`.
+Eval cases in `plugins/stark-factory/evals/` guard the skills: a launch, a `prompt` event, a question round trip, a blocked exit, a merge hold, a stop, an Executor's release ask and the Orchestrator's release word. Run them with `claude plugin eval plugins/stark-factory` (add `--trust-plugin` with no TTY); each run's output goes to `evals/results/`, which git ignores. An eval run loads only the plugin under test, so each case ships two stub manifests in its `deps/` that satisfy the plugin's `dependencies`.
 
 ### From a checkout
 

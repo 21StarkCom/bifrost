@@ -10,7 +10,8 @@ A `done` report and its sha are claims. Check each:
    default branch unless the ticket names another).
 2. `gh api repos/<owner>/<repo>/compare/<sha>...<base> --jq .status` prints `identical` or `ahead`.
 3. `canonical_state` is `done` or `Closed` (`ticketctl task show --json --no-comments <ticket>`). In a repo whose done
-   is *released*, wait for the close and the version comment at the release's end.
+   is *released*, wait for the close and the version comment at the release's end. A `done … release deferred` passes
+   with the ticket in `review`; [Releases](../SKILL.md#releases) closes it.
 4. The live check's run is on the PR (`gh pr view <PR> --comments`), with a second comment on the final head after a
    `--fix` round. `verified none (<why>)`: judge the reason, and confirm on the merged PR alone.
 
@@ -24,7 +25,9 @@ An Executor is dead only when the watch prints `exited` for it, or its `valkyrie
 never because a list misses it. One that reported `done` stops itself moments later.
 
 - A dead Executor whose ticket is `done` or `Closed` is a missing report: confirm it and go on.
-- A dead Executor whose ticket is **still open is a death, even when its PR merged**.
+- A dead Executor whose ticket is **still open is a death, even when its PR merged**. The one exception is a ticket
+  whose Executor reported `done … release deferred`: confirm that report by step 5, and go on. It waits on its repo's
+  release.
 
 Relaunch a death once, with step 3's line and the agent it had. A Claude relaunch re-enters the worktree as a new
 session: make the first contact again. A Codex relaunch exits 2 while its worktree or branch stands: a blocker, with

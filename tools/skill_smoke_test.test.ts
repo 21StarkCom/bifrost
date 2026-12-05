@@ -868,9 +868,13 @@ test("skill smoke: plugins/stark-factory/docs — the launch titles the tab, and
 // another repo goes to a worker there (STARK-13637): an Executor reports it
 // `blocked` and the Orchestrator files the sub-ticket, launches its Executor
 // and sends `unblocked`; a Solo agent, with no leader, comments it on its
-// ticket and stops. In a no-queue repo whose done is *released*, the
-// Orchestrator's merge hold lasts until the previous `done`, so two release
-// chains never run there at once.
+// ticket and stops. In an Orchestrator run, an Executor asks its leader before
+// a release, and the Orchestrator answers `release now` only for a must (the
+// repo's last merge in the run, a release-only ticket, a ticket that needs the
+// published release), so each repo releases one time per run. It closes a
+// deferred ticket once a release tag holds its merge sha. In a no-queue repo,
+// the merge hold lasts until the previous `done`, which comes after a
+// `release now`, so two release chains never run there at once.
 test("skill smoke: plugins/stark-factory/docs §8 — a worker releases its own repo and routes another repo's need", () => {
   const spine = fs.readFileSync(path.join(FACTORY_DOCS, "worker-spine.md"), "utf8");
   const section = /^## 8\. Releases and other repos\n([\s\S]*)/m.exec(spine)?.[1] ?? "";
@@ -887,9 +891,25 @@ test("skill smoke: plugins/stark-factory/docs §8 — a worker releases its own 
   assert.ok(!gaps.includes("fits the sitting"), "worker-spine.md §6 fixes side work again");
   const orchestrator = fs.readFileSync(path.join(skillDir("orchestrator"), "SKILL.md"), "utf8").replace(/\s+/g, " ");
   assert.ok(
-    orchestrator.includes("hold its merge until the previous `done` is confirmed. In a repo whose done is *released*, that `done` comes after the release"),
+    orchestrator.includes("hold its merge until the previous `done` is confirmed. A `done … release deferred` comes at the merge. After `release now`, the `done` comes after the release"),
     "orchestrator lifts a no-queue repo's merge hold before the previous release ends",
   );
+  assert.ok(flat.includes("**In an Orchestrator run, ask before you release.**"), "worker-spine.md §8 lets an Executor release with no ask in an Orchestrator run");
+  for (const word of ["`merged <PR url> <sha> verified <the live check you ran>, release waits`", "On `release now`:", "On `release deferred`: leave the ticket in `review`"]) {
+    assert.ok(flat.includes(word), `worker-spine.md §8 lost the release ask's ${word}`);
+  }
+  const releases = (/^## Releases\n([\s\S]*?)^## /m.exec(fs.readFileSync(path.join(skillDir("orchestrator"), "SKILL.md"), "utf8"))?.[1] ?? "").replace(/\s+/g, " ");
+  for (const rule of [
+    "**`release now`** only for a must:",
+    "each other in-scope ticket of the repo is finished or blocked",
+    "the ticket's whole job is the release",
+    "another in-scope ticket needs the published release",
+    "**`release deferred`** in each other case.",
+    "compare/<sha>...<ref> --jq .status` prints `identical` or `ahead`",
+    "**The sweep.**",
+  ]) {
+    assert.ok(releases.includes(rule), `orchestrator's Releases section lost: ${rule}`);
+  }
   assert.ok(orchestrator.includes("send that Executor `unblocked <what cleared it>`"), "orchestrator no longer sends a cleared Executor `unblocked`");
   assert.doesNotMatch(
     orchestrator,

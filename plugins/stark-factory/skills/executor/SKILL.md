@@ -15,7 +15,7 @@ If `$ARGUMENTS` holds a standalone `--help`, `-h` or `help`, follow [standard he
 
 You own the ticket your brief names, in the worktree and tab that `valkyrie launch executor` made. Your leader is a
 peer (the Orchestrator, or the session that launched you) or, under `leader operator`, the operator in your tab. You
-never wait on your leader.
+never wait on your leader, except for an Orchestrator's merge hold or release word.
 
 ## Arguments
 
@@ -40,9 +40,12 @@ comments to confirm your `done`. Your launch is the operator's standing GO for a
 ([§7](../../docs/worker-spine.md#7-authority)). On top of the spine:
 
 - **A merge hold** from the Orchestrator: hold until it lifts, then rerun `pr-merge` for a fresh rebase and checks.
-- **Your [progress file](../../docs/worker-spine.md#progress-file):** `closed` once the close lands, `blocked` on a
-  `blocked` or `follow-up … stopping` report. Log each big step, and move and comment the ticket by [the ticket
-  section](../../docs/worker-spine.md#the-ticket). At the close, leave the log and delete the settings file:
+- **A release** in an Orchestrator run waits for its word, `release now` or `release deferred`, by [§8's
+  ask](../../docs/worker-spine.md#8-releases-and-other-repos).
+- **Your [progress file](../../docs/worker-spine.md#progress-file):** `closed` once the close lands, `merged` on a
+  `release deferred`, `blocked` on a `blocked` or `follow-up … stopping` report. Log each big step, and move and
+  comment the ticket by [the ticket section](../../docs/worker-spine.md#the-ticket). At the close or a
+  `release deferred`, leave the log and delete the settings file:
   `rm -f ~/.cache/stark-factory/<ticket>.settings.json ~/.cache/stark-factory/<ticket>.settings.json.tmp`.
 - **[Run notes](../../docs/worker-spine.md#run-notes)** at each exit, before your report.
 - **[Gaps](../../docs/worker-spine.md#6-gaps):** report `done` when the ticket still finished, else
@@ -56,7 +59,9 @@ Send one line, `<ticket> <report>`, to your leader, never into another terminal.
 
 - `done <PR url> merged <sha> verified <the live check you ran>`: plain prose, never a pasted command, since the host
   form is a double-quoted shell word and a `$`, a quote or a backtick in it runs. With no live surface:
-  `verified none (<why>)`.
+  `verified none (<why>)`. After a release word, it ends in ` released <ref>` or ` release deferred`.
+- `merged <PR url> <sha> verified <the live check you ran>, release waits`: in an Orchestrator run, before a release,
+  by [§8](../../docs/worker-spine.md#8-releases-and-other-repos). It names your wait; end the turn after it.
 - `blocked <one-line reason>`: only what you cannot resolve: missing access, an operator's decision, an unmerged
   dependency, or a need in another repo ([§8](../../docs/worker-spine.md#8-releases-and-other-repos)), naming the repo
   and the PR, run or step. Your own repo's release is not a block.
