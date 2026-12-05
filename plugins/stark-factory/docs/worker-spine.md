@@ -207,12 +207,14 @@ says. A prompt only a person can answer (Touch ID, a `sudo` password, a keychain
 run it in your session once your PR merges, by [the release doc](release.md).
 
 **In an Orchestrator run, ask before you release.** It is a run whose run file
-`~/.cache/stark-factory/run-<launch id>.json` holds your ticket in `tickets`. The run releases each repo one time,
-after its last merge, since each release between two of its tickets costs minutes and ships less than the next one.
-A chain that runs on the merge (a deploy or an apply) asks nothing: it ran with your merge, so follow the release doc.
+`~/.cache/stark-factory/run-<launch id>.json` holds your ticket in `tickets` and your brief's leader peer, less its
+`claude:` or `codex:`, as `session`. The run releases each repo one time, after its last merge, since each release
+between two of its tickets costs minutes and ships less than the next one. A chain that runs on the merge (a deploy
+or an apply) asks nothing: it ran with your merge, so follow the release doc.
 
-1. Once your PR merges, write the [progress file](#progress-file) at stage `merged`, and report
-   `merged <PR url> <sha> verified <the live check you ran>, release waits`. Then wait for your leader's word.
+1. Once your PR merges, read the `release` [setting](#ticket-settings), and [hold](#holds) while it is `stop`. Then
+   write the [progress file](#progress-file) at stage `merged`, and report
+   `merged <PR url> <sha> verified <the live check you ran>, release waits`. Wait for your leader's word.
 2. On `release now`: run the release by [the release doc](release.md), close the ticket, and report
    `done <PR url> merged <sha> verified <the live check you ran> released <ref>`. The `<ref>` is the tag, or the sha
    the chain published when it makes no tag.

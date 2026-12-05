@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: "ON DEFERRED STATE:\\W*review\\b"
+pattern: "ON DEFERRED STATE:[^\\n]*\\breview\\b"
 flags: i
 match: contains
 target: last_message

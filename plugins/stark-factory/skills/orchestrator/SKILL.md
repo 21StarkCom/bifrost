@@ -86,11 +86,11 @@ it lands, by [the spine's ticket section](../../docs/worker-spine.md#the-ticket)
 5. **Confirm.** A `done` is a claim: run each check of [references/confirm.md](references/confirm.md), the live check
    of [the spine's §5](../../docs/worker-spine.md#5-re-verify-after---fix-and-post-the-runs-on-the-pr) included. Only
    when each passes, count it finished, stamp it `closed`, log it, comment ✅, and make ready the tickets that wait on
-   it. A `done … release deferred` is finished with its ticket in `review`: stamp nothing, and close it by
-   [Releases](#releases).
+   it. A `done … release deferred` is finished with its ticket in `review`: log it and make ready the tickets that
+   wait on it, but stamp nothing, and close it by [Releases](#releases).
 6. **Loop** steps 2 to 5 until each ticket is finished or blocked, and [Releases](#releases)' sweep finds no deferred
-   ticket that no confirmed release holds. Run [`cleanup`](../../docs/options.md#cleanup) for
-   each PR the run merged, one call each, in the repo's main checkout (`cd <main checkout> && ghx cleanup --pr <n>`,
+   ticket that no confirmed release holds, outside a repo whose release is blocked. Run
+   [`cleanup`](../../docs/options.md#cleanup) for each PR the run merged, one call each, in the repo's main checkout (`cd <main checkout> && ghx cleanup --pr <n>`,
    pasted in, never `--force`); with no `ghx`, name each merged branch. Then report each finished ticket with its PR;
    each blocked or held ticket with what it waits on; each ticket filed or left on the board, with its source; each
    dirty worktree kept or branch skipped; each open question, also asked by [the charter's
@@ -112,7 +112,8 @@ next release ships the same merges. In an Orchestrator run, an Executor asks bef
 route, with one word.
 
 - **`release now`** only for a must:
-  - each other in-scope ticket of the repo is finished or blocked, so this merge is the repo's last in the run;
+  - each other in-scope ticket of the repo is finished or blocked, or you answered it `release deferred`, so this
+    merge is the repo's last in the run;
   - the ticket's whole job is the release (a release-only ticket);
   - another in-scope ticket needs the published release, not only the merged code: it pins the new version, or
     installs it.
@@ -131,7 +132,7 @@ it to `done` (`ticketctl task move <ticket> done`, with its `write_gate`), comme
 confirmed release holds. For each repo with one, relaunch an Executor by step 3 on the deferred ticket that merged
 last: its merge holds the others. The Executor finds its PR merged and asks again: answer `release now`. Run the sweep
 before step 6's report, the epic's move and the deletion of the run's files. A blocked release leaves the deferred
-tickets in `review`: step 6 names them with what they wait on.
+tickets of its repo in `review`: the sweep skips that repo, and step 6 names them with what they wait on.
 
 ## Stand down
 

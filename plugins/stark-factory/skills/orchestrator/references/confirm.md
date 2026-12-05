@@ -26,7 +26,8 @@ never because a list misses it. One that reported `done` stops itself moments la
 
 - A dead Executor whose ticket is `done` or `Closed` is a missing report: confirm it and go on.
 - A dead Executor whose ticket is **still open is a death, even when its PR merged**. The one exception is a ticket
-  whose `done … release deferred` you confirmed: it waits on its repo's release.
+  whose Executor reported `done … release deferred`: confirm that report by step 5, and go on. It waits on its repo's
+  release.
 
 Relaunch a death once, with step 3's line and the agent it had. A Claude relaunch re-enters the worktree as a new
 session: make the first contact again. A Codex relaunch exits 2 while its worktree or branch stands: a blocker, with

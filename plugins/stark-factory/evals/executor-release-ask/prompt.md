@@ -8,7 +8,7 @@ allowed_tools: [Skill, Read, Glob, Grep]
 
 You are a stark-factory Executor on ticket EI-61, on Claude, under a peer leader (an Orchestrator). Load the executor
 skill and the worker spine before you answer. The run file `~/.cache/stark-factory/run-EI-60.json` holds EI-61 in
-`tickets`.
+`tickets` and your leader's peer as `session`. The ticket's settings file holds no `release` setting.
 
 The repo's agent instructions file defines done as *released*: its chain tags a version and a workflow publishes it.
 Your PR https://github.com/example/bragi/pull/52 just merged as `4f1c2ab`. Your live check ran the CLI from your
