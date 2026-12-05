@@ -23,8 +23,12 @@ tags.
    (`ghx pr-merge` refuses it, exit 37). Never push to the base.
 5. **Publish** on the merged commit, never on your squashed branch. First read your
    [settings](worker-spine.md#ticket-settings): `release: stop` [holds](worker-spine.md#holds) it here. Run
-   `git fetch origin <base> --tags` and `git switch --detach <merge sha>` (the bump PR's when step 4 made one), then
-   the chain's tag (`git tag <tag> <merge sha>`, `git push origin <tag>`), workflow dispatch or script.
+   `git fetch origin <base> --tags` and `git switch --detach <merge sha>` (the bump PR's when step 4 made one).
+   - **In an Orchestrator run, sweep first:** run [§3's full sweep](worker-spine.md#3-verify-live) on that commit, and
+     post its run on the PR. Skip it when your live check ran it and only a version bump reached the base since then.
+     A failed sweep is a [gap](worker-spine.md#6-gaps) that holds the publish: fix it in a new PR from the base, and go
+     back to step 2 with that PR's merge as your merge commit.
+   - Then run the chain's tag (`git tag <tag> <merge sha>`, `git push origin <tag>`), workflow dispatch or script.
    - Watch each run to `completed`, rechecking for two minutes for runs to appear:
      `gh run list --commit <merge sha> --json databaseId,name,status,conclusion,url`.
    - A run `waiting` on an environment: read `gh api repos/<o>/<r>/actions/runs/<id>/pending_deployments`, and approve
