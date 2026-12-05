@@ -516,7 +516,7 @@ test('Done tickets last lists the done tickets at the bottom, kept in the store 
   expect(await pane.find({ type: 'Text', text: 'The ticket list and the GitHub tab keep the order of the run.' })).toBeDefined()
   await pane.press({ key: 'set-done-last' })
   expect(
-    await pane.find({ type: 'Text', text: 'The ticket list shows in progress, then to do, then done, each under its own line. The GitHub tab shows open and draft PRs, then merged, then closed.' }),
+    await pane.find({ type: 'Text', text: 'The ticket list shows in progress, then terminated, then to do, then done, each under its own line. The GitHub tab shows open and draft PRs, then merged, then closed.' }),
   ).toBeDefined()
   expect(store.doneLast).toBe(true)
   // Orchestrator reads the run's settings file; this choice is the pane's alone.
@@ -592,6 +592,42 @@ test('an empty group draws no line', async ($, on) => {
   expect(await dividers(pane)).toEqual(['── In progress · 1 ', '── Done · 1 '])
   // The line runs to the pane's edge: 80 columns.
   expect((await pane.find({ type: 'Text', text: /^── Done · 1 ─+$/ }))?.text).toHaveLength(80)
+})
+
+test("a ticket whose worker's session ended reads TERMINATED under a line of its own, and is no ticket in progress or worth a look", async ($, on) => {
+  const iso = (minutesAgo: number) => new Date(T0 - minutesAgo * MIN).toISOString()
+  // The heartbeat stopped inside the worker's last call, which never ends.
+  const beat = (minutesAgo: number) =>
+    JSON.stringify({ updated: iso(minutesAgo), lastActivity: iso(minutesAgo), running: { tool: 'Bash', since: iso(minutesAgo) }, minutes: [], recent: [] })
+  const disk: Record<string, string> = {
+    'run-STARK-10.json': JSON.stringify({ epic: 'STARK-10', session: 'orchestrator', tickets: ['STARK-1', 'STARK-2', 'STARK-3', 'STARK-4'] }),
+    'STARK-1.json': ticket('STARK-1', 'closed'),
+    // Stood down on the operator's word with its merge held, 28 min ago.
+    'STARK-2.json': ticket('STARK-2', 'review', { updated: iso(40), hold: 'merge' }),
+    'STARK-2.beat.json': beat(28),
+    'STARK-3.json': ticket('STARK-3', 'pr', { updated: iso(5) }),
+    'STARK-3.beat.json': beat(0),
+  }
+  stage(on, disk, { session: 'orchestrator', root: '/r/.claude/worktrees/STARK-10' })
+  mock.store(on, { doneLast: true, pictures: false })
+  const clock = mock.clock(on, { now: T0 })
+  await $.session.start({ cwd: '/r/.claude/worktrees/STARK-10', surface: 'terminal', isInteractive: true })
+  await clock.advance(1000)
+  const pane = await $.ui.mount(PANE)
+
+  // In progress, then terminated, then to do, then done: a long to-do list never hides a terminated ticket.
+  expect(await dividers(pane)).toEqual(['── In progress · 1 ', '── Terminated · 1 ', '── To do · 1 ', '── Done · 1 '])
+  expect(await listOrder(pane)).toEqual(['STARK-3', 'STARK-2', 'STARK-4', 'STARK-1'])
+  // A gray badge and the time since the session ended; no emoji, since no one needs to look.
+  expect(await pane.find({ type: 'Text', text: /^ TERMINATED  · 28m$/ })).toBeDefined()
+  expect(await inkOf(pane, /^ TERMINATED $/)).toMatchObject({ backgroundColor: '#a7adc2', color: '#262626', bold: true })
+  expect(await pane.find({ type: 'Text', text: '🌿 Nothing needs you right now.' })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: '1 of 4 tickets is done. 1 is in progress. 1 is terminated. 1 is not started.' })).toBeDefined()
+
+  // Its detail says when the session ended, and names no call as running.
+  await pane.press({ key: 'row-STARK-2' })
+  expect(await pane.find({ type: 'Text', text: `Its worker's session ended at ${clockAt(28)}.` })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: /^Running / })).toBeUndefined()
 })
 
 test('each group line has an empty row above and below it, and an open last row of a group adds no second one', async ($, on) => {

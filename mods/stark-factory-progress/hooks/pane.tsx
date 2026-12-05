@@ -172,6 +172,7 @@ const count = (w: string | undefined, key: keyof Palette): Part => (/^[+−]?0$/
 const DETAIL: Array<[RegExp, (m: RegExpMatchArray, done: boolean) => Part[]]> = [
   [/^(Pull request: )(\S+)$/, m => [plain(m[1]), value(m[2], 'pr')]],
   [/^(In this step since )(\d{2}:\d{2})(\.)$/, m => [plain(m[1]), value(m[2], 'blue'), plain(m[3])]],
+  [/^(Its worker's session ended at )(\d{2}:\d{2})(\.)$/, m => [plain(m[1]), value(m[2], 'amber'), plain(m[3])]],
   [/^(\+\d+)( )(−\d+)( in its worktree\.)$/, m => [count(m[1], 'green'), plain(m[2]), count(m[3], 'blocked'), plain(m[4])]],
   [/^(Last tool call )(\d+m|\d+h\d{2}m)( ago\.)$/, m => [plain(m[1]), value(m[2], 'amber'), plain(m[3])]],
   [/^(Running )(\S+)( for )(\d+m|\d+h\d{2}m)(\.)$/, m => [plain(m[1]), value(m[2], 'blue'), plain(m[3]), value(m[4], 'amber'), plain(m[5])]],
@@ -237,6 +238,27 @@ const LOOK: Record<BoardState, { word: string; ink: keyof Palette; flag: string 
   running: { word: 'LONG RUNNING', ink: 'amber', flag: '⏳' },
   quiet: { word: 'QUIET', ink: 'amber', flag: '💤' },
   slow: { word: 'SLOW', ink: 'amber', flag: '🐢' },
+  // No one works on it, and Orchestrator owns a death: no look, no emoji.
+  terminated: { word: 'TERMINATED', ink: 'gray', flag: null },
+}
+
+/** A ticket in progress: started, not done, and its worker's session not ended. */
+const isInProgress = (r: BoardRow) => r.tone !== 'none' && r.tone !== 'done' && r.state !== 'terminated'
+
+/**
+ * The list's groups: the run's order under no line, or with `Done tickets
+ * last` On a line each, in progress, terminated, to do, then done, each in
+ * the run's order. A long to-do list never hides a terminated ticket.
+ */
+export function groupsOf(rows: BoardRow[], doneLast: boolean): { name: string | null; rows: BoardRow[] }[] {
+  if (!doneLast) return [{ name: null, rows }]
+
+  return [
+    { name: 'In progress', rows: rows.filter(isInProgress) },
+    { name: 'Terminated', rows: rows.filter(r => r.state === 'terminated') },
+    { name: 'To do', rows: rows.filter(r => r.tone === 'none') },
+    { name: 'Done', rows: rows.filter(r => r.tone === 'done') },
+  ].filter(g => g.rows.length > 0)
 }
 
 /** A ticket's state, ` PR OPEN  · 46m` or `🚧  BLOCKED  · 12m`: the word on its badge, then its time. */
@@ -764,14 +786,9 @@ function deskOverview(ui: UI, Svg: NonNullable<UI['Svg']>, w: number, board: Boa
   const rows = board.rows
   const scale = hourScale(rows)
   const looks = rows.filter(r => r.attention !== null)
+  // A terminated ticket draws as one in progress does: its line shows the station it stopped at.
   const isActive = (r: BoardRow) => r.tone !== 'none' && r.tone !== 'done'
-  const groups: { name: string | null; rows: BoardRow[] }[] = view.doneLast
-    ? [
-        { name: 'In progress', rows: rows.filter(isActive) },
-        { name: 'To do', rows: rows.filter(r => r.tone === 'none') },
-        { name: 'Done', rows: rows.filter(r => r.tone === 'done') },
-      ].filter(g => g.rows.length > 0)
-    : [{ name: null, rows }]
+  const groups = groupsOf(rows, view.doneLast)
   const steps = stepCounts(rows)
   // A card's frame and its padding of two columns a side take the room of about five columns.
   const wide = wideOf(w - CARD_COLUMNS)
@@ -921,14 +938,7 @@ function overview(ui: UI, w: number, board: Board, view: PaneView) {
   /** A row in progress with an hour to show draws it as a strip under its line. */
   const hasStrip = (r: BoardRow) => pics && r.tone !== 'done' && r.tone !== 'none' && hasHour(r.hour)
   const looks = rows.filter(r => r.attention !== null)
-  // The list keeps the run's order, or groups the tickets under a line each, done last, each group in that order.
-  const groups: { name: string | null; rows: BoardRow[] }[] = view.doneLast
-    ? [
-        { name: 'In progress', rows: rows.filter(r => r.tone !== 'none' && r.tone !== 'done') },
-        { name: 'To do', rows: rows.filter(r => r.tone === 'none') },
-        { name: 'Done', rows: rows.filter(r => r.tone === 'done') },
-      ].filter(g => g.rows.length > 0)
-    : [{ name: null, rows }]
+  const groups = groupsOf(rows, view.doneLast)
   const seg = segFor(w)
   // `r` steps through the other runs by launch id, so with three or more each one is reached.
   const others = [...board.others].sort((a, b) => a.launchId.localeCompare(b.launchId))
@@ -1555,7 +1565,7 @@ function settings(ui: UI, w: number, board: Board, view: PaneView) {
         'Done tickets last',
         toggle(ui, 'done-last', view.doneLast, view.flipDoneLast),
         view.doneLast
-          ? 'The ticket list shows in progress, then to do, then done, each under its own line. The GitHub tab shows open and draft PRs, then merged, then closed.'
+          ? 'The ticket list shows in progress, then terminated, then to do, then done, each under its own line. The GitHub tab shows open and draft PRs, then merged, then closed.'
           : 'The ticket list and the GitHub tab keep the order of the run.',
       )}
       {picturesRow(ui, w, view.pictures, view.flipPictures)}

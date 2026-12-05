@@ -17,6 +17,11 @@ const CELL_MIN = 5
 const BARS = '▁▂▃▄▅▆'
 const CALLS_A_STEP = 6
 const FAILED_OF_RECENT = 5
+/** A heartbeat younger than this says its worker's tab is open: the mod writes one at least once a minute. */
+export const LIVE_MIN = 3
+
+/** Whether a heartbeat written at `updated` says its worker's tab lives: it was written under LIVE_MIN ago. */
+export const isLiveAt = (updated: number | null, now: number) => updated !== null && now - updated < LIVE_MIN * MIN
 
 /** A JSON object's fields, or null when the text is not one. */
 export function parse<T>(text: string | undefined): Partial<T> | null {
@@ -119,6 +124,8 @@ type Ticket = { title: string; stage: Stage; pr: string | null; updated: number 
 /** A ticket file's `hold`: the step its settings hold, or null. */
 export const holdOf = (v: unknown): Hold | null => (v === 'merge' || v === 'release' ? v : null)
 type Beat = {
+  /** When the heartbeat was written; absent or null tells no death. */
+  updated?: number | null
   lastActivity: number | null
   running: { tool: string; since: number } | null
   minutes: Map<number, BeatMinute>
@@ -146,7 +153,19 @@ function beat(text: string | undefined): Beat | null {
   const since = time(run?.since)
   const tool = str(run?.tool)
 
-  return { ...beatFields(b), running: since !== null && tool !== null ? { tool, since } : null }
+  return { ...beatFields(b), updated: time(b.updated), running: since !== null && tool !== null ? { tool, since } : null }
+}
+
+/**
+ * A ticket's heartbeat with no call running when none can be: a worker stands
+ * down inside its last call, which never ends, so a closed ticket's running
+ * call is stale, and so is the call of a session that died (its heartbeat is
+ * LIVE_MIN old or more). A heartbeat with no time tells no death.
+ */
+function liveBeat(b: Beat | null, t: Ticket | null, now: number): Beat | null {
+  const isDead = b?.updated != null && !isLiveAt(b.updated, now)
+
+  return b !== null && (t?.stage === 'closed' || isDead) ? { ...b, running: null } : b
 }
 
 export function verdict(t: Ticket | null, b: Beat | null, milestones: number[], now: number): Verdict {
@@ -250,8 +269,8 @@ export function hourOf(id: string, files: Record<string, string>, git: GitSignal
   const t = text === undefined ? null : ticket(text)
   const raw = beat(files[`${id}.beat.json`])
   if (raw === null) return null
-  // As row() reads it: on a closed ticket, a call still running is the stand-down's, which never ends.
-  const running = t?.stage === 'closed' ? null : raw.running
+  // As row() reads it: a closed ticket's or a dead session's running call never ends.
+  const running = liveBeat(raw, t, now)?.running ?? null
   const first = Math.floor(now / MIN) - HOUR_MIN + 1
   const minutes = Array.from({ length: HOUR_MIN }, (_, i) => {
     const m = raw.minutes.get(first + i)
@@ -275,9 +294,7 @@ export function hourOf(id: string, files: Record<string, string>, git: GitSignal
 export function row(id: string, files: Record<string, string>, git: GitSignal | null, now: number): Row {
   const text = files[`${id}.json`]
   const t = text === undefined ? null : ticket(text)
-  // A worker stands down inside its last call, which never ends: on a closed ticket, a call still running is stale.
-  const raw = beat(files[`${id}.beat.json`])
-  const b = raw !== null && t?.stage === 'closed' ? { ...raw, running: null } : raw
+  const b = liveBeat(beat(files[`${id}.beat.json`]), t, now)
   const milestones = [...(t?.updated == null ? [] : [t.updated]), ...(git?.commits ?? [])]
   const v = verdict(t, b, milestones, now)
   const stage = t?.stage ?? 'ticket'
