@@ -1245,7 +1245,12 @@ whose worker is a Claude session with the mod installed:
 The mod writes it in a worker's own tab, from that session's tool calls
 (its subagents' included), at most once every 5 seconds after a call, and at
 least once every 60 seconds with no call (the first poll writes at once), so
-an `updated` under 3 minutes old says the tab is open. A keep-alive never takes
+an `updated` under 3 minutes old says the tab is open. A poll round that
+waits 30 seconds on a call to the engine that does not answer is dropped:
+the next poll starts a new round, which writes the heartbeat and the stats
+file again, and the dropped round writes nothing more. So a call that never
+answers delays them by about 30 seconds, never for the rest of the session
+(before 0.3.6 it stopped them for good). A keep-alive never takes
 the heartbeat from another session whose tab lives (a second session in the
 worktree); that session's own calls still write it, as before 0.13.0. It writes only while the
 ticket's file exists; once the file is gone the mod removes the heartbeat.

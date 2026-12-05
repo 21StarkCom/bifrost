@@ -61,6 +61,8 @@ const GIT_MS = 30_000
 const BEAT_MS = 5000
 /** A worker's tab writes its heartbeat at least this often, with no call too, so the Orchestrator pane sees the tab is open. */
 const ALIVE_MS = 60_000
+/** A poll round still running after this long waits on an engine call that never answers: the next poll drops it and starts a new one. */
+const STUCK_MS = 30_000
 const PANE = 'orchestrator-board'
 const PANE_TITLE = 'Orchestrator'
 const TICKET_PANE = 'factory-ticket-board'
@@ -249,9 +251,13 @@ function askGithub($: EngineInterface, refs: readonly PrRef[], now: number, isNe
   }
 }
 
-/** Whole JSON, written to a `.tmp` beside it and renamed over it, as the contract asks. */
-async function writeWhole($: EngineInterface, path: string, text: string): Promise<void> {
+/**
+ * Whole JSON, written to a `.tmp` beside it and renamed over it, as the contract asks.
+ * A poll round passes `isLive`: a round dropped while its write waited renames nothing.
+ */
+async function writeWhole($: EngineInterface, path: string, text: string, isLive: () => boolean = () => true): Promise<void> {
   await $.fs.write(`${path}.tmp`, text)
+  if (!isLive()) return
   // `run` resolves on any exit code: a rename that failed left the old file in place.
   const moved = await $.process.run(['mv', '-f', `${path}.tmp`, path])
   if (moved.exitCode !== 0) throw new Error(`mv exited ${moved.exitCode}: ${moved.stderr.trim()}`)
@@ -351,6 +357,9 @@ export const register: Register = on => {
   let doneLastWrites: Promise<void> = Promise.resolve()
   let isPolling = false
   let polling: Promise<void> = Promise.resolve()
+  /** The number of the poll's newest round, and when it started: a round whose number is no longer `round` was dropped. */
+  let round = 0
+  let roundStartedAt = 0
   // A log only grows, and a poll reads it each second: keep its text until its size or time changes.
   const logReads = new Map<string, { stamp: string; text: string }>()
   // The panes this load drew with the probe: only those hold it, and a clock a blit can swap. The desktop app's pane has none.
@@ -389,17 +398,27 @@ export const register: Register = on => {
     stateDir = dir
 
     const poll = async () => {
-      // A slow tick must not overlap the next one and write an older view last.
+      const now = await $.clock.now()
+      // A slow round must not overlap the next one and write an older view last.
       // A caller that finds one reading waits for it, so `pollNow` never returns early.
-      if (isPolling) return polling
+      // A round that ran STUCK_MS waits on a call that never answers: it is dropped and
+      // writes nothing more, and a new round starts, so the heartbeat, the stats and the panes go on.
+      if (isPolling && now - roundStartedAt < STUCK_MS) return polling
+      if (isPolling) {
+        // The dropped round may hold a write of the heartbeat or the stats: the new round writes both again.
+        isDirty = true
+        isStatsDirty = true
+      }
+      const mine = ++round
+      roundStartedAt = now
       isPolling = true
-      polling = tick().finally(() => {
-        isPolling = false
+      polling = tick(() => round === mine).finally(() => {
+        if (round === mine) isPolling = false
       })
 
       return polling
     }
-    const tick = async () => {
+    const tick = async (isLive: () => boolean) => {
       const now = await $.clock.now()
       // The time since the last poll: open, and busy while the main loop is in a turn.
       if (addTime(stats, lastTick === 0 ? 0 : now - lastTick, isTurning || agentTurns.size > 0, now)) isStatsDirty = true
@@ -499,6 +518,8 @@ export const register: Register = on => {
       await Promise.all([...reads].map(load))
       // Then the logs of the Supervisor board's blocked tickets: their last line says what each waits on.
       if (supervisorName !== null) await Promise.all(supervisorLogs(supervisorName, files, supervisorKept).map(load))
+      // A round dropped while it read writes nothing: a newer round read the files after it.
+      if (!isLive()) return
       // Keep what each epic's Orchestrator files say while they exist: the Orchestrator deletes them at its end.
       if (supervisorName !== null) {
         const remembered = rememberSupervisor(supervisorName, files, supervisorMemory)
@@ -525,7 +546,7 @@ export const register: Register = on => {
       // A worker's own tab writes its heartbeat while its ticket's file
       // exists, draws its own row from memory, and removes the heartbeat
       // once the file is gone (a Solo agent deletes it at stand-down).
-      if (own !== null) {
+      if (own !== null && isLive()) {
         const name = `${own}.beat.json`
         if (!isSeeded) {
           isSeeded = true
@@ -541,7 +562,7 @@ export const register: Register = on => {
           if ((isDirty && now - lastFlush >= BEAT_MS) || (isMine && now - lastFlush >= ALIVE_MS)) {
             isDirty = false
             lastFlush = now
-            await writeWhole($, `${dir}/${name}`, text).catch(() => undefined)
+            await writeWhole($, `${dir}/${name}`, text, isLive).catch(() => undefined)
           }
         } else if (names.has(name) && !isTicketUnread) {
           await $.process.run(['rm', '-f', `${dir}/${name}`]).catch(() => undefined)
@@ -560,6 +581,7 @@ export const register: Register = on => {
       // lives beside exists, at most once every BEAT_MS, and removed with it.
       // Orchestrator's tab outlives its run file, and then no longer knows its run: so
       // each stats file it wrote is kept in mind until it goes.
+      if (!isLive()) return
       for (const [name, base] of statsWritten) {
         if (names.has(base)) continue
         if (names.has(name)) await $.process.run(['rm', '-f', `${dir}/${name}`]).catch(() => undefined)
@@ -586,7 +608,7 @@ export const register: Register = on => {
           if (isStatsDirty && now - lastStatsFlush >= BEAT_MS) {
             isStatsDirty = false
             lastStatsFlush = now
-            await writeWhole($, `${dir}/${name}`, text).catch(() => {
+            await writeWhole($, `${dir}/${name}`, text, isLive).catch(() => {
               isStatsDirty = true
             })
           }
@@ -596,6 +618,8 @@ export const register: Register = on => {
         }
       }
 
+      // A round dropped while it wrote draws nothing: the newer round draws.
+      if (!isLive()) return
       // Supervisor's tab opens its pane once, the first time its run file is found, and draws its epics.
       if (supervisorName !== null && !isSupervisorPaneOpened) {
         isSupervisorPaneOpened = true
@@ -687,7 +711,7 @@ export const register: Register = on => {
 
       const fresh = buildView(root, session, now, files, git)
       const key = JSON.stringify(fresh)
-      if (key === last || isOwnUnread || isTicketUnread) return
+      if (key === last || isOwnUnread || isTicketUnread || !isLive()) return
       last = key
       await update($, view, () => fresh)
     }
@@ -697,6 +721,8 @@ export const register: Register = on => {
       await polling.catch(() => undefined)
       await poll()
     }
+    // The engine calls the poll each POLL_MS whether the last round settled or not: a round that
+    // never settles does not stop the timer, and the next poll past STUCK_MS drops it.
     $.clock.every(POLL_MS, poll)
 
     return next(e)

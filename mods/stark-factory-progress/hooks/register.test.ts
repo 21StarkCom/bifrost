@@ -864,6 +864,90 @@ test("a worker's tab writes its cmux surface into its heartbeat, and a keep-aliv
   expect(JSON.parse(disk['STARK-1.beat.json'] ?? '{}').updated).toBe(new Date(T0 + 61_000).toISOString())
 })
 
+test('a poll round held by a call that never answers is dropped: the heartbeat and the stats go on through a 5-minute gap with no call, and after it', async ($, on) => {
+  const disk: Record<string, string> = { 'STARK-1.json': ticket('STARK-1', 'pr') }
+  const writes: Record<string, string> = {}
+  // The engine's answer to one write of the heartbeat, held back: the call never answers until the test lets it go.
+  let isHolding = false
+  const held: { letGo: (() => void) | null } = { letGo: null }
+  mock.env(on, { HOME: '/h' })
+  const clock = mock.clock(on, { now: T0 })
+  on('session.start', (_$, e) => ({ cwd: e.cwd }))
+  on('command.register', (_$, e) => ({ value: { command: e.name } }))
+  on('session.root', () => ({ value: WORKTREE }))
+  on('session.id', () => ({ value: 'w' }))
+  on('ui.open', () => ({ value: { isPlaced: false as const, reason: 'the terminal is narrow' } }))
+  on('ui.panes', () => ({ value: [] }))
+  on('fs.list', () => ({
+    value: Object.keys(disk).map(name => ({ name, kind: 'file' as const, size: 1, mtimeMs: 0, isLink: false })),
+  }))
+  on('fs.read', (_$, e) => {
+    const text = disk[nameOf(e.path)]
+    if (text === undefined) throw new Error(`ENOENT ${e.path}`)
+    return { value: text }
+  })
+  on('fs.write', (_$, e) => {
+    if (isHolding && e.path === `${DIR}/STARK-1.beat.json.tmp`) {
+      isHolding = false
+      return new Promise(resolve => {
+        held.letGo = () => {
+          writes[e.path] = e.text
+          resolve({ value: undefined })
+        }
+      })
+    }
+    writes[e.path] = e.text
+    return { value: undefined }
+  })
+  on('process.run', (_$, e) => {
+    const argv = [...e.argv]
+    if (argv[0] === 'mv') disk[nameOf(argv[3] ?? '')] = writes[argv[2] ?? ''] ?? ''
+    return { value: { exitCode: argv[0] === 'mv' ? 0 : 1, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+  })
+  on('tool.call', () => ({ result: {} }))
+  const beat = () => JSON.parse(disk['STARK-1.beat.json'] ?? '{}') as { updated?: string; lastActivity?: string; minutes?: { calls: number }[] }
+  const ageOf = (file: string) => {
+    const updated = (JSON.parse(disk[file] ?? '{}') as { updated?: string }).updated
+    return updated === undefined ? Number.POSITIVE_INFINITY : clock.now() - Date.parse(updated)
+  }
+
+  await $.session.start({ cwd: WORKTREE, surface: 'terminal', isInteractive: true })
+  await clock.advance(1000)
+  expect(beat().updated).toBe(new Date(T0 + 1000).toISOString())
+
+  // A call, then the flush of its change: the engine never answers that write, so the round waits on it.
+  const firstCallAt = clock.now()
+  await $.tool.call({ tool: 'Bash', command: 'ls' })
+  isHolding = true
+  await clock.advance(5000)
+  expect(held.letGo).not.toBe(null)
+
+  // 30 seconds on, the next poll drops the held round, and the new round writes the call it held.
+  await clock.advance(30_000)
+  expect(beat().lastActivity).toBe(new Date(firstCallAt).toISOString())
+
+  // Five minutes with no call: the heartbeat and the stats file stay under 90 seconds old.
+  for (let s = 0; s < 300; s += 30) {
+    await clock.advance(30_000)
+    expect(ageOf('STARK-1.beat.json')).toBeLessThan(90_000)
+    expect(ageOf('STARK-1.stats.json')).toBeLessThan(90_000)
+  }
+
+  // New calls after the gap reach the heartbeat within 5 seconds.
+  const callsAt = clock.now()
+  await $.tool.call({ tool: 'Bash', command: 'ls' })
+  await $.tool.call({ tool: 'Bash', command: 'ls' })
+  await clock.advance(5000)
+  expect(beat().lastActivity).toBe(new Date(callsAt).toISOString())
+  expect(beat().minutes?.reduce((sum, m) => sum + m.calls, 0)).toBe(3)
+
+  // The held write answers at last: the dropped round renames nothing over the newer heartbeat.
+  const newest = beat().updated
+  held.letGo?.()
+  await clock.advance(1000)
+  expect(beat().updated).toBe(newest)
+})
+
 test("an idle second session in a worker's worktree never takes the heartbeat from the worker whose tab lives", async ($, on) => {
   const OTHER = '11111111-2222-4333-8444-555555555555'
   const workerBeat = (at: number) =>
