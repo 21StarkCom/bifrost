@@ -12,6 +12,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - Retired the Gru family from stark-ops (gru, super-gru, minion, agnes, stark-run-list, the stark-progress mod); stark-factory replaces it. stark-ops 0.73.0.
 
 ### Fixed
+<!-- idun:pr-merge pr=617 runId=617 sha=70849252 -->
+- team-epic: decision lines name their rule, Done-when lines stand alone, child specs are pointed to, absolute claims need a check (team-plan 0.2.2)
 <!-- idun:pr-merge pr=616 runId=616 sha=77b79073 -->
 - team-epic: an Epic ends in a state of a system, a Done-when check proves it, and each production change has an undo line (team-plan 0.2.1)
 <!-- idun:pr-merge pr=614 runId=614 sha=674a1c8e -->
