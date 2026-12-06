@@ -54,8 +54,11 @@ team's ticket skill.
 4. **Spike first:** when the method of a check is not written down (how to
    compute it, or how a vendor bills it), this Epic is a spike that writes
    the method in one ticket and proves it on a past case, such as a back-test
-   against a real invoice or a real run. The decision or the build is the
-   next Epic, and it only applies that method.
+   against a real invoice or a real run. The back-test must be able to
+   fail: a formula that equals the target by construction proves nothing.
+   When a written method exists outside the ticket, the spike moves it in
+   and does not invent a new one. The decision or the build is the next
+   Epic, and it only applies that method.
 5. **Too big:** when the work does not fit the weeks of rule 3, or you
    cannot tell, this Epic is a slice that fits those weeks, that works
    alone in production, and that moves the Key Result. Pick a group that one
@@ -101,7 +104,8 @@ team's ticket skill.
    as missed.
 9. **The end:** on the end date, the assignee checks each line. The result
    is Met when each line passes, else Missed. The assignee moves each
-   missed line to a new Epic under the same Objective, or drops it. The
+   missed line to a new Epic under the same Objective when it can still
+   pass before the Objective's end date, else drops it. The
    assignee writes the result and each missed line in the closing comment
    and in the Status line, then moves the Epic to Done. Done means closed:
    the Status line holds the result. Add no label for it.
