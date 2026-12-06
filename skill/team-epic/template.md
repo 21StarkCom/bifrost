@@ -29,7 +29,7 @@ Title: <the result as if it is true>
 2. <…>
 3. <…>
 
-- On the end date, the assignee checks each line. Met: each line passes. Else Missed: the assignee moves each missed line to a new Epic under <Objective key>, or drops it. The assignee writes the result, and each missed line, in a comment on <KEY> and in the Status line, then moves <KEY> to Done. Done means closed: the Status line holds the result.
+- On the end date, the assignee checks each line. Met: each line passes. Else Missed: the assignee moves each missed line to a new Epic under <Objective key> when it can still pass before <the Objective's end date>, else drops it. The assignee writes the result, and each missed line, in a comment on <KEY> and in the Status line, then moves <KEY> to Done. Done means closed: the Status line holds the result.
 
 **Signal:** <a count>, read <where: a command, a query or a page that exists>: <baseline> today, <target> at the end.
 

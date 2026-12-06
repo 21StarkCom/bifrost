@@ -12,6 +12,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - Retired the Gru family from stark-ops (gru, super-gru, minion, agnes, stark-run-list, the stark-progress mod); stark-factory replaces it. stark-ops 0.73.0.
 
 ### Fixed
+<!-- idun:pr-merge pr=620 runId=620 sha=cec1d13a -->
+- team-epic: a back-test must be able to fail; a spike moves an outside method in; a missed line moves or drops by the Objective's end date (team-plan 0.2.5)
 <!-- idun:pr-merge pr=618 runId=618 sha=1146266c -->
 - team-epic: Done-when names one artifact when the Objective asks for one, checks read the thing itself, and a sure step is a Task, not a Risk (team-plan 0.2.3)
 <!-- idun:pr-merge pr=617 runId=617 sha=70849252 -->
