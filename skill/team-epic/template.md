@@ -25,11 +25,11 @@ Title: <the result as if it is true>
 
 **Done when**
 
-1. <A state of a system, and the check that proves it: a command or query output, a metric or a cost, an eval score on a named eval set, or an alert that fires in a test.>
+1. <A state of a system, and the check that proves it: a command or query output, a metric or a cost, an eval score on a named eval set, or an alert that fires in a test. For a decision: the rule that picks the answer, and the comment that applies it.>
 2. <…>
 3. <…>
 
-- On the end date, the assignee checks each line. Met: each line passes. Else Missed, and each missed line goes to the next Epic or is dropped. The assignee writes Met or Missed, and each missed line, in a comment on <KEY> and in the Status line, then moves <KEY> to Done. Done means closed: the Status line holds the result.
+- On the end date, the assignee checks each line. Met: each line passes. Else Missed: the assignee moves each missed line to a new Epic under <Objective key>, or drops it. The assignee writes the result, and each missed line, in a comment on <KEY> and in the Status line, then moves <KEY> to Done. Done means closed: the Status line holds the result.
 
 **Signal:** <a count>, read <where: a command, a query or a page that exists>: <baseline> today, <target> at the end.
 

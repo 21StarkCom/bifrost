@@ -41,14 +41,16 @@ team's ticket skill.
    Start date to End date. A Key Result fits when the Done-when lines
    change its number before its period ends, not only make that possible.
    For a yes-or-no line, "change" means fewer items that break it.
-3. **Dates.** The week runs Sunday to Thursday. Start on the first Sunday
-   after the write (with `--review`, after the run), or keep a Start date
-   that is set. Take the fewest whole weeks, 2 to 6, that fit the
-   Done-when lines: from the sizes of the child Tasks when they are set
-   (Size S = 1 day, M = 3 days, L = 5 days; or the Original Estimate at
-   40 hours a week), else 1 week for each Done-when line. End on a
-   Thursday, inside the period of the Key Result. When fewer than 2 weeks fit in that period, the Key Result does
-   not fit. The end date does not move.
+3. **Dates.** The week runs Sunday to Thursday; week 1 is the Epic's first
+   such week. Start on the first Sunday after the write (with `--review`,
+   after the run), and not before the Objective's Start date, or keep a
+   Start date that is set. Take the fewest whole weeks, 2 to 6, that fit
+   the Done-when lines: from the sizes of the child Tasks when they are
+   set (Size S = 1 day, M = 3 days, L = 5 days; or the Original Estimate
+   at 40 hours a week), else 1 week for each Done-when line. End on a
+   Thursday, inside the period of the Key Result. When fewer than 2 weeks
+   fit in that period, the Key Result does not fit. The end date does not
+   move.
 4. **Too big:** when the work does not fit the weeks of rule 3, or you
    cannot tell, this Epic is a slice that fits those weeks, that works
    alone in production, and that moves the Key Result. Pick a group that one
@@ -68,6 +70,13 @@ team's ticket skill.
    open them is not a check yet: opening that source is the first Risk
    step. A line may name the child Task that delivers it, by key. A date
    is not a check.
+   - Each line can pass by the end date, and stands alone: it does not
+     lean on another line ("the same comment").
+   - For a decision, the line names the rule that picks the answer (for
+     example, "buy when the test shows a lower invoice"), and the check
+     shows the rule applied to the evidence.
+   - When a child Task already specifies the work, the line points to it
+     and restates none of it.
 6. **One signal:** a count that the team reads each week, from a command,
    a query or a page that exists today, with a baseline and a target. It
    moves each week: a count that moves only at the end is a Done-when
@@ -82,10 +91,11 @@ team's ticket skill.
    when no line can pass, moves the Epic to Cancelled. A cut line counts
    as missed.
 8. **The end:** on the end date, the assignee checks each line. The result
-   is Met when each line passes, else Missed. A missed line goes to a new
-   Epic or is dropped. The assignee writes the result and each missed line
-   in the closing comment and in the Status line, then moves the Epic to
-   Done. Done means closed: the Status line holds Met or Missed.
+   is Met when each line passes, else Missed. The assignee moves each
+   missed line to a new Epic under the same Objective, or drops it. The
+   assignee writes the result and each missed line in the closing comment
+   and in the Status line, then moves the Epic to Done. Done means closed:
+   the Status line holds the result. Add no label for it.
 9. **Choices in sight.** Each choice of the writer (a scope cut, an
    approach, the meaning of a word with two meanings) is one line in "The
    bet" or under "Not in this Epic". Each change to production has one
@@ -101,7 +111,8 @@ team's ticket skill.
     step, by the assignee, by the start date: the child Tasks of the lines
     that have none, or a child Task to move out because it is out of scope.
     A ticket under another Epic stays there: link it.
-12. **Each reference is a link or a ticket key.** Drop one that a team
+12. **No absolute claim** ("nobody", "never", "all") without the check that
+    proves it. **Each reference is a link or a ticket key.** Drop one that a team
     member with a company login cannot open. A place, such as a Slack channel, is named. Write commands with
     tools that each team member has, such as Jira, `gh`, `gcloud` and
     `kubectl`. A check that needs another tool, a token or a role says
