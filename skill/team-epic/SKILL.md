@@ -169,9 +169,12 @@ team's ticket skill.
    context, and the same read tools, the draft path and the prompt below.
    With no subagent, run it in a new session. Fix each blocker and defect
    with one exact word or rule, then read again with a new subagent. Stop
-   after 3 rounds. Write only at zero blockers and zero defects, and with
-   no `unchecked:` left. Else list the open findings in your answer and
-   write nothing.
+   after 3 rounds.
+   - Write at zero blockers, with no `unchecked:` left.
+   - Fix each defect, or list it as a known gap, with its reason, in the
+     attached agent file. Notes are optional.
+   - With a blocker left after round 3, list the open findings in your
+     answer and write nothing.
 5. **Write.** Line 1 (`Title:`) is the summary. The rest is the
    description.
    - Before the write, save the live summary and description to a file.
