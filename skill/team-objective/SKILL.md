@@ -61,7 +61,12 @@ meaning, and each step has a who, a when and a where.
    check".
 4. **Cold read: required before each write.** Give a fresh subagent with no
    context the draft path and the prompt below. Fix each blocker and each
-   defect, then read again. Write only at zero blockers and zero defects.
+   defect, then read again with a new subagent. Stop after 3 rounds.
+   - Write at zero blockers.
+   - Fix each defect, or list it as a known gap, with its reason, in the
+     attached agent file. Notes are optional.
+   - With a blocker left after round 3, list the open findings in your
+     answer and write nothing.
 5. **Write** the description with your Jira tool. With frigg:
    `frigg atlassian issue update <KEY> --markdown-file <draft> --confirm`.
    For the panels, lozenges and the expand of the template, run it with
