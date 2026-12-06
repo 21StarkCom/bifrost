@@ -71,7 +71,11 @@ team's ticket skill.
    step. A line may name the child Task that delivers it, by key. A date
    is not a check.
    - Each line can pass by the end date, and stands alone: it does not
-     lean on another line ("the same comment").
+     lean on another line ("the same comment"). When the Objective's line
+     asks for one artifact, such as one comment, the lines name that one
+     artifact.
+   - A check reads the thing itself, not a text that names it: the
+     attachment field for an attachment, the console or API for an order.
    - For a decision, the line names the rule that picks the answer (for
      example, "buy when the test shows a lower invoice"), and the check
      shows the rule applied to the evidence.
@@ -100,7 +104,8 @@ team's ticket skill.
    approach, the meaning of a word with two meanings) is one line in "The
    bet" or under "Not in this Epic". Each change to production has one
    line in "The bet" that says how it is undone. Each no-go names an exact
-   item. Each risk has its first step, by the assignee, by the Thursday of
+   item. A step that must happen in any case is a child Task or the Status
+   "Next", not a Risk. Each risk has its first step, by the assignee, by the Thursday of
    week 1.
 10. **No person names** in the text: the Jira assignee is the owner. A
     team or a role names anyone else.
