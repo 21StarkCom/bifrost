@@ -215,7 +215,7 @@
       "name": "team-plan",
       "source": "./",
       "description": "Team planning: write or review a Jira Objective or Epic that a team member can act on with no questions — one result, exact checks, Done when.",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "author": {
         "name": "21 Stark AI",
         "email": "engineering@21stark.com"
