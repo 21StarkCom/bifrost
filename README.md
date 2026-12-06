@@ -126,7 +126,7 @@ Codex reads the same skills from a clone: idavoll links them in at session start
 
 | Skill | What it does |
 |---|---|
-| [`/team-epic`](skill/team-epic/SKILL.md) | Write, rewrite or review a Jira Epic that a team member can act on with no questions: a 2-to-6-week bet on one Key Result, 3 to 5 checks a user can see, one weekly signal, a stop rule, a one-screen template, and a required cold read by a to-the-letter reviewer before each write. `--review` reads only. |
+| [`/team-epic`](skill/team-epic/SKILL.md) | Write, rewrite or review a Jira Epic that a team member can act on with no questions: a 2-to-6-week bet on one Key Result, 3 to 5 checks that prove a state of a system, an undo line for each production change, one weekly signal, a stop rule, a one-screen template, and a required cold read by a to-the-letter reviewer before each write. `--review` reads only. |
 | [`/team-objective`](skill/team-objective/SKILL.md) | Write, rewrite or review a Jira Objective that a team member can act on with no questions: 10 rules, a one-screen template, and a required cold read by a to-the-letter reviewer before each write. `--review` reads only. |
 
 ### stark-implement: autonomous build

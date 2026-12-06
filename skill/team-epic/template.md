@@ -9,7 +9,7 @@ Title: <the result as if it is true>
 
 **Status, <date>:** <Not started | On track | At risk | Blocked | Met | Missed: lines …>. Next: <step>, by <role>, by <date>.
 
-> **In short:** By <end date>, <a team or a role> can <do what they cannot do today>. It moves <the KR, quoted> of <Objective key>.
+> **In short:** By <end date>, <the state that is true: what runs, where, within what limit>. It moves <the KR, quoted> of <Objective key>.
 
 | Starts | Ends | Objective and KR |
 |---|---|---|
@@ -17,15 +17,15 @@ Title: <the result as if it is true>
 
 ## Why
 
-- <One or two facts that fail today, each with a number.>
+- <One or two facts that fail today, each with a number: an incident, a cost, a risk, or hours of toil.>
 
 ## The bet
 
-<The approach, in 2 or 3 lines. One line for each choice: a scope cut, a pick between two approaches, or the meaning of a word with two meanings.>
+<The approach, in 2 or 3 lines. One line for each choice: a scope cut, a pick between two approaches, or the meaning of a word with two meanings. One line: how each change to production is undone.>
 
 **Done when**
 
-1. <What a user can do or see, and how to check it: a command, a link or a test.>
+1. <A state of a system, and the check that proves it: a command or query output, a metric or a cost, an eval score on a named eval set, or an alert that fires in a test.>
 2. <…>
 3. <…>
 

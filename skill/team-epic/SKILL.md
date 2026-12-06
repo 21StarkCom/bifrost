@@ -30,9 +30,11 @@ team's ticket skill.
 
 ## The rules
 
-1. **One result,** with a finish line. The title says it as if it is true,
-   in 60 characters or fewer (the `Title:` prefix does not count). "Ship X"
-   is output: name what a user can do after it.
+1. **One result,** with a finish line: a state of a system that is true
+   at the end. The title says it as if it is true, in 60 characters or
+   fewer (the `Title:` prefix does not count). "Migrate X" or "Ship X" is
+   work: name the state after it, for example "No prod service account
+   uses a JSON key" or "The support bot answers 80% of the eval set".
 2. **One Key Result that the Epic moves,** quoted as written (for a table
    row, join its cells). When the Objective has no Key Results, quote the
    "Done when" line that the Epic moves; its period is the Objective's
@@ -44,21 +46,21 @@ team's ticket skill.
    that is set. Take the fewest whole weeks, 2 to 6, that fit the
    Done-when lines: from the sizes of the child Tasks when they are set
    (Size S = 1 day, M = 3 days, L = 5 days; or the Original Estimate at
-   40 hours a week), else 1 week for each Done-when line. End on a Thursday, inside the period of the Key
-   Result. When fewer than 2 weeks fit in that period, the Key Result does
+   40 hours a week), else 1 week for each Done-when line. End on a
+   Thursday, inside the period of the Key Result. When fewer than 2 weeks fit in that period, the Key Result does
    not fit. The end date does not move.
 4. **Too big:** when the work does not fit the weeks of rule 3, or you
-   cannot tell, this Epic is a slice that fits those weeks, that a user
-   can use alone, and that moves the Key Result. Pick a group that one
+   cannot tell, this Epic is a slice that fits those weeks, that works
+   alone in production, and that moves the Key Result. Pick a group that one
    rule names (for example, "the 3 repos that still use a stored key"),
    not hand-picked items. A child Task that cannot finish inside the weeks
    (for example, a date gate) is out of the slice. A blocker under another
    Epic does not change the weeks: it goes under Risks. The rest goes
    under "Not in this Epic" as the next Epic. Its Tasks stay where they
    are until the assignee makes that Epic, by the end date.
-5. **Done when:** 3 to 5 checks. A user is whoever uses the result: a
-   developer, an admin or a customer. A check is what that user can do or
-   see: a command whose output proves it, or a look by hand that names
+5. **Done when:** 3 to 5 checks. A check proves a state of a system: the
+   output of a command or a query, a metric or a cost, an eval score on a
+   named eval set, or an alert that fires in a test. A look by hand names
    what passes. Each check fails when the result is not there: a check
    that passes on an empty list is not a check. A check on a number names
    the items that must change it, and the unit it counts (a person, a
@@ -69,9 +71,8 @@ team's ticket skill.
 6. **One signal:** a count that the team reads each week, from a command,
    a query or a page that exists today, with a baseline and a target. It
    moves each week: a count that moves only at the end is a Done-when
-   line, not a signal. It
-   may cover part of the result, and counts exactly the items of the
-   Done-when lines. With no such count, or no basis for a
+   line, not a signal. It may cover part of the result, and counts exactly
+   the items of the Done-when lines. With no such count, or no basis for a
    target, the signal is the number of Done-when lines that pass. It is
    never "% of Tasks closed".
 7. **A stop rule:** on the Thursday of week ⌈n/2⌉ of n weeks (week 1 of 2,
@@ -87,8 +88,10 @@ team's ticket skill.
    Done. Done means closed: the Status line holds Met or Missed.
 9. **Choices in sight.** Each choice of the writer (a scope cut, an
    approach, the meaning of a word with two meanings) is one line in "The
-   bet" or under "Not in this Epic". Each no-go names an exact item. Each
-   risk has its first step, by the assignee, by the Thursday of week 1.
+   bet" or under "Not in this Epic". Each change to production has one
+   line in "The bet" that says how it is undone. Each no-go names an exact
+   item. Each risk has its first step, by the assignee, by the Thursday of
+   week 1.
 10. **No person names** in the text: the Jira assignee is the owner. A
     team or a role names anyone else.
 11. **No copy of Jira:** do not list the child Tasks. The dates in the
@@ -184,6 +187,6 @@ Epic breaks (none for a new Epic), and "Draft", its path.
 > cannot check; (b) a word or rule with two readings; (c) a step with no
 > who, when or where; (d) two parts that disagree; (e) a way to call it
 > Done when the result is not true; (f) a person named where a Jira field
-> or a role would do; (g) a Done-when line that does not prove what a user
-> can do or see. Not defects: style, length, opinions on the goal.
+> or a role would do; (g) a Done-when line that does not prove the state it
+> names. Not defects: style, length, opinions on the goal.
 > Severity: blocker, defect or note. Zero findings is a valid answer.
