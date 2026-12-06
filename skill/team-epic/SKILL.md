@@ -51,7 +51,12 @@ team's ticket skill.
    Thursday, inside the period of the Key Result. When fewer than 2 weeks
    fit in that period, the Key Result does not fit. The end date does not
    move.
-4. **Too big:** when the work does not fit the weeks of rule 3, or you
+4. **Spike first:** when the method of a check is not written down (how to
+   compute it, or how a vendor bills it), this Epic is a spike that writes
+   the method in one ticket and proves it on a past case, such as a back-test
+   against a real invoice or a real run. The decision or the build is the
+   next Epic, and it only applies that method.
+5. **Too big:** when the work does not fit the weeks of rule 3, or you
    cannot tell, this Epic is a slice that fits those weeks, that works
    alone in production, and that moves the Key Result. Pick a group that one
    rule names (for example, "the 3 repos that still use a stored key"),
@@ -60,7 +65,7 @@ team's ticket skill.
    Epic does not change the weeks: it goes under Risks. The rest goes
    under "Not in this Epic" as the next Epic. Its Tasks stay where they
    are until the assignee makes that Epic, by the end date.
-5. **Done when:** 3 to 5 checks. A check proves a state of a system: the
+6. **Done when:** 3 to 5 checks. A check proves a state of a system: the
    output of a command or a query, a metric or a cost, an eval score on a
    named eval set, or an alert that fires in a test. A look by hand names
    what passes. Each check fails when the result is not there: a check
@@ -81,52 +86,52 @@ team's ticket skill.
      shows the rule applied to the evidence.
    - When a child Task already specifies the work, the line points to it
      and restates none of it.
-6. **One signal:** a count that the team reads each week, from a command,
+7. **One signal:** a count that the team reads each week, from a command,
    a query or a page that exists today, with a baseline and a target. It
    moves each week: a count that moves only at the end is a Done-when
    line, not a signal. It may cover part of the result, and counts exactly
    the items of the Done-when lines. With no such count, or no basis for a
    target, the signal is the number of Done-when lines that pass. It is
    never "% of Tasks closed".
-7. **A stop rule:** on the Thursday of week ⌈n/2⌉ of n weeks (week 1 of 2,
+8. **A stop rule:** on the Thursday of week ⌈n/2⌉ of n weeks (week 1 of 2,
    week 2 of 3 or 4, week 3 of 5 or 6), if the signal has not moved half
    the way from the baseline to the target, the assignee cuts each
    Done-when line whose child Tasks cannot finish by the end date, or,
    when no line can pass, moves the Epic to Cancelled. A cut line counts
    as missed.
-8. **The end:** on the end date, the assignee checks each line. The result
+9. **The end:** on the end date, the assignee checks each line. The result
    is Met when each line passes, else Missed. The assignee moves each
    missed line to a new Epic under the same Objective, or drops it. The
    assignee writes the result and each missed line in the closing comment
    and in the Status line, then moves the Epic to Done. Done means closed:
    the Status line holds the result. Add no label for it.
-9. **Choices in sight.** Each choice of the writer (a scope cut, an
+10. **Choices in sight.** Each choice of the writer (a scope cut, an
    approach, the meaning of a word with two meanings) is one line in "The
    bet" or under "Not in this Epic". Each change to production has one
    line in "The bet" that says how it is undone. Each no-go names an exact
    item. A step that must happen in any case is a child Task or the Status
    "Next", not a Risk. Each risk has its first step, by the assignee, by the Thursday of
    week 1.
-10. **No person names** in the text: the Jira assignee is the owner. A
+11. **No person names** in the text: the Jira assignee is the owner. A
     team or a role names anyone else.
-11. **No copy of Jira:** do not list the child Tasks. The dates in the
+12. **No copy of Jira:** do not list the child Tasks. The dates in the
     table equal the Start date and End date fields. Each Done-when line
     needs at least one child Task. A child Task that delivers no line is
     out of scope: move it out, or add the line it delivers. The Status "Next" is the first missing
     step, by the assignee, by the start date: the child Tasks of the lines
     that have none, or a child Task to move out because it is out of scope.
     A ticket under another Epic stays there: link it.
-12. **No absolute claim** ("nobody", "never", "all") without the check that
+13. **No absolute claim** ("nobody", "never", "all") without the check that
     proves it. **Each reference is a link or a ticket key.** Drop one that a team
     member with a company login cannot open. A place, such as a Slack channel, is named. Write commands with
     tools that each team member has, such as Jira, `gh`, `gcloud` and
     `kubectl`. A check that needs another tool, a token or a role says
     which.
-13. **Not a bucket:** "Tech debt", "Q2 bugs" or a team name is a label, not
+14. **Not a bucket:** "Tech debt", "Q2 bugs" or a team name is a label, not
     an Epic. An Epic that is a bucket, or that no slice can tie to a Key
     Result, is not rewritten: report it as a candidate to drop or to
     relabel.
-14. **One screen:** 50 lines or fewer. A design goes in a linked doc.
+15. **One screen:** 50 lines or fewer. A design goes in a linked doc.
     Answer a finding with one exact word or rule, not a paragraph.
 
 ## Steps
