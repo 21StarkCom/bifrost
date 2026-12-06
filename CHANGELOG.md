@@ -49,6 +49,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - stark-factory now ships as its own plugin (0.6.0) with dependencies on its progress pane and Interview mod, three user options, and a `/stark-factory-doctor` setup check.
 
 ### Added
+<!-- idun:pr-merge pr=619 runId=619 sha=78d489a2 -->
+- team-epic: new rule "Spike first": when a check's method is not written down, the Epic is a spike that writes and back-tests the method (team-plan 0.2.4)
 <!-- idun:pr-merge pr=615 runId=615 sha=c4e9a886 -->
 - Added the `team-epic` skill to `team-plan` 0.2.0: write, rewrite or review a Jira Epic that a team member can act on with no questions.
 <!-- idun:pr-merge pr=613 runId=613 sha=f0ece9a9 -->
