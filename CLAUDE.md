@@ -56,6 +56,7 @@ Keep the two in agreement, in the same PR. Both hold only current structure, com
 - **PRs open as drafts** (`ghx pr-open`; skills pass `--draft`). A merge path un-drafts first (`ghx pr ready`), which fires CI, then waits for green. Merge once green: no soak, canary or rollout.
 - **The admin's token can push to `main`.** Classic protection binds everyone but the admin, so the root rule, not branch protection, keeps an agent off `main`.
 - **Every PR action uses `gh` as `aryeh-stark`**, review posting included. Review text names the model.
+- **After a merged bump of `stark-factory` or its two mods, run `tools/evinced_export.ts`** and open the marketplace PR that its `--help` names.
 - **No skill or hook runs an identity swap:** `ghx fallback on` or `export GH_TOKEN=$(ghx user --swap)`.
   - While the fallback is on, preflight's `check_github_user` (`tools/preflight_lib.ts`) refuses: that is not a broken login.
   - After a swapped command, run `unset GH_TOKEN GITHUB_TOKEN STARK_GH_USER`, or later PR activity authors as the relief account.
