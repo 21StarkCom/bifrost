@@ -46,8 +46,11 @@ export interface ReportFinding {
   failure_scenario?: string;
   category?: string;
   verdict?: "CONFIRMED" | "PLAUSIBLE" | string;
-  /** The reviewer's own severity: `important`, `pre_existing` or `nit`. */
-  severity?: "important" | "pre_existing" | "nit" | string;
+  /**
+   * The reviewer's own severity: `important`, `pre_existing` or `nit` from
+   * Claude Code, or a `Severity` word (`rules_audit.ts`, `/stark-build`).
+   */
+  severity?: "important" | "pre_existing" | "nit" | Severity | string;
   outcome?: "fixed" | "skipped" | "no_change_needed" | string;
   /** A proposed fix, for producers that carry one (`rules_audit.ts`). */
   fix?: string;
@@ -61,16 +64,25 @@ export interface ReportFindingsPayload {
 const AGENTS: readonly AgentName[] = ["claude", "codex", "gemini"];
 const TITLE_MAX = 120;
 
-/** Each `ReportFindings` `severity` value, and the `Severity` it posts as. */
+/**
+ * Each known `severity` value, and the `Severity` it posts as. Claude Code's
+ * `ReportFindings` gives the first three; a producer that already speaks
+ * `Severity` (`rules_audit.ts`, `/stark-build`) gives one of the last four,
+ * which posts as written.
+ */
 const GIVEN_SEVERITY: ReadonlyMap<unknown, Severity> = new Map<unknown, Severity>([
   ["important", "high"],
   ["pre_existing", "medium"],
   ["nit", "low"],
+  ["critical", "critical"],
+  ["high", "high"],
+  ["medium", "medium"],
+  ["low", "low"],
 ]);
 
 /**
  * The `Severity` of an entry's own `severity` field, or `null` when the field
- * is absent or holds a value outside `important`, `pre_existing` and `nit`.
+ * is absent or holds a value that `GIVEN_SEVERITY` does not know.
  */
 export function givenSeverity(severity: unknown): Severity | null {
   return GIVEN_SEVERITY.get(severity) ?? null;
@@ -620,7 +632,8 @@ export function buildHumanSummary(
     lines.push(
       "",
       `Severity source: ${findings.length - inferred} given by the finding's own \`severity\` ` +
-        "field (`important` → high, `pre_existing` → medium, `nit` → low), " +
+        "field (`important` → high, `pre_existing` → medium, `nit` → low; " +
+        "`critical`, `high`, `medium` and `low` as written), " +
         `${inferred} **inferred** from its verdict (\`CONFIRMED\` → high, otherwise medium).` +
         (inferred > 0 ? " Treat an inferred severity as a sort order, not a measurement." : ""),
     );
@@ -923,6 +936,12 @@ here while git would match it at any depth. That divergence is deliberate, and
 every pattern it applies to is listed in the JSON summary as
 \`generatedPathSplit.rootAnchored\` — pass \`--add-generated-paths '**/<pat>'\`
 when the repo really meant any depth.
+
+Each finding posts at its own \`severity\` field: important → high,
+pre_existing → medium, nit → low, and critical, high, medium or low as
+written. A finding with no such field, or another value, takes its severity
+from \`verdict\` (CONFIRMED → high, otherwise medium), and the review body
+counts those apart as inferred.
 
 The review is posted as event=COMMENT through the existing gh login.
 The agent selects model attribution only; it never changes authentication.`;

@@ -218,10 +218,9 @@ real defect on a reachable edge path; low = everything else."*
 
 Write each `SEVERITY:` block of `advisory.out` as one ReportFindings entry
 (`file`, `line`, `short_summary`, `summary`, `failure_scenario`, `severity`) in
-`$STATE/report.json`, with its severity word first in `short_summary`. Set
-`severity` from that word: `important` for critical and high, `pre_existing`
-for medium, `nit` for low. The tool posts them as high, medium and low, so the
-word in `short_summary` keeps critical apart. Before any fix, post them all, every
+`$STATE/report.json`, with its severity word first in `short_summary` and as
+`severity`: `critical`, `high`, `medium` or `low`, which the tool posts as
+written. Before any fix, post them all, every
 severity, as one review with `tools/findings_review_post.ts`, as `aryeh-stark`:
 
 ```bash

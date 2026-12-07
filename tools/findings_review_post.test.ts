@@ -57,6 +57,10 @@ describe("severity from the ReportFindings severity field", () => {
     ["important", "high"],
     ["pre_existing", "medium"],
     ["nit", "low"],
+    ["critical", "critical"],
+    ["high", "high"],
+    ["medium", "medium"],
+    ["low", "low"],
   ];
   for (const [given, posted] of cases) {
     test(`${given} posts as ${posted}, whatever the verdict`, () => {
@@ -68,6 +72,19 @@ describe("severity from the ReportFindings severity field", () => {
     });
   }
 
+  test("a rules_audit entry keeps its own severity and counts as given", () => {
+    // rules_audit_lib.ts writes ReportFindings-shaped entries with a Severity
+    // word and verdict CONFIRMED; the verdict alone would post every one high.
+    const plan = planReview(
+      { findings: [{ file: "CLAUDE.md", line: 3, summary: "s", category: "load-scope", severity: "low", verdict: "CONFIRMED" }] },
+      { changedFiles: new Set(["CLAUDE.md"]) },
+      { agent: "claude", generatedPaths: [] },
+    );
+    assert.equal(plan.findings[0].severity, "low");
+    assert.match(plan.humanSummary, /Severity source: 1 given/);
+    assert.match(plan.humanSummary, /0 \*\*inferred\*\*/);
+  });
+
   test("a missing severity falls back to the verdict", () => {
     assert.equal(givenSeverity(undefined), null);
     assert.equal(severityFor({ summary: "s", verdict: "CONFIRMED" }), "high");
@@ -76,7 +93,7 @@ describe("severity from the ReportFindings severity field", () => {
   });
 
   test("an unknown severity falls back to the verdict", () => {
-    for (const odd of ["high", "IMPORTANT", "critical", "", "constructor", "toString"]) {
+    for (const odd of ["IMPORTANT", "High", "blocker", "", "constructor", "toString"]) {
       assert.equal(givenSeverity(odd), null, odd);
       assert.equal(severityFor({ summary: "s", severity: odd, verdict: "CONFIRMED" }), "high", odd);
       assert.equal(severityFor({ summary: "s", severity: odd }), "medium", odd);
