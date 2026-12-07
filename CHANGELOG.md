@@ -5,6 +5,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 ## [Unreleased]
 
 ### Changed
+<!-- idun:pr-merge pr=628 runId=628 sha=64b68aa9 -->
+- stark-ops Stop hook now asks for at most 2 told facts, not 5, and names more facts not to tell: credential locations and one-day task, ticket, PR, run or approval state (stark-ops 0.74.0).
 - The architecture model names `tracker-control` as the repo of the `ticketctl` element; the repo has a new name, and the command keeps its name.
 
 ### Removed
