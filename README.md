@@ -68,6 +68,8 @@ An installed plugin re-fetches only when its entry's `version` changes. Installs
 
 stark-factory is a self-contained plugin in `plugins/stark-factory/`. One install also brings its two helpers: the stark-factory-progress pane and the Interview mod. Its skills find their tools in their own folder, so it needs no checkout links.
 
+The Evinced guide page, [stark-factory: Let agents carry your tickets to done](https://evinced.atlassian.net/wiki/spaces/RD/pages/4115136621), shows the install from the Evinced internal marketplace, the setup, a first run and an epic run.
+
 1. Install it:
 
    ```
