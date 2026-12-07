@@ -42,7 +42,7 @@ that a Prioritizer can move the ticket without questions.
 | Accept | Requester | `customfield_11151={"accountId":"<id>"}`: the person who asked, or the operator |
 | Accept | Problem/outcome | `customfield_11152=<text>`: the problem and the outcome, in one or two sentences |
 | Commit to Ready | Acceptance criteria | `customfield_11154=<text>`: the Acceptance lines, as plain sentences |
-| Commit to Ready | Size | `customfield_11158=<value>`: `S` (up to 1 day), `M` (2–3 days) or `L` (up to 1 week). Ready refuses `XL`, so split that work first. |
+| Commit to Ready | Size | `customfield_11158=<value>`: `S`, `M` or `L`: the complexity of the work, not its time. Ready refuses `XL`, so split that work first. |
 | Commit to Ready | Risk class | `customfield_11155=<value>`: `Low`, `Standard` or `High` |
 | Commit to Ready | Owner | `customfield_11156={"accountId":"<id>"}` |
 | Commit to Ready | Parent | `parent={"key":"EI-<n>"}`: the Epic |
