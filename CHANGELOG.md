@@ -57,6 +57,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - stark-factory now ships as its own plugin (0.6.0) with dependencies on its progress pane and Interview mod, three user options, and a `/stark-factory-doctor` setup check.
 
 ### Added
+<!-- idun:pr-merge pr=626 runId=626 sha=ef6df41c -->
+- Link the Evinced Confluence guide for stark-factory from the README's stark-factory section.
 <!-- idun:pr-merge pr=623 runId=623 sha=76f99bf6 -->
 - Add `tools/evinced_export.ts`, which copies stark-factory and its two mods into a checkout of the Evinced internal marketplace, with guards against lost work and old versions.
 <!-- idun:pr-merge pr=619 runId=619 sha=78d489a2 -->
