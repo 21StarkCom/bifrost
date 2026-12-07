@@ -88,6 +88,7 @@ argument: …" — wording alone cannot tell a working help from a broken one.
 | `asset_links.ts` | check, install, JSON |
 | `context_compactor.ts` | default, session-id, JSON |
 | `copilot_land.ts` | branch-name, prepare-branch, land |
+| `evinced_export.ts` | marketplace checkout path; help before git or either repo |
 | `fact_routing_hook.ts` | PostToolUse stdin protocol; argv help exits first |
 | `failure_classifier.ts` | stderr-file, JSON |
 | `findings_review_post.ts` | findings-file/stdin, dry-run, generated-path options |

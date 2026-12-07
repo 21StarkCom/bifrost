@@ -29,6 +29,7 @@ Keep both files consistent, in the same PR, and limited to current structure, co
 - Open PRs as drafts with `ghx pr-open`. The merge command marks a draft ready, waits for green checks, and squash-merges. Merge once green; no rollout ceremony.
 - For target repos, [skip-draft-guard.md](standards/workflows/skip-draft-guard.md) keeps CI off drafts; never apply it to a required check.
 - Use `gh` as `aryeh-stark` for PR actions. Review text identifies the model.
+- After a merged version bump of `stark-factory`, `stark-factory-progress` or `interview`, run `node tools/evinced_export.ts <checkout>` and open the Evinced marketplace PR that its `--help` names.
 - No skill or hook runs an identity swap (`ghx fallback on`, `ghx user --swap`).
 - Publish every review's findings with `tools/findings_review_post.ts`: inline where anchored, in the body otherwise. Preserve every finding and its severity. Fix findings or explain their disposition on the thread; never resolve another reviewer's thread yourself.
 - Use TypeScript for tooling, Node 24+, `node:` builtins at runtime, and sibling `.ts` imports. POSIX shell is limited to the existing skill hooks, `gh` wrappers, and `tools/check-rest-only.sh`. No new Python.
