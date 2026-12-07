@@ -27,8 +27,10 @@ Checks: Claude Code 2.1.287+, the Interview mod (installed and enabled), Node
 24+, the plugin's options, gh's sign-in, ticketctl's providers and sign-ins, the
 repo's ticket map, valkyrie 0.32.0+ on host contract 1, ghx, slackctl (with
 slack_list on), jq, cmux or tmux, and, with codex on PATH, the Codex skill links
-in ~/.agents/skills, a selected agent-seats Codex account, and a Codex model
-that idun's config ($IDUN_CONFIG, else ~/.config/idun/config.json) resolves.
+in ~/.agents/skills, and, for each factory launcher, a selected (or pinned)
+agent-seats Codex account and a Codex model and effort that idun's config
+($IDUN_CONFIG, else ~/.config/idun/config.json) resolves in its recorded
+catalog. Launchers that resolve alike share a line.
 `;
 
 export interface Run {
@@ -214,42 +216,134 @@ export function runChecks(m: Machine): Line[] {
     }
   }
 
-  // valkyrie launches a Codex worker through agent-seats, on the model idun's config
-  // names: with no selected account, or a selector the catalog cannot meet, it refuses.
+  // valkyrie launches a Codex worker through agent-seats, on the account, model and effort
+  // idun's config gives its launcher: a missing account, or a model or effort the recorded
+  // catalog does not meet, refuses the launch. Launchers that resolve alike share a line.
   if (!m.has("codex")) {
     na("agent-seats: codex is not installed");
     na("codex model: codex is not installed");
   } else {
+    const raw = m.readFile(m.idunConfig);
+    const parsed = raw === null ? null : json(raw.toString("utf8"));
+    // idun refuses a config whose root is not an object, as it refuses one that is not JSON.
+    const cfg = parsed !== null && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as IdunConfig) : null;
+    const per = FACTORY_LAUNCHERS.map((launcher) => ({
+      launcher,
+      account: codexKey(cfg, launcher, "account", null),
+      model: codexKey(cfg, launcher, "model", CODEX_MODEL_DEFAULT),
+      effort: codexKey(cfg, launcher, "effort", CODEX_EFFORT_DEFAULT),
+    }));
+
+    // A pinned account is the --account valkyrie passes; with no pin, agent-seats runs the selected one.
     const hasSeats = m.has("agent-seats");
     const seatsFix = `${hasSeats ? "" : "brew install GetEvinced/tap/agent-seats, then "}agent-seats codex add <name> (a browser sign-in), then agent-seats codex use <name>`;
     const seats = hasSeats ? m.run("agent-seats", ["codex", "list", "--json"]) : null;
     const list = seats?.status === 0 ? (json(seats.stdout) as { selected?: unknown; accounts?: unknown } | null) : null;
     const selected = typeof list?.selected === "string" ? list.selected : "";
     const accounts = Array.isArray(list?.accounts) ? (list.accounts as { name?: unknown }[]).map((a) => a?.name) : [];
-    if (selected !== "" && accounts.includes(selected)) ok(`agent-seats: Codex account ${selected} is selected`);
-    else if (!hasSeats) bad("agent-seats: not on PATH, and valkyrie runs each Codex worker through it", seatsFix);
-    else if (list === null) bad("agent-seats: codex list --json failed, so no Codex account is selected", seatsFix);
-    else bad("agent-seats: no Codex account is selected, so valkyrie cannot launch a Codex worker", seatsFix);
+    for (const { label, item, source } of byValue(per, (p) => [p.account])) {
+      const name = `agent-seats${label}`;
+      const pin = item.account;
+      if (pin.value !== null && accounts.includes(pin.value)) ok(`${name}: Codex account ${pin.value} is pinned (${source((p) => p.account)})`);
+      else if (pin.value === null && selected !== "" && accounts.includes(selected)) ok(`${name}: Codex account ${selected} is selected`);
+      else if (!hasSeats) bad(`${name}: not on PATH, and valkyrie runs each Codex worker through it`, seatsFix);
+      else if (list === null) bad(`${name}: codex list --json failed, so no Codex account is selected`, seatsFix);
+      else if (pin.value !== null) {
+        bad(
+          `${name}: the pinned Codex account ${pin.value} (${source((p) => p.account)}) is not in agent-seats' list, so valkyrie cannot launch a Codex worker`,
+          `agent-seats codex add ${pin.value} (a browser sign-in), or unset ${source((p) => p.account)} in ${m.idunConfig}`,
+        );
+      } else bad(`${name}: no Codex account is selected, so valkyrie cannot launch a Codex worker`, seatsFix);
+    }
 
     const syncFix = `${m.has("idun") ? "" : "brew install GetEvinced/tap/idun, then "}idun agents sync --yes`;
-    const raw = m.readFile(m.idunConfig);
-    const cfg = raw === null ? null : (json(raw.toString("utf8")) as { agents?: { codex?: { model?: unknown } } } | null);
-    const set = cfg?.agents?.codex?.model;
-    const model = typeof set === "string" && set !== "" ? set : CODEX_MODEL_DEFAULT;
-    const family = selectorFamily(model);
-    if (raw !== null && cfg === null) bad(`codex model: ${m.idunConfig} is not valid JSON`, `fix the JSON in ${m.idunConfig}`);
-    else if (!model.startsWith("newest:")) ok(`codex model: ${model}`);
-    else if (family === null) {
-      bad(`codex model: ${model} is not a newest:<family> selector`, `set agents.codex.model in ${m.idunConfig} to a model or newest:<family>, such as newest:sol`);
-    } else if (raw === null) bad(`codex model: no idun config at ${m.idunConfig}, so ${model} matches no model`, syncFix);
-    else if (familyInCatalog(family, catalogOf(cfg))) ok(`codex model: ${model} matches an unhidden model in idun's catalog`);
-    else bad(`codex model: ${model} matches no unhidden gpt-<version>-${family} in idun's catalog (agents.installed.codex.models)`, syncFix);
+    const catalog = catalogOf(cfg);
+    if (raw !== null && cfg === null) {
+      bad(`codex model: ${m.idunConfig} is not ${parsed === null ? "valid JSON" : "a JSON object"}`, `fix the JSON in ${m.idunConfig}`);
+    } else {
+      for (const { label, item, source } of byValue(per, (p) => [p.model, p.effort])) {
+        const name = `codex model${label}`;
+        const model = item.model.value;
+        const effort = item.effort.value;
+        const family = model === null ? null : selectorFamily(model);
+        const resolved = family === null ? model : newestOfFamily(family, catalog, effort);
+        const entry = Array.isArray(catalog) && resolved !== null
+          ? (catalog as { slug?: unknown; reasoningLevels?: unknown }[]).find((e) => e?.slug === resolved)
+          : undefined;
+        if (model === null) ok(`${name}: null, so Codex picks its own`);
+        else if (family === null && model.startsWith("newest:")) {
+          bad(`${name}: ${model} is not a newest:<family> selector`, `set ${source((p) => p.model)} in ${m.idunConfig} to a model or newest:<family>, such as newest:sol`);
+        } else if (family !== null && raw === null) bad(`${name}: no idun config at ${m.idunConfig}, so ${model} matches no model`, syncFix);
+        else if (family !== null && resolved === null) {
+          bad(`${name}: ${model} matches no unhidden gpt-<version>-${family} in idun's catalog (agents.installed.codex.models)`, syncFix);
+        } else if (Array.isArray(catalog) && entry === undefined) {
+          // valkyrie refuses a model that a recorded catalog does not list.
+          bad(`${name}: ${model} is not in idun's catalog (agents.installed.codex.models)`, syncFix);
+        } else if (entry !== undefined && effort !== null && !(Array.isArray(entry.reasoningLevels) && entry.reasoningLevels.includes(effort))) {
+          bad(`${name}: ${resolved} does not list effort ${effort} (${source((p) => p.effort)}) in idun's catalog`, syncFix);
+        } else if (family !== null) ok(`${name}: ${model} matches an unhidden model in idun's catalog`);
+        else ok(`${name}: ${model}`);
+      }
+    }
   }
   return lines;
 }
 
-/** The Codex model valkyrie launches on when idun's config names none. */
+/** The launchers that start a factory worker, each of which may run on Codex. */
+const FACTORY_LAUNCHERS = ["orchestrator", "executor", "solo-agent", "supervisor"] as const;
+
+/** A Codex key of one launcher: its value (null is no value) and the key it came from. */
+interface CodexSetting {
+  value: string | null;
+  source: string;
+}
+
+type CodexLayer = { model?: unknown; effort?: unknown; account?: unknown };
+
+/** The parts of idun's config the Codex checks read. */
+interface IdunConfig {
+  agents?: { codex?: CodexLayer; launchers?: Record<string, { codex?: CodexLayer } | undefined> };
+}
+
+/**
+ * One Codex key of a launcher, as idun layers it: `agents.launchers.<cmd>.codex`, else
+ * `agents.codex`, else idun's default. An explicit null is a value: no pin, or Codex picks.
+ */
+function codexKey(cfg: IdunConfig | null, launcher: string, key: keyof CodexLayer, fallback: string | null): CodexSetting {
+  const layers: [string, CodexLayer | undefined][] = [
+    [`agents.launchers.${launcher}.codex.${key}`, cfg?.agents?.launchers?.[launcher]?.codex],
+    [`agents.codex.${key}`, cfg?.agents?.codex],
+  ];
+  for (const [source, layer] of layers) {
+    const v = layer?.[key];
+    if (v === null || (typeof v === "string" && v !== "")) return { value: v, source };
+  }
+  return { value: fallback, source: `idun's default ${key}` };
+}
+
+/**
+ * Launchers grouped by the values of their settings: one group has no label, else each
+ * names its launchers. `source` names the keys a setting came from across the group.
+ */
+function byValue<T extends { launcher: string }>(
+  items: T[],
+  key: (t: T) => CodexSetting[],
+): { label: string; item: T; source: (pick: (t: T) => CodexSetting) => string }[] {
+  const groups = new Map<string, T[]>();
+  for (const t of items) {
+    const k = JSON.stringify(key(t).map((s) => s.value));
+    groups.set(k, [...(groups.get(k) ?? []), t]);
+  }
+  return [...groups.values()].map((g) => ({
+    label: groups.size > 1 ? ` (${g.map((t) => t.launcher).join(", ")})` : "",
+    item: g[0]!,
+    source: (pick) => [...new Set(g.map((t) => pick(t).source))].join(", "),
+  }));
+}
+
+/** The Codex model and effort valkyrie launches on when idun's config names none (idun's model_defaults.json). */
 export const CODEX_MODEL_DEFAULT = "newest:sol";
+export const CODEX_EFFORT_DEFAULT = "xhigh";
 
 /** The family of a `newest:<family>` selector, as idun reads it, or null for any other value. */
 export function selectorFamily(model: string): string | null {
@@ -262,16 +356,35 @@ function catalogOf(cfg: unknown): unknown {
 }
 
 /**
- * Whether a recorded Codex catalog holds a model a `newest:<family>` selector resolves to,
- * as idun resolves it: an entry whose slug is `gpt-<version>-<family>` and whose
- * visibility is not `hide`. An entry of any other shape is skipped.
+ * The model a `newest:<family>` selector resolves to in a recorded Codex catalog, as idun
+ * resolves it: the newest entry whose slug is `gpt-<version>-<family>` and whose visibility
+ * is not `hide`, preferring one that lists `effort`; null when none is. An entry of any
+ * other shape is skipped.
  */
-export function familyInCatalog(family: string, models: unknown): boolean {
-  if (!Array.isArray(models)) return false;
-  return models.some((e: { slug?: unknown; visibility?: unknown } | null) => {
-    if (typeof e?.slug !== "string" || e.visibility === "hide") return false;
-    return /^gpt-\d+(?:\.\d+)*-([a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/.exec(e.slug)?.[1] === family;
-  });
+export function newestOfFamily(family: string, models: unknown, effort: string | null): string | null {
+  if (!Array.isArray(models)) return null;
+  type Best = { slug: string; version: number[] } | null;
+  const newer = (best: Best, version: number[]) => {
+    if (best === null) return true;
+    for (let i = 0; i < Math.max(version.length, best.version.length); i++) {
+      const diff = (version[i] ?? 0) - (best.version[i] ?? 0);
+      if (diff !== 0) return diff > 0;
+    }
+    return false;
+  };
+  let any: Best = null;
+  let withEffort: Best = null;
+  for (const e of models as ({ slug?: unknown; visibility?: unknown; reasoningLevels?: unknown } | null)[]) {
+    if (typeof e?.slug !== "string" || e.visibility === "hide") continue;
+    const match = /^gpt-(\d+(?:\.\d+)*)-([a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/.exec(e.slug);
+    if (match?.[2] !== family) continue;
+    const version = match[1]!.split(".").map(Number);
+    if (newer(any, version)) any = { slug: e.slug, version };
+    if (effort !== null && Array.isArray(e.reasoningLevels) && e.reasoningLevels.includes(effort) && newer(withEffort, version)) {
+      withEffort = { slug: e.slug, version };
+    }
+  }
+  return (withEffort ?? any)?.slug ?? null;
 }
 
 /** idun's config path, as idun resolves it: a trimmed `$IDUN_CONFIG` (a leading `~/` is home), else the default. */

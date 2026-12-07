@@ -3,9 +3,9 @@ import { test } from "node:test";
 import {
   type Machine,
   type Run,
-  familyInCatalog,
   formatLine,
   idunConfigPath,
+  newestOfFamily,
   runChecks,
   selectorFamily,
   versionAtLeast,
@@ -21,9 +21,11 @@ const seats = (selected: string | null, accounts: { name: string }[]): Run => ({
   stdout: JSON.stringify({ version: 1, selected, accounts }),
 });
 
-/** idun's config: `agents.codex.model` (left out when undefined) and the recorded Codex catalog. */
-const idun = (model: string | undefined, models: unknown): string =>
-  JSON.stringify({ agents: { ...(model === undefined ? {} : { codex: { model } }), installed: { codex: { version: "0.200.0", models } } } });
+/** idun's config: `agents.codex.model` (left out when undefined), more `agents.codex` keys, and the recorded Codex catalog. */
+const idun = (model: string | null | undefined, models: unknown, codex: Record<string, unknown> = {}): string =>
+  JSON.stringify({ agents: { codex: { ...(model === undefined ? {} : { model }), ...codex }, installed: { codex: { version: "0.200.0", models } } } });
+/** The efforts a fixture model lists: the default effort, xhigh, among them. */
+const LEVELS = ["high", "xhigh"];
 
 /** A machine where each tool is present and green, with the answers overridable per command line. */
 function machine(over: Partial<Machine> & { answers?: Record<string, Run>; missing?: string[]; files?: Record<string, string> } = {}): Machine {
@@ -45,7 +47,7 @@ function machine(over: Partial<Machine> & { answers?: Record<string, Run>; missi
   const files: Record<string, string> = {
     "/p/skills/executor/SKILL.md": "x",
     "/h/.agents/skills/executor/SKILL.md": "x",
-    [IDUN]: idun("newest:sol", [{ slug: "gpt-6.2-sol", visibility: "list" }]),
+    [IDUN]: idun("newest:sol", [{ slug: "gpt-6.2-sol", visibility: "list", reasoningLevels: LEVELS }]),
     ...over.files,
   };
   return {
@@ -212,8 +214,8 @@ test("ticketctl's config path comes from the machine's config folder", () => {
   assert.ok(text(m).includes("❌ ticketctl: no clickup sign-in. Fix: set the sign-in of [clickup] in /h/.config/ticketctl/config.toml"));
 });
 
-const seatsLine = (m: Machine) => text(m).filter((l) => l.includes("agent-seats:"));
-const modelLine = (m: Machine) => text(m).filter((l) => l.includes("codex model:"));
+const seatsLine = (m: Machine) => text(m).filter((l) => /^\S+ agent-seats[: ]/.test(l));
+const modelLine = (m: Machine) => text(m).filter((l) => /^\S+ codex model[: ]/.test(l));
 const ADD_USE = "agent-seats codex add <name> (a browser sign-in), then agent-seats codex use <name>";
 const SYNC = "idun agents sync --yes";
 
@@ -253,16 +255,82 @@ test("a failed agent-seats list, or no agent-seats, is red; the install leads th
   ]);
 });
 
-test("a full model name is green, with or without a catalog", () => {
-  assert.deepEqual(modelLine(machine({ files: { [IDUN]: idun("gpt-6.2-sol", []) } })), ["✅ codex model: gpt-6.2-sol"]);
+test("a full model name is green when the catalog lists it or no catalog is recorded, and red when a catalog lacks it", () => {
+  const listed = [{ slug: "gpt-6.2-sol", reasoningLevels: LEVELS }];
+  assert.deepEqual(modelLine(machine({ files: { [IDUN]: idun("gpt-6.2-sol", listed) } })), ["✅ codex model: gpt-6.2-sol"]);
   assert.deepEqual(modelLine(machine({ files: { [IDUN]: idun("gpt-6.2-sol", undefined) } })), ["✅ codex model: gpt-6.2-sol"]);
+  assert.deepEqual(modelLine(machine({ files: { [IDUN]: idun("gpt-6.2-sol", []) } })), [
+    `❌ codex model: gpt-6.2-sol is not in idun's catalog (agents.installed.codex.models). Fix: ${SYNC}`,
+  ]);
+});
+
+test("a null agents.codex.model lets Codex pick, and is green", () => {
+  assert.deepEqual(modelLine(machine({ files: { [IDUN]: idun(null, []) } })), ["✅ codex model: null, so Codex picks its own"]);
+});
+
+test("a model that does not list the effort is red, as valkyrie refuses it; a null effort is not checked", () => {
+  const low = [{ slug: "gpt-6.2-sol", reasoningLevels: ["low", "high"] }];
+  assert.deepEqual(modelLine(machine({ files: { [IDUN]: idun("newest:sol", low) } })), [
+    `❌ codex model: gpt-6.2-sol does not list effort xhigh (idun's default effort) in idun's catalog. Fix: ${SYNC}`,
+  ]);
+  assert.deepEqual(modelLine(machine({ files: { [IDUN]: idun("newest:sol", low, { effort: "max" }) } })), [
+    `❌ codex model: gpt-6.2-sol does not list effort max (agents.codex.effort) in idun's catalog. Fix: ${SYNC}`,
+  ]);
+  assert.equal(modelLine(machine({ files: { [IDUN]: idun("newest:sol", low, { effort: "high" }) } }))[0]?.[0], "✅");
+  assert.equal(modelLine(machine({ files: { [IDUN]: idun("gpt-6.2-sol", low, { effort: null }) } }))[0]?.[0], "✅");
+});
+
+test("a pinned agents.codex.account is checked in place of the selection", () => {
+  const pin = (account: string) => ({ [IDUN]: idun("newest:sol", [{ slug: "gpt-6.2-sol", reasoningLevels: LEVELS }], { account }) });
+  const none = { "agent-seats codex list --json": seats(null, [{ name: "work" }]) };
+  assert.deepEqual(seatsLine(machine({ files: pin("work"), answers: none })), ["✅ agent-seats: Codex account work is pinned (agents.codex.account)"]);
+  assert.deepEqual(seatsLine(machine({ files: pin("gone") })), [
+    `❌ agent-seats: the pinned Codex account gone (agents.codex.account) is not in agent-seats' list, so valkyrie cannot launch a Codex worker. Fix: agent-seats codex add gone (a browser sign-in), or unset agents.codex.account in ${IDUN}`,
+  ]);
+});
+
+/** idun's config with `agents.codex` and a `codex` layer for each named launcher. */
+const layered = (codex: Record<string, unknown>, launchers: Record<string, Record<string, unknown>>, models: unknown): string =>
+  JSON.stringify({
+    agents: {
+      codex,
+      launchers: Object.fromEntries(Object.entries(launchers).map(([l, c]) => [l, { codex: c }])),
+      installed: { codex: { models } },
+    },
+  });
+
+test("a launcher's own codex model wins over agents.codex, and its line names the launchers it covers", () => {
+  const catalog = [{ slug: "gpt-6.2-sol", reasoningLevels: LEVELS }];
+  const astra = machine({ files: { [IDUN]: layered({ model: "newest:sol" }, { executor: { model: "newest:astra" } }, catalog) } });
+  assert.deepEqual(modelLine(astra), [
+    "✅ codex model (orchestrator, solo-agent, supervisor): newest:sol matches an unhidden model in idun's catalog",
+    `❌ codex model (executor): newest:astra matches no unhidden gpt-<version>-astra in idun's catalog (agents.installed.codex.models). Fix: ${SYNC}`,
+  ]);
+  const effort = machine({ files: { [IDUN]: layered({}, { supervisor: { effort: "max" } }, catalog) } });
+  assert.ok(modelLine(effort).includes(
+    `❌ codex model (supervisor): gpt-6.2-sol does not list effort max (agents.launchers.supervisor.codex.effort) in idun's catalog. Fix: ${SYNC}`,
+  ));
+  const same = machine({ files: { [IDUN]: layered({ effort: "max" }, { executor: { effort: "max" } }, catalog) } });
+  assert.deepEqual(modelLine(same), [
+    `❌ codex model: gpt-6.2-sol does not list effort max (agents.codex.effort, agents.launchers.executor.codex.effort) in idun's catalog. Fix: ${SYNC}`,
+  ]);
+  const picks = machine({ files: { [IDUN]: layered({ model: "newest:astra" }, Object.fromEntries(["orchestrator", "executor", "solo-agent", "supervisor"].map((l) => [l, { model: null }])), catalog) } });
+  assert.deepEqual(modelLine(picks), ["✅ codex model: null, so Codex picks its own"]);
+});
+
+test("a launcher's own codex account pin is checked for that launcher only", () => {
+  const m = machine({ files: { [IDUN]: layered({}, { "solo-agent": { account: "gone" } }, [{ slug: "gpt-6.2-sol", reasoningLevels: LEVELS }]) } });
+  assert.deepEqual(seatsLine(m), [
+    "✅ agent-seats (orchestrator, executor, supervisor): Codex account work is selected",
+    `❌ agent-seats (solo-agent): the pinned Codex account gone (agents.launchers.solo-agent.codex.account) is not in agent-seats' list, so valkyrie cannot launch a Codex worker. Fix: agent-seats codex add gone (a browser sign-in), or unset agents.launchers.solo-agent.codex.account in ${IDUN}`,
+  ]);
 });
 
 test("a missing agents.codex.model is newest:sol, and another family resolves by its own slug", () => {
-  assert.deepEqual(modelLine(machine({ files: { [IDUN]: idun(undefined, [{ slug: "gpt-6.2-sol", visibility: "list" }]) } })), [
+  assert.deepEqual(modelLine(machine({ files: { [IDUN]: idun(undefined, [{ slug: "gpt-6.2-sol", visibility: "list", reasoningLevels: LEVELS }]) } })), [
     "✅ codex model: newest:sol matches an unhidden model in idun's catalog",
   ]);
-  const astra = machine({ files: { [IDUN]: idun("newest:astra", [{ slug: "gpt-6.2-astra" }, { slug: "gpt-6.2-sol", visibility: "hide" }]) } });
+  const astra = machine({ files: { [IDUN]: idun("newest:astra", [{ slug: "gpt-6.2-astra", reasoningLevels: LEVELS }, { slug: "gpt-6.2-sol", visibility: "hide" }]) } });
   assert.deepEqual(modelLine(astra), ["✅ codex model: newest:astra matches an unhidden model in idun's catalog"]);
 });
 
@@ -295,13 +363,19 @@ test("a bad selector and a config that is not JSON are red, each with its own fi
   ]);
   const broken = machine({ files: { [IDUN]: "{ not json" } });
   assert.deepEqual(modelLine(broken), [`❌ codex model: ${IDUN} is not valid JSON. Fix: fix the JSON in ${IDUN}`]);
+  const array = machine({ files: { [IDUN]: "[]" } });
+  assert.deepEqual(modelLine(array), [`❌ codex model: ${IDUN} is not a JSON object. Fix: fix the JSON in ${IDUN}`]);
 });
 
-test("familyInCatalog matches gpt-<version>-<family> slugs that are not hidden, as idun does", () => {
-  assert.ok(familyInCatalog("sol", [{ slug: "gpt-6-sol" }, null]));
-  assert.ok(familyInCatalog("sol-mini", [{ slug: "gpt-6.2.1-sol-mini", visibility: "list" }]));
-  assert.ok(!familyInCatalog("sol", [{ slug: "gpt-6.2-sol-mini" }, { slug: "gpt-x-sol" }, { slug: "gpt-6.2-sol", visibility: "hide" }]));
-  assert.ok(!familyInCatalog("sol", { slug: "gpt-6.2-sol" }));
+test("newestOfFamily picks the newest unhidden gpt-<version>-<family>, preferring one that lists the effort, as idun does", () => {
+  assert.equal(newestOfFamily("sol", [{ slug: "gpt-6-sol" }, null], null), "gpt-6-sol");
+  assert.equal(newestOfFamily("sol-mini", [{ slug: "gpt-6.2.1-sol-mini", visibility: "list" }], null), "gpt-6.2.1-sol-mini");
+  assert.equal(newestOfFamily("sol", [{ slug: "gpt-6.2-sol-mini" }, { slug: "gpt-x-sol" }, { slug: "gpt-6.2-sol", visibility: "hide" }], null), null);
+  assert.equal(newestOfFamily("sol", { slug: "gpt-6.2-sol" }, null), null);
+  const two = [{ slug: "gpt-6.10-sol", reasoningLevels: ["high"] }, { slug: "gpt-6.9-sol", reasoningLevels: ["xhigh"] }];
+  assert.equal(newestOfFamily("sol", two, null), "gpt-6.10-sol");
+  assert.equal(newestOfFamily("sol", two, "xhigh"), "gpt-6.9-sol");
+  assert.equal(newestOfFamily("sol", two, "max"), "gpt-6.10-sol");
   assert.equal(selectorFamily("newest:sol"), "sol");
   assert.equal(selectorFamily("newest:"), null);
   assert.equal(selectorFamily("gpt-6.2-sol"), null);
