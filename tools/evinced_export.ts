@@ -37,8 +37,10 @@ README.md); sets each entry's version to its source plugin.json's version; and
 renames <name>@bifrost to <name>@evinced-internal-ai-resources.
 
 Refuses with exit 2 and changes nothing when the checkout has no
-schemas/entry.schema.json, is on main, or a source folder holds a change that
-no commit holds. Prints one line for each entry.
+schemas/entry.schema.json, is on main, or holds an uncommitted change in an
+entry folder it would replace; when a source folder holds a change that no
+commit holds; or when a source version is lower than its entry's. Prints one
+line for each entry.
 
 Run it after each merged version bump of stark-factory, stark-factory-progress
 or interview. When git status lists a change, commit it and open the
@@ -56,7 +58,7 @@ export interface EntrySpec {
   name: string;
   /** The source folder, relative to the bifrost root. */
   source: string;
-  /** Files of the checkout's entry folder that the export keeps. */
+  /** Files of the checkout's entry folder that the export keeps; one the checkout lacks comes from the source. */
   keep: string[];
 }
 
@@ -104,8 +106,12 @@ export function setEntryVersion(text: string, version: string): string {
 
 class Refusal extends Error {}
 
+// A set GIT_DIR or GIT_WORK_TREE (a git hook's env) beats `-C`: both repos'
+// checks would then read the same repo.
+const { GIT_DIR: _gitDir, GIT_WORK_TREE: _gitWorkTree, GIT_INDEX_FILE: _gitIndex, ...gitEnv } = process.env;
+
 function git(cwd: string, args: string[]): string {
-  const r = spawnSync("git", ["-C", cwd, ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnSync("git", ["-C", cwd, ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, env: gitEnv });
   if (r.error) throw new Error(`git ${args[0]}: ${r.error.message}`);
   if (r.status !== 0) throw new Refusal(`git ${args.join(" ")} failed in ${cwd}: ${r.stderr.trim()}`);
   return r.stdout;
@@ -139,6 +145,26 @@ function sameTree(a: Map<string, FileBody>, b: Map<string, FileBody>): boolean {
   return true;
 }
 
+/** Compares two `x.y.z` versions: <0, 0 or >0; null when either is not `x.y.z`. */
+export function compareVersions(a: string, b: string): number | null {
+  const pa = /^(\d+)\.(\d+)\.(\d+)$/.exec(a);
+  const pb = /^(\d+)\.(\d+)\.(\d+)$/.exec(b);
+  if (!pa || !pb) return null;
+  for (let i = 1; i <= 3; i++) {
+    const d = Number(pa[i]) - Number(pb[i]);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
+/** A file's export body: install names renamed in UTF-8 text, other bytes as they are. */
+function exportBody(bytes: Buffer): Buffer {
+  if (bytes.includes(0)) return bytes;
+  const text = bytes.toString("utf8");
+  if (!Buffer.from(text, "utf8").equals(bytes)) return bytes;
+  return Buffer.from(renameInstallNames(text), "utf8");
+}
+
 export interface EntryPlan {
   name: string;
   dir: string;
@@ -160,7 +186,7 @@ export function planExport(sourceRoot: string, checkout: string): EntryPlan[] {
   const dirty = git(sourceRoot, ["status", "--porcelain", "--untracked-files=all", "--", ...sources]).trimEnd();
   if (dirty) throw new Refusal(`a source folder holds a change that no commit holds:\n${dirty}`);
 
-  return ENTRIES.map((spec) => {
+  const plans = ENTRIES.map((spec) => {
     const dir = path.join(checkout, "entries", spec.name);
     const current = readTree(dir);
     const entryJson = current.get("entry.json");
@@ -169,6 +195,10 @@ export function planExport(sourceRoot: string, checkout: string): EntryPlan[] {
     if (typeof manifest.version !== "string") throw new Error(`${spec.source}/.claude-plugin/plugin.json has no string version`);
     const entryText = entryJson.bytes.toString("utf8");
     const oldVersion = String((JSON.parse(entryText) as { version?: unknown }).version ?? "");
+    const order = compareVersions(manifest.version, oldVersion);
+    if (order !== null && order < 0) {
+      throw new Refusal(`${spec.name}: the source version ${manifest.version} is lower than the entry's ${oldVersion}: update the bifrost checkout first`);
+    }
 
     const files = new Map<string, FileBody>();
     const tracked = git(sourceRoot, ["ls-files", "-z", "--", spec.source]).split("\0").filter(Boolean);
@@ -176,10 +206,10 @@ export function planExport(sourceRoot: string, checkout: string): EntryPlan[] {
     for (const repoPath of tracked) {
       if (leftOut(repoPath)) continue;
       const rel = path.posix.relative(spec.source, repoPath);
-      if (spec.keep.includes(rel)) continue;
+      // A kept file the checkout lacks falls back to the source's copy.
+      if (spec.keep.includes(rel) && current.has(rel)) continue;
       const { bytes, exec } = readBody(path.join(sourceRoot, repoPath));
-      const text = bytes.includes(0) ? null : bytes.toString("utf8");
-      files.set(rel, { bytes: text === null ? bytes : Buffer.from(renameInstallNames(text), "utf8"), exec });
+      files.set(rel, { bytes: exportBody(bytes), exec });
       copied++;
     }
     for (const rel of spec.keep) {
@@ -189,6 +219,14 @@ export function planExport(sourceRoot: string, checkout: string): EntryPlan[] {
     files.set("entry.json", { bytes: Buffer.from(setEntryVersion(entryText, manifest.version), "utf8"), exec: entryJson.exec });
     return { name: spec.name, dir, oldVersion, newVersion: manifest.version, copied, files, unchanged: sameTree(files, current) };
   });
+
+  // The apply removes each changed entry folder: refuse when it holds work no commit holds.
+  for (const plan of plans) {
+    if (plan.unchanged) continue;
+    const pending = git(checkout, ["status", "--porcelain", "--untracked-files=all", "--", `entries/${plan.name}`]).trimEnd();
+    if (pending) throw new Refusal(`entries/${plan.name} holds a change that no commit holds: commit or discard it first:\n${pending}`);
+  }
+  return plans;
 }
 
 /** Replaces each changed entry folder with its planned files. */

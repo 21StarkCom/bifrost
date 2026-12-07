@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { leftOut, renameInstallNames, setEntryVersion } from "./evinced_export.ts";
+import { compareVersions, leftOut, renameInstallNames, setEntryVersion } from "./evinced_export.ts";
 
 // Each test builds a source tree (a bifrost-shaped git repo holding a copy of
 // the tool) and a marketplace checkout, and runs the copied tool: the tool
@@ -195,6 +195,53 @@ test("an entry with no entry.json is refused with exit 2 and no change", () => {
   } finally { f.done(); }
 });
 
+test("an uncommitted change in an entry folder it would replace is refused with exit 2 and no change", () => {
+  const f = fixture();
+  try {
+    for (const rel of ["entries/stark-factory-progress/hooks/board.ts", "entries/stark-factory-progress/notes.md"]) {
+      put(f.mkt, rel, "hand edit\n");
+      const before = snapshot(f.mkt);
+      const r = f.run(f.mkt);
+      assert.equal(r.status, 2, r.stderr);
+      assert.match(r.stderr, /entries\/stark-factory-progress holds a change that no commit holds/);
+      assert.deepEqual(snapshot(f.mkt), before);
+      git(f.mkt, "checkout", "-q", "--", ".");
+      git(f.mkt, "clean", "-qfd");
+    }
+  } finally { f.done(); }
+});
+
+test("a source version lower than its entry's is refused with exit 2 and no change", () => {
+  const f = fixture();
+  try {
+    put(f.mkt, "entries/interview/entry.json", entryText("interview", "0.10.0"));
+    git(f.mkt, "commit", "-qam", "newer entry");
+    const before = snapshot(f.mkt);
+    const r = f.run(f.mkt);
+    assert.equal(r.status, 2, r.stderr);
+    assert.match(r.stderr, /interview: the source version 0\.3\.0 is lower than the entry's 0\.10\.0/);
+    assert.deepEqual(snapshot(f.mkt), before);
+  } finally { f.done(); }
+});
+
+test("a non-UTF-8 file is copied byte for byte, and a kept file the checkout lacks comes from the source", () => {
+  const f = fixture();
+  try {
+    const latin1 = Buffer.from([0x63, 0x61, 0x66, 0xe9, 0x20, ...Buffer.from("interview@bifrost\n")]);
+    put(f.src, "mods/interview/latin1.txt", latin1);
+    put(f.src, "plugins/stark-factory/README.md", "source readme: stark-factory@bifrost\n");
+    git(f.src, "add", "-A");
+    git(f.src, "commit", "-q", "-m", "more");
+    fs.rmSync(path.join(f.mkt, "entries/stark-factory/README.md"));
+    git(f.mkt, "commit", "-qam", "no readme");
+    const r = f.run(f.mkt);
+    assert.equal(r.status, 0, r.stderr);
+    assert.ok(fs.readFileSync(path.join(f.mkt, "entries/interview/latin1.txt")).equals(latin1));
+    assert.equal(fs.readFileSync(path.join(f.mkt, "entries/stark-factory/README.md"), "utf8"),
+      "source readme: stark-factory@evinced-internal-ai-resources\n");
+  } finally { f.done(); }
+});
+
 test("an export replaces each entry with its source, less the left-out files", () => {
   const f = fixture();
   try {
@@ -273,6 +320,13 @@ test("renameInstallNames renames only the three install names", () => {
   for (const kept of ["stark-ops@bifrost", "my-interview@bifrost", "stark-factory@bifrost-x", "stark-factory@bifrostx"]) {
     assert.equal(renameInstallNames(kept), kept);
   }
+});
+
+test("compareVersions orders x.y.z by number and gives null for anything else", () => {
+  assert.ok((compareVersions("0.10.0", "0.9.9") ?? 0) > 0);
+  assert.ok((compareVersions("0.3.0", "0.10.0") ?? 0) < 0);
+  assert.equal(compareVersions("1.2.3", "1.2.3"), 0);
+  assert.equal(compareVersions("1.2.3-rc.1", "1.2.3"), null);
 });
 
 test("setEntryVersion keeps the layout, and writes the object again when the version field is ambiguous", () => {
