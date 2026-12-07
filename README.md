@@ -70,6 +70,20 @@ stark-factory is a self-contained plugin in `plugins/stark-factory/`. One instal
 
 The Evinced guide page, [stark-factory: Let agents carry your tickets to done](https://evinced.atlassian.net/wiki/spaces/RD/pages/4115136621), shows the install from the Evinced internal marketplace, the setup, a first run and an epic run.
 
+These steps run on a new Mac with no Homebrew, as checked on macOS 27. Skip each step that your Mac has done already.
+
+0. Install Homebrew and Claude Code, sign in to Claude, and give git your name. Open a new terminal after the two `echo` lines.
+
+   ```
+   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+   echo 'eval "$(/opt/homebrew/bin/brew shellenv zsh)"' >> ~/.zprofile
+   curl -fsSL https://claude.ai/install.sh | bash
+   echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+   claude auth login
+   git config --global user.name "<your name>"
+   git config --global user.email "<your GitHub email>"
+   ```
+
 1. Install it:
 
    ```
@@ -85,12 +99,32 @@ The Evinced guide page, [stark-factory: Let agents carry your tickets to done](h
    gh auth login
    gh auth setup-git
    brew tap getevinced/tap
-   brew install jq node GetEvinced/tap/ticketctl GetEvinced/tap/valkyrie GetEvinced/tap/muxctl GetEvinced/tap/ghx
+   brew install jq node tmux GetEvinced/tap/ticketctl GetEvinced/tap/valkyrie GetEvinced/tap/muxctl GetEvinced/tap/ghx
    ticketctl config init
    ```
 
-   With the GitHub CLI option at `gh`, `ghx` is optional: without it, an Orchestrator skips the branch cleanup at the end of its run. Add `GetEvinced/tap/slackctl` for the Slack List. A formula of the same name from `21StarkCom/tap` blocks its install: run `brew uninstall <formula>` first.
-4. Run the doctor in the checkout of a repo that you will work in: `/stark-factory:stark-factory-doctor` (`$stark-factory-doctor` on Codex). Its tool, `tools/factory_doctor.ts`, prints one line for each check and the fix of each red one, and exits 1 on a red line. On Codex, when `~/.agents/skills` lacks a factory skill, its `codex:` line prints the command that links it.
+   With the GitHub CLI option at `gh`, `ghx` is optional: without it, an Orchestrator skips the branch cleanup at the end of its run. Add `GetEvinced/tap/slackctl` for the Slack List. A formula of the same name from `21StarkCom/tap` blocks its install: run `brew uninstall <formula>` first. A worker opens its tab in cmux, or else in tmux: with no cmux, start each worker from inside a tmux session.
+
+   For Codex workers, install Codex from npm and sign in: `npm install -g @openai/codex`, then `codex login` (`codex login --device-auth` on a machine with no browser). Do not use the Homebrew cask: on a clean Mac its `codex-code-mode-host` hung, and each tool call failed with `gRPC code-mode host timed out waiting for session opening response`.
+
+   Then give ticketctl a sign-in for your tracker. Make a key on the tracker's own page, and write it to the `key_file` that `~/.config/ticketctl/config.toml` names, at mode 0600:
+
+   - **Jira:** make an API token at `https://id.atlassian.com/manage-profile/security/api-tokens`. The file holds two lines: `JIRA_EMAIL=<your Atlassian email>` and `JIRA_READ_PAT=<the token>`.
+   - **ClickUp:** copy your personal API key from ClickUp's Settings, under Apps. The file holds one line: `CLICKUP_API_KEY=pk_<key>`. Set `team_id` under `[clickup]` too.
+
+   In the same config, name each ticket prefix under `[providers]`, such as `EI = "jira"`, and map each repo that you work in under `[jira.repos]` or `[clickup.repos]`. `ticketctl user me` prints your account when the sign-in works.
+4. Run the doctor in the checkout of a repo that you will work in (`gh repo clone <owner>/<repo>`): `/stark-factory:stark-factory-doctor` (`$stark-factory-doctor` on Codex). Its tool, `tools/factory_doctor.ts`, prints one line for each check and the fix of each red one, and exits 1 on a red line. On Codex, when `~/.agents/skills` lacks a factory skill, its `codex:` line prints the command that links it.
+5. Accept Claude's bypass warning once. A worker runs Claude with `--dangerously-skip-permissions`, and its first launch waits at a warning that nobody answers. Run `claude --dangerously-skip-permissions` once and pick "Yes, I accept", or add `"skipDangerousModePermissionPrompt": true` to `~/.claude/settings.json`.
+6. For Codex workers, set up agent-seats: valkyrie runs each Codex worker through it, on a saved account, with a model from idun's catalog.
+
+   ```
+   brew install GetEvinced/tap/idun GetEvinced/tap/agent-seats
+   idun agents sync --yes
+   agent-seats codex add <name>
+   agent-seats codex use <name>
+   ```
+
+   `agent-seats codex add` signs in with your browser again, so the account has its own login. Do not give it `--auth-file ~/.codex/auth.json`: two clients that share one login spend each other's refresh token. agent-seats keeps the login in your login keychain. Over SSH the keychain is locked: run `security unlock-keychain` in the session that starts tmux, since each worker inherits the session of the tmux server.
 
 On Claude, a factory worker asks the operator its questions in the Interview pane (its `ask` tool) and keeps working; on Codex, or with no pane, it ends its message on a `Needs you` line. [The charter](plugins/stark-factory/docs/charter.md#ask) holds the rule.
 
