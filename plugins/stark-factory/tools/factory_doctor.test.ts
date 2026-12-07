@@ -1,9 +1,29 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Machine, type Run, formatLine, runChecks, versionAtLeast } from "./factory_doctor.ts";
+import {
+  type Machine,
+  type Run,
+  familyInCatalog,
+  formatLine,
+  idunConfigPath,
+  runChecks,
+  selectorFamily,
+  versionAtLeast,
+} from "./factory_doctor.ts";
 
 const OK: Run = { status: 0, stdout: "" };
 const FAIL: Run = { status: 1, stdout: "" };
+const IDUN = "/h/.config/idun/config.json";
+
+/** `agent-seats codex list --json`'s answer: the selected account and the listed ones. */
+const seats = (selected: string | null, accounts: { name: string }[]): Run => ({
+  status: 0,
+  stdout: JSON.stringify({ version: 1, selected, accounts }),
+});
+
+/** idun's config: `agents.codex.model` (left out when undefined) and the recorded Codex catalog. */
+const idun = (model: string | undefined, models: unknown): string =>
+  JSON.stringify({ agents: { ...(model === undefined ? {} : { codex: { model } }), installed: { codex: { version: "0.200.0", models } } } });
 
 /** A machine where each tool is present and green, with the answers overridable per command line. */
 function machine(over: Partial<Machine> & { answers?: Record<string, Run>; missing?: string[]; files?: Record<string, string> } = {}): Machine {
@@ -19,11 +39,13 @@ function machine(over: Partial<Machine> & { answers?: Record<string, Run>; missi
     "ticketctl repo info --json": { status: 0, stdout: JSON.stringify({ name: "bifrost", work_verbs: true }) },
     "valkyrie --version --json": { status: 0, stdout: '{"version":"0.32.0","contract":1}' },
     "slackctl auth test": OK,
+    "agent-seats codex list --json": seats("work", [{ name: "work" }]),
     ...over.answers,
   };
   const files: Record<string, string> = {
     "/p/skills/executor/SKILL.md": "x",
     "/h/.agents/skills/executor/SKILL.md": "x",
+    [IDUN]: idun("newest:sol", [{ slug: "gpt-6.2-sol", visibility: "list" }]),
     ...over.files,
   };
   return {
@@ -31,6 +53,7 @@ function machine(over: Partial<Machine> & { answers?: Record<string, Run>; missi
     run: (cmd, args) => answers[[cmd, ...args].join(" ")] ?? FAIL,
     home: "/h",
     configDir: "/h/.config",
+    idunConfig: IDUN,
     skillsDir: "/p/skills",
     toolsDir: "/p/tools",
     readFile: (f) => (f in files ? Buffer.from(files[f]!) : null),
@@ -187,4 +210,107 @@ test("of two Interview entries, the enabled one wins, else the first", () => {
 test("ticketctl's config path comes from the machine's config folder", () => {
   const m = machine({ answers: { "ticketctl user me --provider clickup": FAIL } });
   assert.ok(text(m).includes("❌ ticketctl: no clickup sign-in. Fix: set the sign-in of [clickup] in /h/.config/ticketctl/config.toml"));
+});
+
+const seatsLine = (m: Machine) => text(m).filter((l) => l.includes("agent-seats:"));
+const modelLine = (m: Machine) => text(m).filter((l) => l.includes("codex model:"));
+const ADD_USE = "agent-seats codex add <name> (a browser sign-in), then agent-seats codex use <name>";
+const SYNC = "idun agents sync --yes";
+
+test("with codex, a selected agent-seats account and a catalog model are two green lines after the codex line", () => {
+  const lines = text(machine());
+  const codex = lines.indexOf("✅ codex: each skill in ~/.agents/skills matches this plugin");
+  assert.equal(lines[codex + 1], "✅ agent-seats: Codex account work is selected");
+  assert.equal(lines[codex + 2], "✅ codex model: newest:sol matches an unhidden model in idun's catalog");
+});
+
+test("with no codex, the agent-seats and codex model lines do not apply", () => {
+  const m = machine({ missing: ["codex", "agent-seats", "idun"] });
+  assert.deepEqual(seatsLine(m), ["➖ agent-seats: codex is not installed"]);
+  assert.deepEqual(modelLine(m), ["➖ codex model: codex is not installed"]);
+  assert.deepEqual(red(m), []);
+});
+
+test("no selected agent-seats account is red with its add and use fix, and never names --auth-file", () => {
+  const none = machine({ answers: { "agent-seats codex list --json": seats(null, [{ name: "work" }]) } });
+  assert.deepEqual(seatsLine(none), [`❌ agent-seats: no Codex account is selected, so valkyrie cannot launch a Codex worker. Fix: ${ADD_USE}`]);
+  assert.deepEqual(red(none), ["agent-seats: no Codex account is selected, so valkyrie cannot launch a Codex worker"]);
+  const stale = machine({ answers: { "agent-seats codex list --json": seats("gone", [{ name: "work" }]) } });
+  assert.equal(runChecks(stale).find((l) => l.text.startsWith("agent-seats"))?.mark, "bad");
+  const empty = machine({ answers: { "agent-seats codex list --json": seats("", []) } });
+  assert.equal(runChecks(empty).find((l) => l.text.startsWith("agent-seats"))?.mark, "bad");
+  for (const l of [...text(none), ...text(stale), ...text(empty)]) assert.ok(!l.includes("--auth-file"));
+});
+
+test("a failed agent-seats list, or no agent-seats, is red; the install leads the fix only when it is missing", () => {
+  const failed = machine({ answers: { "agent-seats codex list --json": FAIL } });
+  assert.deepEqual(seatsLine(failed), [`❌ agent-seats: codex list --json failed, so no Codex account is selected. Fix: ${ADD_USE}`]);
+  const garbled = machine({ answers: { "agent-seats codex list --json": { status: 0, stdout: "not json" } } });
+  assert.equal(runChecks(garbled).find((l) => l.text.startsWith("agent-seats"))?.mark, "bad");
+  const missing = machine({ missing: ["agent-seats"] });
+  assert.deepEqual(seatsLine(missing), [
+    `❌ agent-seats: not on PATH, and valkyrie runs each Codex worker through it. Fix: brew install GetEvinced/tap/agent-seats, then ${ADD_USE}`,
+  ]);
+});
+
+test("a full model name is green, with or without a catalog", () => {
+  assert.deepEqual(modelLine(machine({ files: { [IDUN]: idun("gpt-6.2-sol", []) } })), ["✅ codex model: gpt-6.2-sol"]);
+  assert.deepEqual(modelLine(machine({ files: { [IDUN]: idun("gpt-6.2-sol", undefined) } })), ["✅ codex model: gpt-6.2-sol"]);
+});
+
+test("a missing agents.codex.model is newest:sol, and another family resolves by its own slug", () => {
+  assert.deepEqual(modelLine(machine({ files: { [IDUN]: idun(undefined, [{ slug: "gpt-6.2-sol", visibility: "list" }]) } })), [
+    "✅ codex model: newest:sol matches an unhidden model in idun's catalog",
+  ]);
+  const astra = machine({ files: { [IDUN]: idun("newest:astra", [{ slug: "gpt-6.2-astra" }, { slug: "gpt-6.2-sol", visibility: "hide" }]) } });
+  assert.deepEqual(modelLine(astra), ["✅ codex model: newest:astra matches an unhidden model in idun's catalog"]);
+});
+
+test("a catalog with models but no visible -sol model is red, with the sync fix", () => {
+  const catalog = [
+    { slug: "gpt-6.2-sol", visibility: "hide" },
+    { slug: "gpt-6.2-astra", visibility: "list" },
+    { slug: "gpt-6.2-sol-mini", visibility: "list" },
+    { slug: "codex-sol", visibility: "list" },
+    "gpt-6.3-sol",
+  ];
+  const m = machine({ files: { [IDUN]: idun("newest:sol", catalog) } });
+  const want = "codex model: newest:sol matches no unhidden gpt-<version>-sol in idun's catalog (agents.installed.codex.models)";
+  assert.deepEqual(modelLine(m), [`❌ ${want}. Fix: ${SYNC}`]);
+  assert.deepEqual(red(m), [want]);
+  assert.deepEqual(red(machine({ files: { [IDUN]: idun("newest:sol", undefined) } })), [want]);
+});
+
+test("no idun config is red; the idun install leads the fix only when idun is missing", () => {
+  const m = machine({ readFile: (f) => (f === IDUN ? null : Buffer.from("x")) });
+  assert.deepEqual(modelLine(m), [`❌ codex model: no idun config at ${IDUN}, so newest:sol matches no model. Fix: ${SYNC}`]);
+  const noIdun = machine({ missing: ["idun"], readFile: (f) => (f === IDUN ? null : Buffer.from("x")) });
+  assert.ok(modelLine(noIdun)[0]?.endsWith(`Fix: brew install GetEvinced/tap/idun, then ${SYNC}`));
+});
+
+test("a bad selector and a config that is not JSON are red, each with its own fix", () => {
+  const bad = machine({ files: { [IDUN]: idun("newest:Sol", [{ slug: "gpt-6.2-sol" }]) } });
+  assert.deepEqual(modelLine(bad), [
+    `❌ codex model: newest:Sol is not a newest:<family> selector. Fix: set agents.codex.model in ${IDUN} to a model or newest:<family>, such as newest:sol`,
+  ]);
+  const broken = machine({ files: { [IDUN]: "{ not json" } });
+  assert.deepEqual(modelLine(broken), [`❌ codex model: ${IDUN} is not valid JSON. Fix: fix the JSON in ${IDUN}`]);
+});
+
+test("familyInCatalog matches gpt-<version>-<family> slugs that are not hidden, as idun does", () => {
+  assert.ok(familyInCatalog("sol", [{ slug: "gpt-6-sol" }, null]));
+  assert.ok(familyInCatalog("sol-mini", [{ slug: "gpt-6.2.1-sol-mini", visibility: "list" }]));
+  assert.ok(!familyInCatalog("sol", [{ slug: "gpt-6.2-sol-mini" }, { slug: "gpt-x-sol" }, { slug: "gpt-6.2-sol", visibility: "hide" }]));
+  assert.ok(!familyInCatalog("sol", { slug: "gpt-6.2-sol" }));
+  assert.equal(selectorFamily("newest:sol"), "sol");
+  assert.equal(selectorFamily("newest:"), null);
+  assert.equal(selectorFamily("gpt-6.2-sol"), null);
+});
+
+test("idun's config path is a trimmed $IDUN_CONFIG with ~ expanded, else ~/.config/idun/config.json, never XDG", () => {
+  assert.equal(idunConfigPath({}, "/h"), "/h/.config/idun/config.json");
+  assert.equal(idunConfigPath({ IDUN_CONFIG: "  ", XDG_CONFIG_HOME: "/x" }, "/h"), "/h/.config/idun/config.json");
+  assert.equal(idunConfigPath({ IDUN_CONFIG: " /t/idun.json " }, "/h"), "/t/idun.json");
+  assert.equal(idunConfigPath({ IDUN_CONFIG: "~/c/idun.json" }, "/h"), "/h/c/idun.json");
+  assert.equal(idunConfigPath({ IDUN_CONFIG: "~" }, "/h"), "/h");
 });

@@ -26,8 +26,9 @@ reads ticketctl's map of that repo. It changes nothing.
 Checks: Claude Code 2.1.287+, the Interview mod (installed and enabled), Node
 24+, the plugin's options, gh's sign-in, ticketctl's providers and sign-ins, the
 repo's ticket map, valkyrie 0.32.0+ on host contract 1, ghx, slackctl (with
-slack_list on), jq, cmux or tmux, and the Codex skill links in ~/.agents/skills
-(with codex on PATH).
+slack_list on), jq, cmux or tmux, and, with codex on PATH, the Codex skill links
+in ~/.agents/skills, a selected agent-seats Codex account, and a Codex model
+that idun's config ($IDUN_CONFIG, else ~/.config/idun/config.json) resolves.
 `;
 
 export interface Run {
@@ -42,6 +43,8 @@ export interface Machine {
   home: string;
   /** `$XDG_CONFIG_HOME`, else `<home>/.config`: the folder of ticketctl's config. */
   configDir: string;
+  /** idun's config file, where idun reads it: `$IDUN_CONFIG`, else `<home>/.config/idun/config.json`. */
+  idunConfig: string;
   /** The plugin's own skills/ and tools/ folders, real paths. */
   skillsDir: string;
   toolsDir: string;
@@ -210,7 +213,73 @@ export function runChecks(m: Machine): Line[] {
       bad(`codex: another version of: ${other.join(" ")}`, `update the folder each one links to (ls -l ~/.agents/skills), or link it to ${m.skillsDir}`);
     }
   }
+
+  // valkyrie launches a Codex worker through agent-seats, on the model idun's config
+  // names: with no selected account, or a selector the catalog cannot meet, it refuses.
+  if (!m.has("codex")) {
+    na("agent-seats: codex is not installed");
+    na("codex model: codex is not installed");
+  } else {
+    const hasSeats = m.has("agent-seats");
+    const seatsFix = `${hasSeats ? "" : "brew install GetEvinced/tap/agent-seats, then "}agent-seats codex add <name> (a browser sign-in), then agent-seats codex use <name>`;
+    const seats = hasSeats ? m.run("agent-seats", ["codex", "list", "--json"]) : null;
+    const list = seats?.status === 0 ? (json(seats.stdout) as { selected?: unknown; accounts?: unknown } | null) : null;
+    const selected = typeof list?.selected === "string" ? list.selected : "";
+    const accounts = Array.isArray(list?.accounts) ? (list.accounts as { name?: unknown }[]).map((a) => a?.name) : [];
+    if (selected !== "" && accounts.includes(selected)) ok(`agent-seats: Codex account ${selected} is selected`);
+    else if (!hasSeats) bad("agent-seats: not on PATH, and valkyrie runs each Codex worker through it", seatsFix);
+    else if (list === null) bad("agent-seats: codex list --json failed, so no Codex account is selected", seatsFix);
+    else bad("agent-seats: no Codex account is selected, so valkyrie cannot launch a Codex worker", seatsFix);
+
+    const syncFix = `${m.has("idun") ? "" : "brew install GetEvinced/tap/idun, then "}idun agents sync --yes`;
+    const raw = m.readFile(m.idunConfig);
+    const cfg = raw === null ? null : (json(raw.toString("utf8")) as { agents?: { codex?: { model?: unknown } } } | null);
+    const set = cfg?.agents?.codex?.model;
+    const model = typeof set === "string" && set !== "" ? set : CODEX_MODEL_DEFAULT;
+    const family = selectorFamily(model);
+    if (raw !== null && cfg === null) bad(`codex model: ${m.idunConfig} is not valid JSON`, `fix the JSON in ${m.idunConfig}`);
+    else if (!model.startsWith("newest:")) ok(`codex model: ${model}`);
+    else if (family === null) {
+      bad(`codex model: ${model} is not a newest:<family> selector`, `set agents.codex.model in ${m.idunConfig} to a model or newest:<family>, such as newest:sol`);
+    } else if (raw === null) bad(`codex model: no idun config at ${m.idunConfig}, so ${model} matches no model`, syncFix);
+    else if (familyInCatalog(family, catalogOf(cfg))) ok(`codex model: ${model} matches an unhidden model in idun's catalog`);
+    else bad(`codex model: ${model} matches no unhidden gpt-<version>-${family} in idun's catalog (agents.installed.codex.models)`, syncFix);
+  }
   return lines;
+}
+
+/** The Codex model valkyrie launches on when idun's config names none. */
+export const CODEX_MODEL_DEFAULT = "newest:sol";
+
+/** The family of a `newest:<family>` selector, as idun reads it, or null for any other value. */
+export function selectorFamily(model: string): string | null {
+  return /^newest:([a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/.exec(model)?.[1] ?? null;
+}
+
+function catalogOf(cfg: unknown): unknown {
+  const installed = (cfg as { agents?: { installed?: { codex?: { models?: unknown } } } } | null)?.agents?.installed;
+  return installed?.codex?.models;
+}
+
+/**
+ * Whether a recorded Codex catalog holds a model a `newest:<family>` selector resolves to,
+ * as idun resolves it: an entry whose slug is `gpt-<version>-<family>` and whose
+ * visibility is not `hide`. An entry of any other shape is skipped.
+ */
+export function familyInCatalog(family: string, models: unknown): boolean {
+  if (!Array.isArray(models)) return false;
+  return models.some((e: { slug?: unknown; visibility?: unknown } | null) => {
+    if (typeof e?.slug !== "string" || e.visibility === "hide") return false;
+    return /^gpt-\d+(?:\.\d+)*-([a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/.exec(e.slug)?.[1] === family;
+  });
+}
+
+/** idun's config path, as idun resolves it: a trimmed `$IDUN_CONFIG` (a leading `~/` is home), else the default. */
+export function idunConfigPath(env: NodeJS.ProcessEnv, home: string): string {
+  const set = env.IDUN_CONFIG?.trim();
+  if (!set) return path.join(home, ".config", "idun", "config.json");
+  if (set === "~") return home;
+  return set.startsWith("~/") ? path.join(home, set.slice(2)) : set;
 }
 
 function onPath(cmd: string): boolean {
@@ -235,6 +304,7 @@ export function realMachine(): Machine {
     },
     home: os.homedir(),
     configDir: process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"),
+    idunConfig: idunConfigPath(process.env, os.homedir()),
     skillsDir: path.join(path.dirname(toolsDir), "skills"),
     toolsDir,
     readFile(file) {
