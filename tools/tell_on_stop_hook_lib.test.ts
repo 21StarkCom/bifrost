@@ -88,6 +88,13 @@ function withBox(fn: (b: Box) => void): void {
   }
 }
 
+// ── the ask ─────────────────────────────────────────────────────────────────
+
+test("the ask caps the facts at 2 and names the state of a task as a fact not to tell", () => {
+  assert.ok(ASK_TEXT.includes("Tell at most 2."), ASK_TEXT);
+  assert.ok(ASK_TEXT.includes("the state of a task"), ASK_TEXT);
+});
+
 // ── the turn count ──────────────────────────────────────────────────────────
 
 test("scanTranscript counts distinct message ids of main-agent assistant lines only", () => {

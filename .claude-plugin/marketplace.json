@@ -124,7 +124,7 @@
       "name": "stark-ops",
       "source": "./",
       "description": "Repository operations beyond the spec-driven pipeline — cut releases, run session start/end, hand off work across sessions, send rich text to Slack, Jira and GitHub with the fleet commands, with no code that builds Block Kit or ADF, and send each task on an Office or PDF file to the plume tools, with no Python.",
-      "version": "0.73.0",
+      "version": "0.74.0",
       "author": {
         "name": "21 Stark AI",
         "email": "engineering@21stark.com"

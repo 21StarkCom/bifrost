@@ -29,12 +29,13 @@ export const DEFAULT_TURNS = 160;
 /** The env variable that sets the threshold to a whole number. */
 export const TURNS_ENV = "STARK_TELL_ON_STOP_TURNS";
 
-/** The text of the ask, word for word from STARK-18495 step 8. */
+/** The text of the ask: STARK-18495 step 8, with the cap and the facts not to tell of STARK-21763. */
 export const ASK_TEXT =
   "Before you stop: call tell_librarian once for each lasting fact that this session found or confirmed " +
   "and that the librarian did not already give you: what a fleet tool, repo or vendor system does or where it lives, " +
-  "a decision, or a person's role. Give each fact's source and its day. Tell at most 5. " +
-  "Do not tell a secret, a credential, a customer's data, or a code detail of one repo, " +
+  "a decision, or a person's role. Give each fact's source and its day. Tell at most 2. " +
+  "Do not tell a secret, a credential or where one lives, a customer's data, " +
+  "the state of a task, a ticket, a PR, a run or an approval on one day, or a code detail of one repo, " +
   "which belongs in that repo's CLAUDE.md. If there is no such fact, stop.";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
