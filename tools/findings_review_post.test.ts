@@ -23,6 +23,8 @@ import {
   resolveGeneratedPaths,
   fetchGitattributes,
   fetchGitattributesResult,
+  givenSeverity,
+  severityFor,
   severityFromVerdict,
   titleFor,
   toFindings,
@@ -47,6 +49,67 @@ describe("severityFromVerdict", () => {
     assert.equal(severityFromVerdict("CONFIRMED"), "high");
     assert.equal(severityFromVerdict("PLAUSIBLE"), "medium");
     assert.equal(severityFromVerdict(undefined), "medium");
+  });
+});
+
+describe("severity from the ReportFindings severity field", () => {
+  const cases: Array<[string, string]> = [
+    ["important", "high"],
+    ["pre_existing", "medium"],
+    ["nit", "low"],
+  ];
+  for (const [given, posted] of cases) {
+    test(`${given} posts as ${posted}, whatever the verdict`, () => {
+      assert.equal(givenSeverity(given), posted);
+      for (const verdict of ["CONFIRMED", "PLAUSIBLE", undefined]) {
+        const [f] = toFindings({ findings: [{ file: "a.ts", line: 1, summary: "s", severity: given, verdict }] }, "claude");
+        assert.equal(f.severity, posted);
+      }
+    });
+  }
+
+  test("a missing severity falls back to the verdict", () => {
+    assert.equal(givenSeverity(undefined), null);
+    assert.equal(severityFor({ summary: "s", verdict: "CONFIRMED" }), "high");
+    assert.equal(severityFor({ summary: "s", verdict: "PLAUSIBLE" }), "medium");
+    assert.equal(severityFor({ summary: "s" }), "medium");
+  });
+
+  test("an unknown severity falls back to the verdict", () => {
+    for (const odd of ["high", "IMPORTANT", "critical", "", "constructor", "toString"]) {
+      assert.equal(givenSeverity(odd), null, odd);
+      assert.equal(severityFor({ summary: "s", severity: odd, verdict: "CONFIRMED" }), "high", odd);
+      assert.equal(severityFor({ summary: "s", severity: odd }), "medium", odd);
+    }
+    // A JSON payload is not type-checked: a non-string value is unknown too.
+    for (const odd of [1, null, true, {}]) {
+      assert.equal(givenSeverity(odd), null);
+      assert.equal(severityFor({ summary: "s", severity: odd as unknown as string }), "medium");
+    }
+  });
+});
+
+describe("planReview counts given and inferred severities", () => {
+  test("a generated-path finding keeps its given severity and counts as given", () => {
+    const ctx = parsePrContext("headsha", JSON.stringify([
+      { filename: "src/a.ts", patch: "@@ -1,1 +1,2 @@\n a\n+b" },
+      { filename: "vendor/x.ts", patch: "@@ -1,1 +1,2 @@\n a\n+b" },
+    ]));
+    const plan = planReview(
+      {
+        findings: [
+          { file: "vendor/x.ts", line: 2, summary: "g", severity: "important" },
+          { file: "src/a.ts", line: 2, summary: "n", severity: "nit" },
+          { file: "src/a.ts", line: 2, summary: "v", verdict: "CONFIRMED" },
+          { file: "src/a.ts", line: 2, summary: "u", severity: "blocker" },
+        ],
+      },
+      ctx,
+      { agent: "claude", generatedPaths: ["vendor/**"] },
+    );
+    assert.deepEqual(plan.findings.map((f) => f.severity), ["high", "low", "high", "medium"]);
+    assert.match(plan.humanSummary, /Severity source: 2 given/);
+    assert.match(plan.humanSummary, /2 \*\*inferred\*\* from its verdict/);
   });
 });
 
@@ -180,15 +243,46 @@ describe("buildHumanSummary", () => {
       { findings: [{ summary: "a", verdict: "CONFIRMED" }, { summary: "b" }] },
       "claude",
     );
-    const body = buildHumanSummary(findings, "high");
+    const body = buildHumanSummary(findings, "high", 2);
     assert.match(body, /2 findings/);
     assert.match(body, /1 high, 1 medium/);
-    assert.match(body, /inferred/);
+    assert.match(body, /Severity source: 0 given by the finding.s own `severity` field/);
+    assert.match(body, /2 \*\*inferred\*\* from its verdict/);
+    assert.match(body, /sort order, not a measurement/);
     assert.match(body, /Review effort level: `high`/);
   });
 
+  test("gives the count of given and of inferred severities", () => {
+    const findings = toFindings(
+      { findings: [{ summary: "a", severity: "important" }, { summary: "b", severity: "nit" }, { summary: "c" }] },
+      "claude",
+    );
+    const body = buildHumanSummary(findings, undefined, 1);
+    assert.match(body, /1 high, 1 medium, 1 low/);
+    assert.match(body, /Severity source: 2 given by the finding.s own `severity` field/);
+    assert.match(body, /1 \*\*inferred\*\* from its verdict/);
+  });
+
+  test("no longer says that ReportFindings carries no severity field", () => {
+    const findings = toFindings({ findings: [{ summary: "a", severity: "important" }] }, "claude");
+    const body = buildHumanSummary(findings, undefined, 0);
+    assert.doesNotMatch(body, /carries no\s+severity field/);
+    assert.match(body, /Severity source: 1 given/);
+    assert.match(body, /0 \*\*inferred\*\*/);
+    assert.doesNotMatch(body, /sort order/, "nothing inferred, so no caveat");
+  });
+
+  test("refuses an inferred count outside 0 to the number of findings", () => {
+    const findings = toFindings({ findings: [{ summary: "a" }] }, "claude");
+    for (const bad of [-1, 2, 0.5, Number.NaN]) {
+      assert.throws(() => buildHumanSummary(findings, undefined, bad), RangeError, String(bad));
+    }
+  });
+
   test("empty findings still render a body", () => {
-    assert.match(buildHumanSummary([], undefined), /No findings\./);
+    const body = buildHumanSummary([], undefined, 0);
+    assert.match(body, /No findings\./);
+    assert.doesNotMatch(body, /Severity source/);
   });
 });
 
