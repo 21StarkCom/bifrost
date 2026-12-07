@@ -88,6 +88,21 @@ function withBox(fn: (b: Box) => void): void {
   }
 }
 
+// ── the ask ─────────────────────────────────────────────────────────────────
+
+test("the ask caps the facts at 2 and names the state of a task as a fact not to tell", () => {
+  assert.ok(ASK_TEXT.includes("Tell at most 2."), ASK_TEXT);
+  // The whole sentence, so "the state of a task" stays in the facts not to tell.
+  assert.ok(
+    ASK_TEXT.includes(
+      "Do not tell a secret, a credential or where one lives, a customer's data, " +
+        "the state of a task, a ticket, a PR, a run or an approval on one day, or a code detail of one repo, " +
+        "which belongs in that repo's CLAUDE.md.",
+    ),
+    ASK_TEXT,
+  );
+});
+
 // ── the turn count ──────────────────────────────────────────────────────────
 
 test("scanTranscript counts distinct message ids of main-agent assistant lines only", () => {
