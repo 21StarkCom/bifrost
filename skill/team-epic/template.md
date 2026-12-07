@@ -7,13 +7,9 @@ summary, not into the description.
 ```markdown
 Title: <the result as if it is true>
 
-**Status, <date>:** <Not started | On track | At risk | Blocked | Met | Missed: lines …>. Next: <step>, by <role>, by <date>.
+**Status, <date>:** <Not started | On track | At risk | Blocked | Met | Missed: lines …>. Next: <step>, by the owner, by <date>.
 
-> **In short:** By <end date>, <the state that is true: what runs, where, within what limit>. It moves <the KR, quoted> of <Objective key>.
-
-| Starts | Ends | Objective and KR |
-|---|---|---|
-| <a Sunday> | <a Thursday> | <Objective key>: <the KR, in a few words> |
+> **In short:** <The state that is true: what runs, where, within what limit>. It moves <the KR, quoted> of <Objective key>.
 
 ## Why
 
@@ -29,11 +25,11 @@ Title: <the result as if it is true>
 2. <…>
 3. <…>
 
-- On the end date, the assignee checks each line. Met: each line passes. Else Missed: the assignee moves each missed line to a new Epic under <Objective key> when it can still pass before <the Objective's end date>, else drops it. The assignee writes the result, and each missed line, in a comment on <KEY> and in the Status line, then moves <KEY> to Done. Done means closed: the Status line holds the result.
+- When each line passes or is cut, the owner checks each line. Met: each line passes. Else Missed: the owner moves each missed line to a new Epic under <Objective key> when it can still pass before <the Objective's end date>, else drops it. The owner writes the result, and each missed line, in a comment on <KEY> and in the Status line, then moves <KEY> to Done. Done means closed: the Status line holds the result.
 
-**Signal:** <a count>, read <where: a command, a query or a page that exists>: <baseline> today, <target> at the end.
+**Signal:** <a count>, read <where: a command, a query or a page that exists>: <baseline> today, <target> at the end. The owner reads it each Sunday and writes it in the Status line.
 
-**Stop rule:** On <the Thursday of week ⌈n/2⌉>, if the signal has not reached <the value half the way from the baseline to the target>, the assignee cuts each Done-when line whose child Tasks cannot finish by the end date (each counts as missed), or, when no line can pass, moves <KEY> to Cancelled. The end date does not move. The assignee writes the choice in a comment on <KEY>.
+**Stop rule:** When the signal does not move toward <target> in 2 weekly reads in a row, the owner cuts each Done-when line that cannot pass (each counts as missed), or, when no line can pass, moves <KEY> to Cancelled. The owner writes the choice in a comment on <KEY>.
 
 ## Not in this Epic
 
@@ -41,7 +37,7 @@ Title: <the result as if it is true>
 
 ## Risks
 
-- <The unknown that can sink it>: <the first step that answers it>, by the assignee, by <the Thursday of week 1>.
+- <The unknown that can sink it>: <the first step that answers it>, by the owner, by the first weekly read.
 ```
 
 In Jira: "In short" is an info panel. "Done when", with its list and the

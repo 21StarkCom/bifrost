@@ -12,6 +12,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - Retired the Gru family from stark-ops (gru, super-gru, minion, agnes, stark-run-list, the stark-progress mod); stark-factory replaces it. stark-ops 0.73.0.
 
 ### Fixed
+<!-- idun:pr-merge pr=622 runId=622 sha=19cd8bda -->
+- `team-epic` has no planned dates and stops on a flat signal in 2 weekly reads; EI Size means complexity, not time (team-plan 0.3.0).
 <!-- idun:pr-merge pr=621 runId=621 sha=8775f164 -->
 - team-epic and team-objective cold-read gate writes at zero blockers; each defect is fixed or listed as a known gap; team-objective caps at 3 rounds (team-plan 0.2.6)
 <!-- idun:pr-merge pr=620 runId=620 sha=cec1d13a -->
