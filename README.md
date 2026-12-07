@@ -84,7 +84,6 @@ These steps run on a new Mac with no Homebrew, as checked on macOS 27. Skip each
    git config --global user.email "<your GitHub email>"
    ```
 
-   For Codex workers, also install Codex and sign in: `brew install --cask codex`, then `codex login` (`codex login --device-auth` on a machine with no browser).
 1. Install it:
 
    ```
@@ -106,6 +105,8 @@ These steps run on a new Mac with no Homebrew, as checked on macOS 27. Skip each
 
    With the GitHub CLI option at `gh`, `ghx` is optional: without it, an Orchestrator skips the branch cleanup at the end of its run. Add `GetEvinced/tap/slackctl` for the Slack List. A formula of the same name from `21StarkCom/tap` blocks its install: run `brew uninstall <formula>` first. A worker opens its tab in cmux, or else in tmux: with no cmux, start each worker from inside a tmux session.
 
+   For Codex workers, install Codex from npm and sign in: `npm install -g @openai/codex`, then `codex login` (`codex login --device-auth` on a machine with no browser). Do not use the Homebrew cask: on a clean Mac its `codex-code-mode-host` hung, and each tool call failed with `gRPC code-mode host timed out waiting for session opening response`.
+
    Then give ticketctl a sign-in for your tracker. Make a key on the tracker's own page, and write it to the `key_file` that `~/.config/ticketctl/config.toml` names, at mode 0600:
 
    - **Jira:** make an API token at `https://id.atlassian.com/manage-profile/security/api-tokens`. The file holds two lines: `JIRA_EMAIL=<your Atlassian email>` and `JIRA_READ_PAT=<the token>`.
@@ -119,11 +120,11 @@ These steps run on a new Mac with no Homebrew, as checked on macOS 27. Skip each
    ```
    brew install GetEvinced/tap/idun GetEvinced/tap/agent-seats
    idun agents sync --yes
-   agent-seats codex add <name> --auth-file ~/.codex/auth.json
+   agent-seats codex add <name>
    agent-seats codex use <name>
    ```
 
-   agent-seats keeps the login in your login keychain. Over SSH the keychain is locked: run `security unlock-keychain` in the session that starts tmux, since each worker inherits the session of the tmux server.
+   `agent-seats codex add` signs in with your browser again, so the account has its own login. Do not give it `--auth-file ~/.codex/auth.json`: two clients that share one login spend each other's refresh token. agent-seats keeps the login in your login keychain. Over SSH the keychain is locked: run `security unlock-keychain` in the session that starts tmux, since each worker inherits the session of the tmux server.
 
 On Claude, a factory worker asks the operator its questions in the Interview pane (its `ask` tool) and keeps working; on Codex, or with no pane, it ends its message on a `Needs you` line. [The charter](plugins/stark-factory/docs/charter.md#ask) holds the rule.
 
