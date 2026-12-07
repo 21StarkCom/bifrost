@@ -46,6 +46,11 @@ export interface ReportFinding {
   failure_scenario?: string;
   category?: string;
   verdict?: "CONFIRMED" | "PLAUSIBLE" | string;
+  /**
+   * The reviewer's own severity: `important`, `pre_existing` or `nit` from
+   * Claude Code, or a `Severity` word (`rules_audit.ts`, `/stark-build`).
+   */
+  severity?: "important" | "pre_existing" | "nit" | Severity | string;
   outcome?: "fixed" | "skipped" | "no_change_needed" | string;
   /** A proposed fix, for producers that carry one (`rules_audit.ts`). */
   fix?: string;
@@ -60,13 +65,42 @@ const AGENTS: readonly AgentName[] = ["claude", "codex", "gemini"];
 const TITLE_MAX = 120;
 
 /**
- * `ReportFindings` carries no severity field, so severity is INFERRED from
- * `verdict`. The review body says so explicitly — an inferred severity that
- * reads as measured is exactly the kind of false precision the review prompts
- * ban.
+ * Each known `severity` value, and the `Severity` it posts as. Claude Code's
+ * `ReportFindings` gives the first three; a producer that already speaks
+ * `Severity` (`rules_audit.ts`, `/stark-build`) gives one of the last four,
+ * which posts as written.
+ */
+const GIVEN_SEVERITY: ReadonlyMap<unknown, Severity> = new Map<unknown, Severity>([
+  ["important", "high"],
+  ["pre_existing", "medium"],
+  ["nit", "low"],
+  ["critical", "critical"],
+  ["high", "high"],
+  ["medium", "medium"],
+  ["low", "low"],
+]);
+
+/**
+ * The `Severity` of an entry's own `severity` field, or `null` when the field
+ * is absent or holds a value that `GIVEN_SEVERITY` does not know.
+ */
+export function givenSeverity(severity: unknown): Severity | null {
+  return GIVEN_SEVERITY.get(severity) ?? null;
+}
+
+/**
+ * The fallback for an entry with no known `severity`: severity is INFERRED
+ * from `verdict`. The review body counts these apart from the given ones — an
+ * inferred severity that reads as measured is exactly the kind of false
+ * precision the review prompts ban.
  */
 export function severityFromVerdict(verdict: string | undefined): Severity {
   return verdict === "CONFIRMED" ? "high" : "medium";
+}
+
+/** An entry's severity: its own `severity` field when known, else its verdict's. */
+export function severityFor(f: ReportFinding): Severity {
+  return givenSeverity(f.severity) ?? severityFromVerdict(f.verdict);
 }
 
 /** Title: `short_summary` when present, else `summary` truncated to one line. */
@@ -122,7 +156,7 @@ export function toFinding(
     id: findingId(domain, agent, title),
     domain,
     agent,
-    severity: severityFromVerdict(f.verdict),
+    severity: severityFor(f),
     file,
     line: anchored ? line : null,
     title,
@@ -561,13 +595,24 @@ export function generatedPathPreamble(split: GeneratedSplit): string {
   ].join("\n");
 }
 
-/** Human-facing preamble for the review body. */
+/**
+ * Human-facing preamble for the review body.
+ *
+ * `inferred` is how many of `findings` took their severity from `verdict`
+ * rather than from their own `severity` field: the body gives both counts.
+ */
 export function buildHumanSummary(
   findings: Finding[],
   level: string | undefined,
+  inferred: number,
   agent: AgentName = findings[0]?.agent ?? "claude",
   generated?: GeneratedSplit,
 ): string {
+  if (!Number.isInteger(inferred) || inferred < 0 || inferred > findings.length) {
+    throw new RangeError(
+      `buildHumanSummary: inferred must be a whole number from 0 to ${findings.length}, got ${inferred}`,
+    );
+  }
   const bySeverity = new Map<Severity, number>();
   for (const f of findings) {
     bySeverity.set(f.severity, (bySeverity.get(f.severity) ?? 0) + 1);
@@ -582,11 +627,17 @@ export function buildHumanSummary(
     `Review model: ${agent}. Posted through the operator's gh login.`,
     "",
     counts ? `Severity mix: ${counts}.` : "No findings.",
-    "",
-    "Severity is **inferred** from each finding's verdict " +
-      "(`CONFIRMED` → high, otherwise medium) — `ReportFindings` carries no " +
-      "severity field. Treat it as a sort order, not a measurement.",
   ];
+  if (findings.length > 0) {
+    lines.push(
+      "",
+      `Severity source: ${findings.length - inferred} given by the finding's own \`severity\` ` +
+        "field (`important` → high, `pre_existing` → medium, `nit` → low; " +
+        "`critical`, `high`, `medium` and `low` as written), " +
+        `${inferred} **inferred** from its verdict (\`CONFIRMED\` → high, otherwise medium).` +
+        (inferred > 0 ? " Treat an inferred severity as a sort order, not a measurement." : ""),
+    );
+  }
   if (level) lines.push("", `Review effort level: \`${level}\`.`);
   if (generated) {
     const preamble = generatedPathPreamble(generated);
@@ -623,8 +674,10 @@ export function planReview(
   const patterns = [...opts.generatedPaths];
   const entries: GeneratedEntry[] = [];
   const findings: Finding[] = [];
+  let inferred = 0;
   for (const raw of payload.findings ?? []) {
     const f = toFinding(raw, opts.agent, ctx.anchorable);
+    if (givenSeverity(raw.severity) === null) inferred++;
     const pattern = matchGeneratedPath(f.file, patterns);
     if (pattern === null) {
       findings.push(f);
@@ -651,7 +704,7 @@ export function planReview(
     inlineEligibleFiles: new Set(
       [...ctx.changedFiles].filter((file) => matchGeneratedPath(file, patterns) === null),
     ),
-    humanSummary: buildHumanSummary(findings, payload.level, opts.agent, generated),
+    humanSummary: buildHumanSummary(findings, payload.level, inferred, opts.agent, generated),
     generated,
   };
 }
@@ -883,6 +936,12 @@ here while git would match it at any depth. That divergence is deliberate, and
 every pattern it applies to is listed in the JSON summary as
 \`generatedPathSplit.rootAnchored\` — pass \`--add-generated-paths '**/<pat>'\`
 when the repo really meant any depth.
+
+Each finding posts at its own \`severity\` field: important → high,
+pre_existing → medium, nit → low, and critical, high, medium or low as
+written. A finding with no such field, or another value, takes its severity
+from \`verdict\` (CONFIRMED → high, otherwise medium), and the review body
+counts those apart as inferred.
 
 The review is posted as event=COMMENT through the existing gh login.
 The agent selects model attribution only; it never changes authentication.`;
