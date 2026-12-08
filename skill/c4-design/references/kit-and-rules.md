@@ -19,7 +19,7 @@ Do not edit that copy: the next build writes it again, and rule R8 fails on a ch
 | `component`      | 3         | box     | inside one of the five container kinds  |
 
 The five container kinds are `container`, `webApp`, `mobileApp`, `database` and `queue`. The kit sets the
-colours: the C4 roles of the draupnir house theme, a blue scale with the theme's neutral for an external system,
+colours: the C4 roles of the house theme of the design system, a blue scale with the theme's neutral for an external system,
 not the classic C4 palette. A model sets no colour.
 
 ## Deployment node kinds

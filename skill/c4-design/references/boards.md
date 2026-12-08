@@ -5,7 +5,7 @@ Read from [the c4-design skill](../SKILL.md#code-keys-flows-deployments-and-logo
 A **board** is a page of the floorplan studio. It shows one document of the repo, an odin playbook or a design spec,
 as a flow, or the code of one C4 element ([below](#the-board-of-a-c4-element)). The operator walks it, comments on it
 and changes it. A board is not the C4 model: a change of a container, a system or a relationship stays in the loop of
-the skill. The designs are in draupnir: `docs/specs/2026-11-22-boards-spec.md`, `docs/specs/2026-12-01-flow-review-spec.md`
+the skill. The designs are in design-system: `docs/specs/2026-11-22-boards-spec.md`, `docs/specs/2026-12-01-flow-review-spec.md`
 for a design as a flow chart with a review, and `docs/specs/2026-12-04-board-kinds-spec.md` for the kinds of board.
 
 ## The kinds of board

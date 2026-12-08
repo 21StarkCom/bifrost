@@ -11,8 +11,8 @@ relative to the vault-docs clone, `~/Code/Vaults/vault-docs`.
   sections, the cards that each section follows, and a checklist.
 - A card holds one rule: its Rule, Why, Evidence, Do, Don't, Check and
   Exceptions, and, where they apply, its Conflict, WCAG floor and Draupnir
-  part. The cards are in `principles/`, `foundations/`, `patterns/`
-  and `content/`.
+  part (the cards keep that heading). The cards are in `principles/`,
+  `foundations/`, `patterns/` and `content/`.
 
 ## 1. Build the page
 
@@ -28,8 +28,8 @@ Follow the steps of "A landing page" under "How a builder uses the bible" in
    `../patterns/primary-cta.md` is `design-bible/patterns/primary-cta.md`.
    Follow each card's Rule, Do and Don't. Skip a card that the playbook marks
    for a case your page does not have, such as a form.
-3. Where a pattern card names a draupnir part, start from that part. Find it
-   with the `search` tool of the `stark-draupnir` MCP server.
+3. Where a pattern card names a design-system part, start from that part. Find it
+   with the `search` tool of the `design-system` MCP server.
 4. Take the colors, the fonts and the mood from the brand theme. A card never
    sets them.
 5. When two sources on a card disagree, the lower tier number wins, by the

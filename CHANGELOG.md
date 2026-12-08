@@ -61,6 +61,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - stark-factory now ships as its own plugin (0.6.0) with dependencies on its progress pane and Interview mod, three user options, and a `/stark-factory-doctor` setup check.
 
 ### Added
+<!-- idun:pr-merge pr=629 runId=629 sha=699f6eb9 -->
+- Skills, fact-routing fallback slugs and the floorplan kit now name `design-system` in place of `draupnir`; `stark-design` 0.7.1, `stark-ops` 0.74.1.
 <!-- idun:pr-merge pr=624 runId=624 sha=6983efe0 -->
 - README's stark-factory section names each setup step a clean Mac needs: Homebrew, Claude Code, git identity, npm Codex, tmux, tracker key, repo clone, and agent-seats.
 <!-- idun:pr-merge pr=626 runId=626 sha=ef6df41c -->
