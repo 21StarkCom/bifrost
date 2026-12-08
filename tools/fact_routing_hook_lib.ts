@@ -191,7 +191,7 @@ export const SCAFFOLD_NAMES: ReadonlySet<string> = new Set(["contributing", "ind
  *  corpus is checked out it matches a slug only once the corpus has its
  *  folder; memory_tidy unions this list with the corpus and always matches it. */
 export const FALLBACK_SLUGS: readonly string[] = [
-  "21stark", "alfred", "apple-developer", "atlas", "bifrost", "draupnir",
+  "21stark", "alfred", "apple-developer", "atlas", "bifrost", "design-system",
   "ev-infra-group", "folkvang", "frigg", "heimdall", "hermod", "homebrew-tap",
   "idun", "infra-ai-platform", "infra-sentinel", "kotodama", "lumiere", "meridian",
   "mimir", "mimir-automations", "mux-control", "nastrond", "plume", "sleipnir", "stark-clickup",

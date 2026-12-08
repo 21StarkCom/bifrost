@@ -29,7 +29,7 @@ later runs.
   `PATH`. Else run `npx -p @21starkcom/tools -p playwright stark-eye`. An
   older `stark-eye` has no `measure --surface`.
 - The package is on GitHub Packages. `npx` needs the scope line and a token
-  with `read:packages` in `~/.npmrc`, as the "Install" section of draupnir's
+  with `read:packages` in `~/.npmrc`, as the "Install" section of design-system's
   README says. When it still fails, print `Missing: stark-eye` and the
   error, and stop.
 - When Playwright has no browser, run `npx playwright install chromium` in

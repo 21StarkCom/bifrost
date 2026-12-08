@@ -538,7 +538,7 @@ test('Done tickets last lists the done tickets at the bottom, kept in the store 
 
 test('each value of a detail line draws in its own color; a trouble count draws red, a zero count dim', () => {
   const keys = (line: string, done = false) => detailParts(line, done).map(p => [p.words, p.key ?? null, p.bold === true])
-  expect(keys('Pull request: draupnir#992')).toEqual([['Pull request: ', null, false], ['draupnir#992', 'pr', true]])
+  expect(keys('Pull request: odin#992')).toEqual([['Pull request: ', null, false], ['odin#992', 'pr', true]])
   expect(keys('In this step since 11:31.')).toEqual([['In this step since ', null, false], ['11:31', 'blue', true], ['.', null, false]])
   expect(keys('+1934 −476 in its worktree.')).toEqual([['+1934', 'green', true], [' ', null, false], ['−476', 'blocked', true], [' in its worktree.', null, false]])
   // A count of none draws dim, whatever its sign.

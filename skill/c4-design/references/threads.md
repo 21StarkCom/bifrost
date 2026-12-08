@@ -24,7 +24,7 @@ A **thread** is a talk between the operator and you on one element, on one view,
 with the design. The panel shows it in Discussion, and the default page of a board shows it as a comment. A thread
 waits for the operator when its last message is yours, and for you when it is the operator's. The design is in § 5 to
 § 7 of the floorplan spec `docs/specs/2026-11-13-flow-views-and-design-threads.md`, § D9 of the boards spec of
-draupnir for a document, and the board kinds spec of draupnir for a comment.
+design-system for a document, and the board kinds spec of design-system for a comment.
 
 1. **Ask.** Run `thread_post` with `dir`, `view`, `element` (leave it out for a thread on the view), a short
    `title` and `text` (1 to 2000 characters, plain text: no Markdown, links or code). It opens the thread and
@@ -112,7 +112,7 @@ draupnir for a document, and the board kinds spec of draupnir for a comment.
 
 A review asks the operator the open questions of a design on its board, each on the node that it is about. The
 review is the threads, with no other store. Only the classic board has the review bar: run a review there. The
-design is D7 and D9 of `docs/specs/2026-12-01-flow-review-spec.md` in draupnir.
+design is D7 and D9 of `docs/specs/2026-12-01-flow-review-spec.md` in design-system.
 
 1. **Start the studio here.** One studio hears one session: the session that asks starts the studio of its repo
    with `board_open` ([boards.md](boards.md#show-a-design-as-a-flow)), also when another studio runs. A session
