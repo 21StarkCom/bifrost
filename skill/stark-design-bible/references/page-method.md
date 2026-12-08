@@ -10,9 +10,9 @@ relative to the vault-docs clone, `~/Code/Vaults/vault-docs`.
 - `pages/<type>.md` is the playbook of one page type: the order of the
   sections, the cards that each section follows, and a checklist.
 - A card holds one rule: its Rule, Why, Evidence, Do, Don't, Check and
-  Exceptions, and, where they apply, its Conflict, WCAG floor and design-system
-  part. The cards are in `principles/`, `foundations/`, `patterns/`
-  and `content/`.
+  Exceptions, and, where they apply, its Conflict, WCAG floor and Draupnir
+  part (the cards keep that heading). The cards are in `principles/`,
+  `foundations/`, `patterns/` and `content/`.
 
 ## 1. Build the page
 

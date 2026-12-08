@@ -185,8 +185,8 @@ export const SCAFFOLD_NAMES: ReadonlySet<string> = new Set(["contributing", "ind
 
 /** The fleet slugs to match when no corpus checkout answers (CI, a fresh
  *  machine): a snapshot of the vault-ecosystem entity folders, plus
- *  `folkvang` and `mux-control` (formerly `hermod`), added by hand because
- *  the corpus has no folder for them yet.
+ *  `folkvang`, `mux-control` (formerly `hermod`) and `design-system`, added by
+ *  hand because the corpus has no folder for them yet.
  *  The hook reads this list only when the corpus yields no slugs, so where a
  *  corpus is checked out it matches a slug only once the corpus has its
  *  folder; memory_tidy unions this list with the corpus and always matches it. */
