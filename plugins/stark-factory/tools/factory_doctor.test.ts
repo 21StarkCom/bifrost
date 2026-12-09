@@ -97,7 +97,13 @@ test("one provider signs in with no --provider", () => {
 
 test("a valkyrie older than 0.32.0 is red on host contract 1: the orchestrator's watch passes --stall", () => {
   const lines = text(machine({ answers: { "valkyrie --version --json": { status: 0, stdout: '{"version":"0.31.0","contract":1}' } } }));
-  assert.ok(lines.includes("❌ valkyrie: the factory needs 0.32.0 or later with host contract 1. Fix: brew upgrade GetEvinced/tap/valkyrie"));
+  assert.ok(lines.includes("❌ valkyrie: the factory needs 0.32.0 or later with host contract 1 or 2. Fix: brew upgrade GetEvinced/tap/valkyrie"));
+});
+
+test("a valkyrie on host contract 2, which adds the agy runtime, is green, and its line names the contract", () => {
+  const m = machine({ answers: { "valkyrie --version --json": { status: 0, stdout: '{"version":"0.36.0","contract":2}' } } });
+  assert.ok(text(m).includes("✅ valkyrie 0.36.0: host contract 2"));
+  assert.deepEqual(red(m), []);
 });
 
 test("old tools, a missing sign-in and a wrong host contract are red, each with its fix", () => {
@@ -105,14 +111,14 @@ test("old tools, a missing sign-in and a wrong host contract are red, each with 
     answers: {
       "claude --version": { status: 0, stdout: "2.1.200 (Claude Code)" },
       "ticketctl user me --provider clickup": FAIL,
-      "valkyrie --version --json": { status: 0, stdout: '{"version":"0.29.0","contract":2}' },
+      "valkyrie --version --json": { status: 0, stdout: '{"version":"0.29.0","contract":3}' },
       "ticketctl repo info --json": { status: 0, stdout: JSON.stringify({ name: "bifrost", work_verbs: false }) },
     },
   });
   const lines = text(m);
   assert.ok(lines.includes("❌ claude 2.1.200: older than 2.1.287, which the panes need. Fix: claude update"));
   assert.ok(lines.some((l) => l.startsWith("❌ ticketctl: no clickup sign-in. Fix: set the sign-in of [clickup] in ")));
-  assert.ok(lines.includes("❌ valkyrie: the factory needs 0.32.0 or later with host contract 1. Fix: brew upgrade GetEvinced/tap/valkyrie"));
+  assert.ok(lines.includes("❌ valkyrie: the factory needs 0.32.0 or later with host contract 1 or 2. Fix: brew upgrade GetEvinced/tap/valkyrie"));
   assert.ok(lines.some((l) => l.startsWith('❌ repo map: bifrost has no ticket project. Fix: add "bifrost" = ')));
   assert.equal(red(m).length, 4);
 });
