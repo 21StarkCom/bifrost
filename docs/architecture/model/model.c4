@@ -178,7 +178,7 @@ model {
   slackctl = externalSystem 'slackctl' {
     description 'Makes, fills and shares the Slack Lists of the fleet tools, over the Slack package of tyr.'
     metadata {
-      fleetRepo 'slackctl'
+      fleetRepo 'slack-client'
     }
   }
 

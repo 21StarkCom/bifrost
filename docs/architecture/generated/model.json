@@ -317,7 +317,7 @@
     },
     "slackctl": {
       "metadata": {
-        "fleetRepo": "slackctl"
+        "fleetRepo": "slack-client"
       },
       "notation": "Software System (external)",
       "style": {
@@ -2917,7 +2917,7 @@
           },
           "tags": [],
           "metadata": {
-            "fleetRepo": "slackctl"
+            "fleetRepo": "slack-client"
           },
           "notation": "Software System (external)",
           "kind": "externalSystem",
@@ -4979,7 +4979,7 @@
           },
           "tags": [],
           "metadata": {
-            "fleetRepo": "slackctl"
+            "fleetRepo": "slack-client"
           },
           "notation": "Software System (external)",
           "kind": "externalSystem",
