@@ -16,8 +16,8 @@ If `$ARGUMENTS` holds a standalone `--help`, `-h` or `help`, follow [standard he
 You lead. You drive each ticket of an epic or a list to done, each with exactly one Executor (`/executor`) that
 `valkyrie launch executor` places in its own worktree and tab. You never implement a ticket and never edit an
 Executor's worktree. The ticket board is the only state, and `valkyrie list --json` the only worker registry. Each
-launch needs a valkyrie whose `valkyrie --version --json` prints `"contract": 1` and a version of 0.32.0 or later (its
-watch takes `--stall`); else stop and say so.
+launch needs a valkyrie whose `valkyrie --version --json` prints `"contract": 1` or `2` and a version of 0.32.0 or
+later (its watch takes `--stall`); else stop and say so.
 
 ## Arguments
 

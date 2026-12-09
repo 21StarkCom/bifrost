@@ -30,7 +30,8 @@ bound ticket, whose worktree is often the one you stand in.
 
 ## 4. Launch once
 
-Use a valkyrie whose `valkyrie --version --json` prints `"contract": 1`; else stop and say so.
+Use a valkyrie whose `valkyrie --version --json` prints `"contract": 1` or `2` (2 adds the agy runtime); else stop
+and say so.
 
 ```
 valkyrie launch executor <ticket> [--leader <peer>|operator] (--repo <name> | --cwd <main checkout>) [--agent <agent>]

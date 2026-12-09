@@ -25,7 +25,7 @@ reads ticketctl's map of that repo. It changes nothing.
 
 Checks: Claude Code 2.1.287+, the Interview mod (installed and enabled), Node
 24+, the plugin's options, gh's sign-in, ticketctl's providers and sign-ins, the
-repo's ticket map, valkyrie 0.32.0+ on host contract 1, ghx, slackctl (with
+repo's ticket map, valkyrie 0.32.0+ on host contract 1 or 2, ghx, slackctl (with
 slack_list on), jq, cmux or tmux, and, with codex on PATH, the Codex skill links
 in ~/.agents/skills, and, for each factory launcher, a selected (or pinned)
 agent-seats Codex account and a Codex model and effort that idun's config
@@ -62,6 +62,9 @@ export interface Line {
 }
 
 const ICON: Record<Mark, string> = { ok: "✅", bad: "❌", warn: "⚠️", na: "➖" };
+
+/** The host contracts of valkyrie the factory reads: 2 adds the agy runtime to 1 (idun `apps/valkyrie/docs/specs/host-contract.md`). */
+export const HOST_CONTRACTS = [1, 2] as const;
 
 export function formatLine(l: Line): string {
   return l.fix ? `${ICON[l.mark]} ${l.text}. Fix: ${l.fix}` : `${ICON[l.mark]} ${l.text}`;
@@ -170,9 +173,11 @@ export function runChecks(m: Machine): Line[] {
   else {
     const v = json(m.run("valkyrie", ["--version", "--json"]).stdout) as { version?: unknown; contract?: unknown } | null;
     const version = typeof v?.version === "string" ? v.version : "";
-    if (v?.contract === 1 && /^\d+\.\d+\.\d+$/.test(version) && versionAtLeast(version, [0, 32, 0])) {
-      ok(`valkyrie ${version}: host contract 1`);
-    } else bad("valkyrie: the factory needs 0.32.0 or later with host contract 1", "brew upgrade GetEvinced/tap/valkyrie");
+    // Contract 2 adds the agy runtime; the factory reads each field of 1 the same way, and takes an agy worker's null session.
+    const contract = HOST_CONTRACTS.find(c => c === v?.contract);
+    if (contract !== undefined && /^\d+\.\d+\.\d+$/.test(version) && versionAtLeast(version, [0, 32, 0])) {
+      ok(`valkyrie ${version}: host contract ${contract}`);
+    } else bad("valkyrie: the factory needs 0.32.0 or later with host contract 1 or 2", "brew upgrade GetEvinced/tap/valkyrie");
   }
 
   if (m.has("ghx")) ok("ghx: on PATH");
