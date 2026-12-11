@@ -12,10 +12,12 @@ pages say the same: of 101 NN/g pages, none is on interviews, surveys, usability
 
 The plan, in three parts:
 
-1. **More knowledge.** Add about 140 public pages on UX methods to the `design` doc set: the GOV.UK Service
-   Manual's sections on user research and on measuring success, 18F's 36 method cards, digital.gov's research
-   guides, about 40 more NN/g articles, and short summaries of SUS, SEQ, HEART and test sample sizes. Each
-   source has a clear licence.
+1. **More knowledge.** Harvest about 360 public pages on UX methods into the `design` doc set. A web survey
+   picked 11 sources whose licence allows a copy: the GOV.UK Service Manual's research and measuring
+   sections, 18F's 44 method cards and its UX and Product guides, the Victoria and Queensland design
+   playbooks, the UK Department for Education's research guidance, digital.gov, GDS blog posts, the Open
+   Practice Library, PostHog's metrics guides, and about 40 more NN/g articles. Closed sources (MeasuringU,
+   the HEART paper) come in only as short summaries in our own words.
 2. **Thirteen method playbooks** in `design-bible/methods/`: frame, desk research, research plan, interview, survey,
    synthesis, jobs, journey map, object model, task flow, usability test, success metrics and design review.
    Each says which steps an agent can do alone and which need real people. Each writes one file, such as

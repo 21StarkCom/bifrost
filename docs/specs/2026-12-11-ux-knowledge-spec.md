@@ -50,18 +50,36 @@ whole design job, for an agent and for the operator.
 
 ## The knowledge: sources for `design/`
 
-| Source | What | License (checked 2026-12-11) | Pages |
-|---|---|---|---|
-| `govuk-service-manual` (grows) | The sections "User research" and "Measuring success" | OGL v3.0 (`gov.uk/help/terms-conditions`). `robots.txt` allows `/service-manual/`. | +41 |
-| `18f-methods` (new) | 18F's method cards: Discover, Decide, Make, Validate | CC0 1.0 (`LICENSE.md` of `18F/methods`). The site is gone; the repo is archived since 2024-05-31. Harvest the repo files. | 36 |
-| `digital-gov` (new) | The guide series "research and collaboration" and "human-centered design" | "free of copyright" (`digital.gov/policies`), images excluded. `Crawl-delay: 10`. | about 20, unverified |
-| `nngroup` (grows) | Articles on research methods, tests, IA, journey maps and metrics | The terms that STARK-18913 checked | +40 |
-| `research/` (grows) | Summaries in our own words: SUS, UMUX-Lite, SEQ, HEART, test sample size, card sort and tree test | No text of a paper | +6 |
+A web survey of 2026-12-11 read the license page and `robots.txt` of each candidate. The table keeps each
+source whose license allows a copy and whose `robots.txt` allows our reader.
 
-- unverified: the count of digital.gov guide pages. Check: the page list of slice S1. If the series hold no
-  method pages, drop the source and say so in `raw/design/dropped.tsv`.
+| Source | Tier | What | License (checked 2026-12-11) | Pages |
+|---|---|---|---|---|
+| `govuk-service-manual` (grows) | 2 | The sections "User research" and "Measuring success" | OGL v3.0 (`gov.uk/help/terms-conditions`). `robots.txt` allows `/service-manual/`. | +41 |
+| `18f-methods` (new) | 2 | 18F's method cards: Discover, Decide, Make, Validate | CC0 1.0 (`LICENSE.md` of `18F/guides`, folder `content/methods`). The site is gone. This repo is live (last push 2026-07-04); the older `18F/methods` is archived. Harvest the repo files. | 44 |
+| `18f-guides` (new) | 2 | 18F's UX Guide and Product Guide: research plan, interview guide, consent, usability tests | CC0 1.0 (`LICENSE.md` of `18F/guides`, folders `content/ux-guide` and `content/product`). Harvest the repo files. | 58 |
+| `vic-hcd` (new) | 2 | The Victoria Human-Centred Design Playbook: 26 methods and 16 outputs (personas, journey map, service blueprint, sitemap) | CC BY 4.0 (`vic.gov.au/copyright`). `Crawl-delay: 2`. PDFs are disallowed: harvest the HTML pages only. | about 42 |
+| `qld-playbook` (new) | 2 | The Queensland Digital Service Design Playbook: 23 plays (problem, success measures, critique, blueprint) | CC BY 4.0 on `qld.gov.au/legal/copyright`. | 23 |
+| `dfe-user-research` (new) | 2 | The UK Department for Education's user research guidance: plans, consent, recruiting, incentives, surveys | OGL v3.0 (the footer). `Allow: /`. | about 14 |
+| `digital-gov` (new) | 2 | The guide series "research and collaboration" and "human-centered design" | "free of copyright" (`digital.gov/policies`), images excluded. `Crawl-delay: 10`. | about 20 |
+| `nngroup` (grows) | 1 | Articles on research methods, tests, IA, mental models, card sorts, tree tests, journey maps and metrics | The terms that STARK-18913 checked | +40 |
+| `gds-blogs` (new) | 3 | The method posts of `userresearch.blog.gov.uk` and `designnotes.blog.gov.uk`: card sorts, tree tests, affinity sorts, crits | OGL v3.0 (the footer). | about 30 of 170 |
+| `open-practice-library` (new) | 3 | The UX practices of the Open Practice Library: jobs to be done, personas, affinity maps, tests | CC BY 4.0 (the page footer). No `robots.txt`. | about 25 of 268 |
+| `posthog` (new) | 3 | PostHog's guides on product metrics and surveys: activation, guardrail metrics, NPS, CSAT, CES, survey questions | MIT, for the `/contents/` folder of `PostHog/posthog.com` only. Harvest the repo files. A vendor view. | about 15 of 35 |
+| `research/` (grows) | 1 | Summaries in our own words: SUS, UMUX-Lite, SEQ, HEART, test sample size, severity ratings | No text of a paper | +6 |
+
+The total is about 360 pages: the doc set grows from 653 to about 1,000.
+
+- unverified: the license of `qld-playbook`. The pages are on `forgov.qld.gov.au`, and the license page names
+  `qld.gov.au`. Check: in S1, read the copyright link of a `forgov` page. If it names no license, drop the
+  source and add a row to `raw/design/dropped.tsv`.
+- unverified: the counts marked "about". Check: the page lists of S1. If a source holds no method pages, drop
+  it and add a row to `raw/design/dropped.tsv`.
 - S1 checks each license again on the day of the harvest, as STARK-18913 did. A source that fails goes to
   `raw/design/dropped.tsv` with its reason.
+- Each CC BY, OGL and MIT source gets its license and its attribution line in `raw/design/README.md`.
+- The closed sources fill the gaps of the open ones only as summaries in our own words: MeasuringU for SEQ,
+  UMUX-Lite and sample sizes, and the HEART paper for metrics.
 - Each new topic gets a row in the "Where to look" table of `design/ATLAS.md`.
 
 ## The playbooks: `design-bible/methods/`
@@ -146,7 +164,7 @@ step 7 of the loop).
 
 | # | Slice | Repo | After | Done when |
 |---|---|---|---|---|
-| S1 | The page lists and license checks of the 5 sources of "The knowledge" | vault-docs | — | Each source has its page list in `raw/design/`, or a row in `dropped.tsv`. |
+| S1 | The page lists and license checks of the 11 harvested sources of "The knowledge" | vault-docs | — | Each source has its page list in `raw/design/`, or a row in `dropped.tsv`. |
 | S2 | Harvest, recipe, rebuild, "Where to look" rows, 20 eval questions | vault-docs | S1 | The PR gives the eval numbers of "Proof", with a second pass on a miss. The lint passes. |
 | S3 | The 6 research summaries, the lint for `methods/`, the "design job" section of `ATLAS.md` | vault-docs | S2 | The lint checks a method file, and its tests cover each section rule. |
 | S4 | The methods `frame`, `desk-research`, `research-plan`, `interview`, `survey`, `synthesis`, `jobs` | vault-docs | S3 | The lint passes on each file. |
@@ -178,9 +196,14 @@ Each one can be undone.
 
 - A vault of its own, `vault-design`: move `design/`, `raw/design/`, `design-bible/` and the lint as one unit.
 - More methods: a diary study, contextual inquiry, A/B tests, a design sprint, a service blueprint.
-- GitLab's UX research handbook: its `LICENSE` names only the software. Ask GitLab, or take it as
-  summaries in our own words.
-- Paid sources (MeasuringU, Baymard) as summaries in our own words.
+- GitLab's UX research handbook: its footer says "All Rights Reserved", and its `LICENSE` names only the
+  software. Ask GitLab, or take it as summaries in our own words.
+- Sources whose license bars a copy (IxDF, the Atlassian Team Playbook, IDEO's Design Kit, MIT OCW 6.831,
+  Ontario's playbook, Microsoft Inclusive Design), as summaries in our own words.
+- The UXPA Usability Body of Knowledge: CC BY-SA 3.0, but its `robots.txt` blocks AI readers.
+- Wikipedia's method articles (CC BY-SA 4.0): uneven, and a copy must keep the same license.
+- GrowthBook's docs on A/B tests (MIT), with an A/B test method.
+- Paid sources (MeasuringU, Baymard) beyond the summaries of `research/`.
 - A tool to recruit people, or a panel of testers.
 - Native mobile apps, and the Apple and Android guidance beyond the summaries of today.
 - A wiring from `success-metrics` to an analytics tool. The `ga4` doc set holds the GA4 docs today.
