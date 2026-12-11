@@ -16,7 +16,7 @@ The plan, in three parts:
    Manual's sections on user research and on measuring success, 18F's 36 method cards, digital.gov's research
    guides, about 40 more NN/g articles, and short summaries of SUS, SEQ, HEART and test sample sizes. Each
    source has a clear licence.
-2. **Twelve method playbooks** in `design-bible/methods/`: frame, research plan, interview, survey,
+2. **Thirteen method playbooks** in `design-bible/methods/`: frame, desk research, research plan, interview, survey,
    synthesis, jobs, journey map, object model, task flow, usability test, success metrics and design review.
    Each says which steps an agent can do alone and which need real people. Each writes one file, such as
    `jobs.md` or `test-report.md`.

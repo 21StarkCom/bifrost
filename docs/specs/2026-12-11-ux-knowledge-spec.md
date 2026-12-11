@@ -31,7 +31,7 @@ whole design job, for an agent and for the operator.
 | Phase | The question | Today | This spec adds (`design-bible/methods/`) |
 |---|---|---|---|
 | Frame | Which problem, for whom, and what is success? | nothing | `frame` |
-| Discover | What do the users do and need today? | nothing | `research-plan`, `interview`, `survey`, `synthesis` |
+| Discover | What do the users do and need today? | nothing | `desk-research`, `research-plan`, `interview`, `survey`, `synthesis` |
 | Define | Which jobs, how often, and which journey? | jobs from the task | `jobs`, `journey-map` |
 | Structure | Which objects, names, navigation and flows? | the navigation cards | `object-model`, `task-flow` |
 | Shape | What does each screen hold, and how does it look? | 44 cards, 4 playbooks, the loop | nothing |
@@ -80,11 +80,12 @@ A method playbook is one Markdown file, hand-written, checked by the lint. Its `
 | `Evidence` | Quotes from `design/`, in the format of a card, with one item 10 years old or newer. |
 | `Pitfalls` | The faults that a new designer makes, each with its fix. |
 
-The first 12 methods:
+The first 13 methods:
 
 | Method | Writes | Its core |
 |---|---|---|
 | `frame` | `frame.md` | Problem, users, goals, non-goals, anti-goals, the success measure, the constraints. |
+| `desk-research` | `desk-research.md` | What is known before people: web and document research, and a comparative analysis of similar products. Each claim gives its URL and date. An agent runs it alone. |
 | `research-plan` | `research-plan.md` | Research questions, a table of question to method, participants, the script. |
 | `interview` | `interviews/<n>.md` | Script, recruit, run, notes. Ask about past acts, not about wishes. |
 | `survey` | `survey.md` | Question design, the sample, the bias checks, the scoring. |
@@ -148,7 +149,7 @@ step 7 of the loop).
 | S1 | The page lists and license checks of the 5 sources of "The knowledge" | vault-docs | — | Each source has its page list in `raw/design/`, or a row in `dropped.tsv`. |
 | S2 | Harvest, recipe, rebuild, "Where to look" rows, 20 eval questions | vault-docs | S1 | The PR gives the eval numbers of "Proof", with a second pass on a miss. The lint passes. |
 | S3 | The 6 research summaries, the lint for `methods/`, the "design job" section of `ATLAS.md` | vault-docs | S2 | The lint checks a method file, and its tests cover each section rule. |
-| S4 | The methods `frame`, `research-plan`, `interview`, `survey`, `synthesis`, `jobs` | vault-docs | S3 | The lint passes on each file. |
+| S4 | The methods `frame`, `desk-research`, `research-plan`, `interview`, `survey`, `synthesis`, `jobs` | vault-docs | S3 | The lint passes on each file. |
 | S5 | The methods `journey-map`, `object-model`, `task-flow`, `usability-test`, `success-metrics`, `design-review` | vault-docs | S3 | The lint passes on each file. |
 | S6 | The skill's `method` mode and the loop's new rule for the jobs; a release of `stark-design` | bifrost | S4, S5 | `stark-design-bible method frame` writes `frame.md` on a test task. |
 | S7 | The two live proofs; the scope line of `design/ATLAS.md`; the design rows of `~/Code/REPOS.md` | vault-docs, idavoll | S1 to S6 | The proofs of "Proof" pass, with their reports on the PR. |
