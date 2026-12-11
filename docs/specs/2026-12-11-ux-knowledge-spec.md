@@ -1,6 +1,6 @@
 # UI and UX knowledge in the design vault — spec
 
-2026-12-11 · Aryeh Stark (drafted by Claude) · draft · ticket: STARK-22216 · epic: filed on approval · follows
+2026-12-11 · Aryeh Stark (drafted by Claude) · approved 2026-12-11 · ticket: STARK-22216 · epic: filed on approval · follows
 the agentic design bible spec (`2026-11-21-agentic-design-bible-spec.md`)
 
 ## Intent
