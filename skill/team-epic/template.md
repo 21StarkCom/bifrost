@@ -22,7 +22,8 @@ Title: <state of the system>
 2. <State and check that proves it.>
 3. <State and check that proves it.>
 
-**At close** When all lines pass or are cut, the owner checks each line. All pass means Met. Any cut means Missed.
+**At close** The owner checks each line against evidence for <Key Result period>. A late first pass counts as a cut.
+All lines passed in that period means Met. Any cut means Missed.
 The owner records the result and missed lines in Status and a comment, then marks this Epic Done.
 Move a missed line only if it advances an open Key Result within both its period and the Objective period.
 The owner puts eligible lines in a new Epic under <Objective key> and drops the rest.

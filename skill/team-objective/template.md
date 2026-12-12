@@ -2,7 +2,8 @@
 
 Keep the main view to one screen. Repeat rows for 2 to 4 Key Results
 (KRs). Omit “The count” for a measure that is not a sum. Omit empty
-“Bets” and “What changed” sections.
+“Bets” and “What changed” sections. Give the pair one row per distinct
+Key Result period. Score each row separately. Never pool periods.
 
 ```markdown
 Title: <outcome>
@@ -12,6 +13,8 @@ Title: <outcome>
 | Started | Ends | Type | Area |
 |---|---|---|---|
 | <date> | <date> | <Committed or Aspirational and exact pass rule> | <key and name> |
+
+**Overall result** <Pending until the final check, then Met or Missed>.
 
 ## The count
 <Formula and unit.> <Excluded items and reasons.> All else counts.
@@ -23,7 +26,8 @@ Title: <outcome>
 |---|---|---|---|---|
 | KR1 <measure> | <dates> | <limit> | <value> | <status> |
 | KR2 <measure> | <dates> | <limit> | <value> | <status> |
-| Pair <measure> | <dates> | <limit> | <value> | <status> |
+| Pair <measure> | <KR1 dates> | <limit> | <value> | <status> |
+| Pair <measure> | <KR2 dates> | <limit> | <value> | <status> |
 
 Each Sunday the assignee updates Now, its date and Status through the last complete day.
 Without a complete day in the period, leave Now and Status blank. State why.
@@ -37,8 +41,9 @@ For a risk or failed pair, the assignee posts the cause and next step in a comme
 ## Done when
 The assignee checks on <end date> or when all sources cover <last counted day>, whichever comes later.
 Keep this Objective In Progress until then. If data exceeds <lag>, the assignee <recovery action and escalation route>.
-Met requires <exact rule including the pair>. Otherwise mark Missed.
-The assignee posts numbers and commands in a comment, updates Status and moves this Objective to Done.
+Met requires <exact scoring rule> and a pass in every pair row. Otherwise mark Missed.
+The assignee records the overall result and each row's Status. Post the numbers and commands in a comment.
+Move this Objective to Done.
 <Who tracks the measure on the Area, when and where.>
 
 ## How to check

@@ -47,7 +47,8 @@ Read the parent Area, child Epics and live numbers.
    rounding rule per result. Use the same formula for baseline and result.
    Never change a target on rewrite. A new target needs a new Objective.
 2. Add one paired measure (“Pair”) that must hold while the result improves.
-   Cover each counted window. For sums, name every excluded item and why.
+   Score it separately for each counted window. For sums, name each
+   excluded item and why.
    Count everything else. Check for work moved outside the count.
 3. Committed requires every result and the pair. Aspirational requires
    at least 70% and the pair. State the exact scoring formula, including

@@ -96,7 +96,9 @@ Use [team-task](../team-task/SKILL.md) for a child Task.
    can pass, cancel the Epic and stop. Otherwise cut only lines that
    cannot pass. Each cut counts as missed. A date alone never stops it.
 9. **The end:** for an active Epic, when each line passes or is cut,
-   the owner checks each line. All pass means Met. Any cut means Missed.
+   the owner checks each line. Only evidence from the Key Result period
+   counts. Cut lines that first pass later. All pass means Met. Any cut
+   means Missed.
    Move a missed line to a new Epic under the same Objective only if
    it fits an open Key Result and can pass within both periods (rule 2).
    Otherwise drop it.
