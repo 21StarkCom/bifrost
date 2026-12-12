@@ -6,14 +6,18 @@ Read from [the Orchestrator skill](../SKILL.md#protocol).
 
 A `done` report and its sha are claims. Check each:
 
-1. `gh pr view <PR> --json state,mergeCommit,baseRefName`: `MERGED`, the reported sha, and the ticket's base (the
-   default branch unless the ticket names another).
-2. `gh api repos/<owner>/<repo>/compare/<sha>...<base> --jq .status` prints `identical` or `ahead`.
+1. `gh pr view <PR> --json state,mergeCommit,baseRefName`: `MERGED`, the reported sha, and the ticket's base: its
+   repo's run branch, or for a ticket that no run branch takes, the base (the default branch unless the ticket names
+   another).
+2. `gh api repos/<owner>/<repo>/compare/<sha>...<that base> --jq .status` prints `identical` or `ahead`. For a
+   `done … shipped <run PR url> <merge sha>`, run checks 1 and 2 on the run PR and its merge sha too, against the
+   base.
 3. `canonical_state` is `done` or `Closed` (`ticketctl task show --json --no-comments <ticket>`). In a repo whose done
-   is *released*, wait for the close and the version comment at the release's end. A `done … release deferred` passes
-   with the ticket in `review`; [Releases](../SKILL.md#releases) closes it.
+   is *released*, wait for the close and the version comment at the release's end. A `done … ship deferred` passes
+   with the ticket in `review`; [Ship](../SKILL.md#ship) closes it.
 4. The live check's run is on the PR (`gh pr view <PR> --comments`), with a second comment on the final head after a
-   `--fix` round. `verified none (<why>)`: judge the reason, and confirm on the merged PR alone.
+   `--fix` round. For a `shipped`, it is the full sweep on the run PR. A `ship deferred` has no live check: skip this
+   check. `verified none (<why>)`: judge the reason, and confirm on the merged PR alone.
 
 A release-only sub-ticket names its tag: check `git ls-remote --tags origin <tag>` in its repo, its version comment
 and its state. When a check fails, tell a live Executor what is missing. One that ended is a death, below, except that
@@ -26,8 +30,8 @@ never because a list misses it. One that reported `done` stops itself moments la
 
 - A dead Executor whose ticket is `done` or `Closed` is a missing report: confirm it and go on.
 - A dead Executor whose ticket is **still open is a death, even when its PR merged**. The one exception is a ticket
-  whose Executor reported `done … release deferred`: confirm that report by step 5, and go on. It waits on its repo's
-  release.
+  whose Executor reported `done … ship deferred`: confirm that report by step 5, and go on. It waits on its repo's
+  ship.
 
 Relaunch a death once, with step 3's line and the agent it had. A Claude relaunch re-enters the worktree as a new
 session: make the first contact again. A Codex relaunch exits 2 while its worktree or branch stands: a blocker, with

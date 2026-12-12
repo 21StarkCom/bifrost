@@ -382,8 +382,8 @@ word, a closed tab or a crash), so no one works on it. It wins over `HELD`,
 station it stopped at, in the graph too. Its badge is the gray of `NOT
 STARTED`, with no emoji: Orchestrator relaunches a death or blocks it, so it
 is not worth a look. A ticket at `merged` whose Executor reported `done …
-release deferred` stood down by design, and reads terminated too until
-Orchestrator's release closes it. Its detail says `Its worker's session ended at <HH:MM>.`
+ship deferred` stood down by design, and reads terminated too until
+Orchestrator closes it after its repo's ship. Its detail says `Its worker's session ended at <HH:MM>.`
 A relaunch writes a fresh heartbeat, and the row reads its live state again.
 A blocked or closed ticket keeps its state. A worker with no heartbeat (a
 Codex worker, or a session without the mod) never reads terminated. The

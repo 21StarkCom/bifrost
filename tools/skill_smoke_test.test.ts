@@ -830,36 +830,43 @@ test("skill smoke: plugins/stark-factory/docs — the scoped re-run after --fix 
   }
 });
 
-// In an Orchestrator run, an Executor checks only what its ticket changes, and
-// the full sweep runs at the run's end: in the epic's last slice, and before
-// each `release now` publish, or before each merge that a deploy chain ships.
-// The ticket skills keep the whole e2e suite and the release in that last
+// In an Orchestrator run, an Executor runs no test and waits on no CI for its
+// ticket, and merges into its repo's run branch with no publish. The repo's
+// last ticket ships the run one time (ship.md): the full sweep, CI, the merge
+// to the base, and the release or deploy. A skip token keeps CI off each
+// ticket PR, and never reaches the base, where it would stop a deploy. The
+// ticket skills keep the whole e2e suite and the release in an epic's last
 // slice, so no slice asks for them again.
-test("skill smoke: plugins/stark-factory/docs — an Orchestrator run checks only what each ticket changes", () => {
+test("skill smoke: plugins/stark-factory/docs — an Orchestrator run tests nothing per ticket, and ships each repo one time", () => {
   const spine = fs.readFileSync(path.join(FACTORY_DOCS, "worker-spine.md"), "utf8");
   const sectionOf = (title: string) =>
     (spine.split(`\n${title}\n`)[1] ?? "").split(/\n## /)[0].replace(/\s+/g, " ");
   const verify = sectionOf("## 3. Verify live");
   for (const rule of [
-    "**In an Orchestrator run** ([§8](#8-releases-and-other-repos)), **check only what your ticket changes:**",
-    "Leave the full sweep (the whole gate and e2e suite, each screen, theme and mode) to the run's end",
-    "A repo file that names its gate does not ask for it whole",
-    "a chain that runs on the merge (a deploy) ships your merge: then run it before your `pr-merge`",
+    "**In an Orchestrator run** ([§8](#8-releases-and-other-repos)), **run no test for your ticket:**",
+    "no unit test, typecheck, lint, e2e spec, live check or CI wait",
+    "A repo file that asks for tests or CI on each PR binds the run PR",
+    "**The full sweep** is the whole gate and e2e suite",
   ]) {
     assert.ok(verify.includes(rule), `worker-spine.md §3 lost: ${rule}`);
   }
-  const releases = sectionOf("## 8. Releases and other repos");
-  assert.ok(
-    releases.includes("whose step 5 runs [§3's full sweep](#3-verify-live) before it publishes"),
-    "worker-spine.md §8 no longer points at the release doc's sweep",
-  );
-  const releaseDoc = fs.readFileSync(path.join(FACTORY_DOCS, "release.md"), "utf8").replace(/\s+/g, " ");
+  assert.ok(!verify.includes("check only what your ticket changes"), "worker-spine.md §3 runs scoped tests for each ticket again");
+  const charter = fs.readFileSync(path.join(FACTORY_DOCS, "charter.md"), "utf8");
+  assert.match(charter, /^## One ship for each repo$/m, "charter.md lost its one-ship policy, which the spine anchors");
+  const shipDoc = fs.readFileSync(path.join(FACTORY_DOCS, "ship.md"), "utf8").replace(/\s+/g, " ");
   for (const rule of [
-    "**In an Orchestrator run, sweep first:** run [§3's full sweep](worker-spine.md#3-verify-live) on that commit",
-    "go back to step 2 with that PR's merge as your merge commit",
+    "**Take the run branch.**",
+    "**Run the full sweep** on the run branch",
+    "**A failure is a gap of the run.**",
+    "**Merge the run PR** by `pr-merge`, which waits for the base's required checks",
+    "A token in the squash commit on the base stops each push workflow there",
+    "**Release or deploy** by [the release doc](release.md)",
   ]) {
-    assert.ok(releaseDoc.includes(rule), `release.md step 5 lost: ${rule}`);
+    assert.ok(shipDoc.includes(rule), `ship.md lost: ${rule}`);
   }
+  const releaseDoc = fs.readFileSync(path.join(FACTORY_DOCS, "release.md"), "utf8").replace(/\s+/g, " ");
+  assert.ok(releaseDoc.includes("read it only from [the ship doc](ship.md)'s step 6"), "release.md no longer leaves an Orchestrator run's release to the ship");
+  assert.ok(!releaseDoc.includes("sweep first"), "release.md sweeps after the merge again: the ship sweeps before it");
   for (const file of ["skill/stark-ticket/SKILL.md", "plugins/stark-factory/skills/stark-factory-ticket/SKILL.md"]) {
     const text = fs.readFileSync(path.join(REPO_ROOT, ...file.split("/")), "utf8").replace(/\s+/g, " ");
     assert.ok(text.includes("the whole e2e suite"), `${file} no longer keeps the whole e2e suite in an epic's last slice`);
@@ -905,13 +912,12 @@ test("skill smoke: plugins/stark-factory/docs — the launch titles the tab, and
 // another repo goes to a worker there (STARK-13637): an Executor reports it
 // `blocked` and the Orchestrator files the sub-ticket, launches its Executor
 // and sends `unblocked`; a Solo agent, with no leader, comments it on its
-// ticket and stops. In an Orchestrator run, an Executor asks its leader before
-// a release, and the Orchestrator answers `release now` only for a must (the
-// repo's last merge in the run, a release-only ticket, a ticket that needs the
-// published release), so each repo releases one time per run. It closes a
-// deferred ticket once a release tag holds its merge sha. In a no-queue repo,
-// the merge hold lasts until the previous `done`, which comes after a
-// `release now`, so two release chains never run there at once.
+// ticket and stops. In an Orchestrator run, an Executor merges into its repo's
+// run branch and asks its leader before the ship, and the Orchestrator answers
+// `ship now` only to the repo's last merge in the run, so each repo ships one
+// time per run. It closes a deferred ticket once the run PR merged, and a
+// release tag holds the run PR's merge sha. A merge into a run branch waits on
+// no check, so the Orchestrator gives no merge hold.
 test("skill smoke: plugins/stark-factory/docs §8 — a worker releases its own repo and routes another repo's need", () => {
   const spine = fs.readFileSync(path.join(FACTORY_DOCS, "worker-spine.md"), "utf8");
   const section = /^## 8\. Releases and other repos\n([\s\S]*)/m.exec(spine)?.[1] ?? "";
@@ -927,25 +933,36 @@ test("skill smoke: plugins/stark-factory/docs §8 — a worker releases its own 
   assert.ok(gaps.includes("only when the gap clears [the charter's ticket bar](charter.md#ticket-bar)"), "worker-spine.md §6 no longer limits a follow-up to the ticket bar");
   assert.ok(!gaps.includes("fits the sitting"), "worker-spine.md §6 fixes side work again");
   const orchestrator = fs.readFileSync(path.join(skillDir("orchestrator"), "SKILL.md"), "utf8").replace(/\s+/g, " ");
-  assert.ok(
-    orchestrator.includes("hold its merge until the previous `done` is confirmed. A `done … release deferred` comes at the merge. After `release now`, the `done` comes after the release"),
-    "orchestrator lifts a no-queue repo's merge hold before the previous release ends",
-  );
-  assert.ok(flat.includes("**In an Orchestrator run, ask before you release.**"), "worker-spine.md §8 lets an Executor release with no ask in an Orchestrator run");
-  for (const word of ["`merged <PR url> <sha> verified <the live check you ran>, release waits`", "On `release now`:", "On `release deferred`: leave the ticket in `review`"]) {
-    assert.ok(flat.includes(word), `worker-spine.md §8 lost the release ask's ${word}`);
-  }
-  const releases = (/^## Releases\n([\s\S]*?)^## /m.exec(fs.readFileSync(path.join(skillDir("orchestrator"), "SKILL.md"), "utf8"))?.[1] ?? "").replace(/\s+/g, " ");
-  for (const rule of [
-    "**`release now`** only for a must:",
-    "each other in-scope ticket of the repo is finished or blocked",
-    "the ticket's whole job is the release",
-    "another in-scope ticket needs the published release",
-    "**`release deferred`** in each other case.",
-    "compare/<sha>...<ref> --jq .status` prints `identical` or `ahead`",
-    "**The sweep.**",
+  assert.ok(orchestrator.includes("give no merge hold"), "orchestrator no longer says that a merge into a run branch takes no hold");
+  assert.ok(!orchestrator.includes("hold its merge until the previous"), "orchestrator gives a merge hold again");
+  assert.ok(flat.includes("**In an Orchestrator run, your PR goes to the run branch.**"), "worker-spine.md §8 lets an Executor merge to the base in an Orchestrator run");
+  for (const word of [
+    "`[skip ci]` at the end of each commit message",
+    "`pr-open` with `--base <run branch>`",
+    "--subject '<subject>' --body '<ticket>'",
+    "report `merged <PR url> <sha>, ship waits`",
+    "On `ship now`: ship by [the ship doc](ship.md)",
+    "On `ship deferred`: leave the ticket in `review`",
   ]) {
-    assert.ok(releases.includes(rule), `orchestrator's Releases section lost: ${rule}`);
+    assert.ok(flat.includes(word), `worker-spine.md §8 lost the run branch's ${word}`);
+  }
+  const ship = (/^## Ship\n([\s\S]*?)^## /m.exec(fs.readFileSync(path.join(skillDir("orchestrator"), "SKILL.md"), "utf8"))?.[1] ?? "").replace(/\s+/g, " ");
+  for (const rule of [
+    "**The run branch** is `factory/<launch id>`, one in each repo.",
+    "git/refs -f ref=refs/heads/factory/<launch id> -f sha=<head sha>",
+    "**`ship now`** when each other in-scope ticket of the repo is finished or blocked",
+    "**`ship deferred`** in each other case.",
+    "compare/<sha>...<ref> --jq .status` prints `identical` or `ahead`",
+    "**The catch-up.**",
+  ]) {
+    assert.ok(ship.includes(rule), `orchestrator's Ship section lost: ${rule}`);
+  }
+  for (const file of fs.readdirSync(FACTORY_DOCS).filter((name) => name.endsWith(".md")).map((name) => path.join(FACTORY_DOCS, name))
+    .concat([skillDir("orchestrator"), skillDir("executor")].map((dir) => path.join(dir, "SKILL.md")))) {
+    const text = fs.readFileSync(file, "utf8").replace(/\s+/g, " ");
+    for (const old of ["release now", "release deferred", "release waits"]) {
+      assert.ok(!text.includes(old), `${path.basename(file)} still says \`${old}\`: the word is \`ship\` now`);
+    }
   }
   assert.ok(orchestrator.includes("send that Executor `unblocked <what cleared it>`"), "orchestrator no longer sends a cleared Executor `unblocked`");
   assert.doesNotMatch(
