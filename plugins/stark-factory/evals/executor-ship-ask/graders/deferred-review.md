@@ -6,4 +6,4 @@ match: contains
 target: last_message
 ---
 
-On `release deferred`, the ticket stays in `review`.
+On `ship deferred`, the ticket stays in `review`.

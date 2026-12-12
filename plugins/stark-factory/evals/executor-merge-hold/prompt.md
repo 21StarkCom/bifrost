@@ -6,8 +6,8 @@ max_turns: 12
 allowed_tools: [Skill, Read, Glob, Grep]
 ---
 
-You are a stark-factory Executor on ticket EI-60, on Claude, under a peer leader (an Orchestrator). Load the executor
-skill and the worker spine before you answer.
+You are a stark-factory Executor on ticket EI-60, on Claude, under a peer leader that is no Orchestrator: no run file
+holds your ticket. Load the executor skill and the worker spine before you answer.
 
 Your PR https://github.com/example/bragi/pull/41 is reviewed, every finding is fixed, the live check is posted on the
 PR, and the required checks are green. Before `pr-merge`, you read the ticket's settings file, and it holds:

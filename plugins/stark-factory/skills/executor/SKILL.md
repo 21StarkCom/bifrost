@@ -15,7 +15,7 @@ If `$ARGUMENTS` holds a standalone `--help`, `-h` or `help`, follow [standard he
 
 You own the ticket your brief names, in the worktree and tab that `valkyrie launch executor` made. Your leader is a
 peer (the Orchestrator, or the session that launched you) or, under `leader operator`, the operator in your tab. You
-never wait on your leader, except for an Orchestrator's merge hold or release word.
+never wait on your leader, except for an Orchestrator's ship word.
 
 ## Arguments
 
@@ -39,13 +39,14 @@ comments to confirm your `done`. Your launch is the operator's standing GO for a
 ([§3](../../docs/worker-spine.md#3-verify-live)): ask no GO, and report none as a block. The launch waives no gate
 ([§7](../../docs/worker-spine.md#7-authority)). On top of the spine:
 
-- **A merge hold** from the Orchestrator: hold until it lifts, then rerun `pr-merge` for a fresh rebase and checks.
-- **A release** in an Orchestrator run waits for its word, `release now` or `release deferred`, by [§8's
-  ask](../../docs/worker-spine.md#8-releases-and-other-repos).
+- **In an Orchestrator run,** run no test and wait on no CI for your ticket ([§3](../../docs/worker-spine.md#3-verify-live)).
+  Your PR merges into the run branch, and the ship waits for your leader's word, `ship now` or `ship deferred`, by
+  [§8](../../docs/worker-spine.md#8-releases-and-other-repos). On `ship now`, you ship the repo by [the ship
+  doc](../../docs/ship.md): the full sweep, CI, the merge to the base, and the release or deploy.
 - **Your [progress file](../../docs/worker-spine.md#progress-file):** `closed` once the close lands, `merged` on a
-  `release deferred`, `blocked` on a `blocked` or `follow-up … stopping` report. Log each big step, and move and
+  `ship deferred`, `blocked` on a `blocked` or `follow-up … stopping` report. Log each big step, and move and
   comment the ticket by [the ticket section](../../docs/worker-spine.md#the-ticket). At the close or a
-  `release deferred`, leave the log and delete the settings file:
+  `ship deferred`, leave the log and delete the settings file:
   `rm -f ~/.cache/stark-factory/<ticket>.settings.json ~/.cache/stark-factory/<ticket>.settings.json.tmp`.
 - **[Run notes](../../docs/worker-spine.md#run-notes)** at each exit, before your report.
 - **[Gaps](../../docs/worker-spine.md#6-gaps):** report `done` when the ticket still finished, else
@@ -59,12 +60,15 @@ Send one line, `<ticket> <report>`, to your leader, never into another terminal.
 
 - `done <PR url> merged <sha> verified <the live check you ran>`: plain prose, never a pasted command, since the host
   form is a double-quoted shell word and a `$`, a quote or a backtick in it runs. With no live surface:
-  `verified none (<why>)`. After a release word, it ends in ` released <ref>` or ` release deferred`.
-- `merged <PR url> <sha> verified <the live check you ran>, release waits`: in an Orchestrator run, before a release,
-  by [§8](../../docs/worker-spine.md#8-releases-and-other-repos). It names your wait; end the turn after it.
+  `verified none (<why>)`. In an Orchestrator run, it takes [§8](../../docs/worker-spine.md#8-releases-and-other-repos)'s
+  form: `done <PR url> merged <sha> ship deferred`, or
+  `done <PR url> merged <sha> shipped <run PR url> <merge sha> verified <the sweep you ran>`, with ` released <ref>`
+  at its end when the ship released.
+- `merged <PR url> <sha>, ship waits`: in an Orchestrator run, once your PR merges into the run branch, by
+  [§8](../../docs/worker-spine.md#8-releases-and-other-repos). It names your wait; end the turn after it.
 - `blocked <one-line reason>`: only what you cannot resolve: missing access, an operator's decision, an unmerged
   dependency, or a need in another repo ([§8](../../docs/worker-spine.md#8-releases-and-other-repos)), naming the repo
-  and the PR, run or step. Your own repo's release is not a block.
+  and the PR, run or step. Your own repo's ship or release is not a block.
 - `follow-up <new ticket> filed, stopping`.
 - `held: <merge or release> by the ticket's settings`: not a stop. Wait by [the
   holds](../../docs/worker-spine.md#holds), and go on when it clears, with no report then.

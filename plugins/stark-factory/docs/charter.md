@@ -47,6 +47,13 @@ A change is done when you ran the real thing (the CLI, the service, the API call
 did what the ticket says: post the command and its output on the PR. A unit test proves only itself. With no live
 surface, say so on the PR and name what you ran instead. Restore what it changes; name each write and the end state.
 
+## One ship for each repo
+
+In an Orchestrator run, each ticket merges into the run branch of its repo with no test, no CI run and no publish. The
+repo's last ticket ships the run one time: the full sweep, the live check of each ticket, CI, the merge to the base,
+and the release or deploy ([the ship doc](ship.md)). A repo text that asks for tests or CI on each PR binds the run PR:
+it is the one PR of the run that reaches the base. A ticket is done when its repo's ship is done.
+
 ## Review by change type
 
 - **Prose only** (docs, changelogs): no review.

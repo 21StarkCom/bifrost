@@ -28,8 +28,8 @@ after an `exited` line, with the names live then. Stop it once no Executor is li
 
 - **`prompt`:** read it once with `valkyrie read <name> --lines 40`, and act by [Keys](#keys).
 - **`idle`:** do not read its screen. Act on its last report or message by step 4. Leave it when it waits on you (a
-  merge hold, a question, a `release waits`) or named a wait since its last idle (CI, a review run, a
-  hold). Else send it one message:
+  question, a `ship waits`) or named a wait since its last idle (the ship's CI, a review run, a hold). Else send it
+  one message:
   `<ticket>: you went idle with the ticket open. Report your status in one line, then carry on with the next spine step.`
   A second unexplained idle on the same step is a blocker: escalate it.
 - **`exited`:** read [confirm.md](confirm.md#a-dead-executor).
@@ -63,11 +63,12 @@ wake, send the Escape key and the same question; then escalate. A held Executor 
 ## A lazy or held Executor
 
 - **Lazy:** it stops short with its ticket open: it asks for a GO its launch gave, offers the next spine step in place
-  of doing it, skips the review tier or the live check, or reports `done` with no merged PR. Send it one message that
+  of doing it, skips the review tier or the ship's sweep, or reports `done` with no merged PR. Send it one message that
   names the step and tells it to carry on. A second time on the same step is a blocker: escalate it.
+- **Slow:** in a run, it runs a test or waits on CI for its own ticket. Send it one message: the ship runs them
+  ([the spine's §3](../../../docs/worker-spine.md#3-verify-live)).
 - **Held:** `held: <merge or release> by the ticket's settings` waits on the operator. Do not stamp, nudge or escalate
-  it, and send no `unblocked`. On a no-queue repo, a `held: merge` gives its merge turn to the next Executor, and a
-  `held: release` keeps it. Name the Executors it holds in your report.
+  it, and send no `unblocked`. A held ship holds each deferred ticket of its repo: name them in your report.
 
 ## Keys
 

@@ -15,7 +15,9 @@ If `$ARGUMENTS` holds a standalone `--help`, `-h` or `help`, follow [standard he
 
 You lead. You drive each ticket of an epic or a list to done, each with exactly one Executor (`/executor`) that
 `valkyrie launch executor` places in its own worktree and tab. You never implement a ticket and never edit an
-Executor's worktree. The ticket board is the only state, and `valkyrie list --json` the only worker registry. Each
+Executor's worktree. Each ticket merges into its repo's run branch with no test, no CI run and no publish, and each
+repo ships one time, at its last ticket, by [Ship](#ship). The ticket board is the only state, and
+`valkyrie list --json` the only worker registry. Each
 launch needs a valkyrie whose `valkyrie --version --json` prints `"contract": 1` or `2` and a version of 0.32.0 or
 later (its watch takes `--stall`); else stop and say so.
 
@@ -60,43 +62,46 @@ it lands, by [the spine's ticket section](../../docs/worker-spine.md#the-ticket)
    `/stark-factory-run-list <launch id>`; a failed start costs one line in step 6. Move an `Open` epic to
    `in progress`. Comment 🧭 the children in scope.
 2. **Read the board.** A `done` or `Closed` ticket gets step 5's confirm, on the PR alone when no report came, then a
-   skip. A ticket in `review` whose PR merged and whose comments hold its ⏸️ deferred release is deferred: count it
-   finished, launch nothing, and close it by [Releases](#releases). A ticket whose `valkyrie list --json` row is not
+   skip. A ticket in `review` whose PR merged and whose comments hold its ⏸️ deferred ship is deferred: count it
+   finished, launch nothing, and close it by [Ship](#ship). A ticket whose `valkyrie list --json` row is not
    `exited` and whose `worktree` ends in its id is owned. A ticket whose Executor reported `blocked` or `follow-up … stopping`, one with no repo, and one the settings hold are
    blocked. When a block clears (the operator says so, or step 5 confirms what it waited on), confirm it on the real
    surface (the PR `MERGED`, the tag on the remote), then send that Executor `unblocked <what cleared it>`. The rest
    are ready once each dependency is confirmed.
 3. **Launch.** Read [references/launch.md](references/launch.md) before your first launch, and run
-   [references/preflight.md](references/preflight.md) before a repo's first. Read the settings before each launch. For
+   [references/preflight.md](references/preflight.md) and make [the run branch](#ship) before a repo's first. Read the
+   settings before each launch. For
    each ready ticket while live Executors < N:
    `valkyrie launch executor <ticket> --repo <ticket's repo> --agent <agent> --no-focus`. Only exit **0** with
    `verified: true` is a launch: log it and comment 🚀. Any other exit makes the ticket blocked or owned, never a
    relaunch. Send the first contact when the ack's `coordination` is `SendMessage`. After each round, arm the watch
    again by [references/observe.md](references/observe.md#the-watch).
 4. **Wait** on the watch, by [references/observe.md](references/observe.md): no timer wakes you, and you read a screen
-   only to answer a `prompt` line. Executors report `done <PR> merged <sha> verified <check>`, `blocked <reason>`,
-   `follow-up <new ticket> filed, stopping`, or `held: <merge or release> by the ticket's settings` ([not a
-   block](references/observe.md#a-lazy-or-held-executor)). Answer a `merged … release waits` at once, by
-   [Releases](#releases). Stamp a `blocked` or `follow-up … stopping` ticket
+   only to answer a `prompt` line. Executors report `merged <PR> <sha>, ship waits`, `done <PR> merged <sha> …`,
+   `blocked <reason>`, `follow-up <new ticket> filed, stopping`, or `held: <merge or release> by the ticket's settings`
+   ([not a block](references/observe.md#a-lazy-or-held-executor)). Answer a `ship waits` at once, by [Ship](#ship).
+   Stamp a `blocked` or `follow-up … stopping` ticket
    `blocked`, log it and comment ⛔. With `followUps` on, a follow-up joins by step 1; with `decideForMe` on, a
    `blocked` on a PR, a run or a release in another repo ([§8](../../docs/worker-spine.md#8-releases-and-other-repos))
    is a split by step 1. Once step 5 confirms the new ticket, step 2 resumes the stopped Executor; with the setting
    off, the ticket stays blocked. Comment 💡 each decision an Executor reports for a later child. Read
    [references/confirm.md](references/confirm.md#a-dead-executor) before you count one dead.
-5. **Confirm.** A `done` is a claim: run each check of [references/confirm.md](references/confirm.md), the live check
-   of [the spine's §5](../../docs/worker-spine.md#5-re-verify-after---fix-and-post-the-runs-on-the-pr) included. Only
-   when each passes, count it finished, stamp it `closed`, log it, comment ✅, and make ready the tickets that wait on
-   it. A `done … release deferred` is finished with its ticket in `review`: log it and make ready the tickets that
-   wait on it, but stamp nothing, and close it by [Releases](#releases).
-6. **Loop** steps 2 to 5 until each ticket is finished or blocked, and [Releases](#releases)' sweep finds no deferred
-   ticket that no confirmed release holds, outside a repo whose release is blocked. Run
-   [`cleanup`](../../docs/options.md#cleanup) for each PR the run merged, one call each, in the repo's main checkout (`cd <main checkout> && ghx cleanup --pr <n>`,
+5. **Confirm.** A `done` is a claim: run each check of [references/confirm.md](references/confirm.md), the ship's
+   live check of [the spine's §5](../../docs/worker-spine.md#5-re-verify-after---fix-and-post-the-runs-on-the-pr)
+   included. Only when each passes, count it finished, stamp it `closed`, log it, comment ✅, and make ready the
+   tickets that wait on it. A `done … shipped` then closes its repo's deferred tickets by [Ship](#ship). A
+   `done … ship deferred` is finished with its ticket in `review`: log it, but stamp nothing, and close it by
+   [Ship](#ship). A ticket of the same repo that waits on it is ready: the run branch holds its code. A ticket that
+   needs its published version, and a ticket of another repo that waits on it, wait on its repo's ship.
+6. **Loop** steps 2 to 5 until each ticket is finished or blocked, and [Ship](#ship)'s catch-up finds no deferred
+   ticket whose repo has no confirmed ship, outside a repo whose ship is blocked. Run
+   [`cleanup`](../../docs/options.md#cleanup) for each PR the run merged, each run PR included, one call each, in the repo's main checkout (`cd <main checkout> && ghx cleanup --pr <n>`,
    pasted in, never `--force`); with no `ghx`, name each merged branch. Then report each finished ticket with its PR;
    each blocked or held ticket with what it waits on; each ticket filed or left on the board, with its source; each
    dirty worktree kept or branch skipped; each open question, also asked by [the charter's
    Ask](../../docs/charter.md#ask); and last, on an epic that takes Run notes or on `--tickets`, the [Run
    notes](../../docs/worker-spine.md#run-notes) block `Run notes (<launch id>)` (a relaunch or a death is a `retry`
-   line, a wait for a slot or a merge turn a `wait` line with its minutes).
+   line, a wait for a slot or a ship a `wait` line with its minutes).
 
    Comment the report, with no Run notes block, by [references/stand-down.md](references/stand-down.md). A report that
    names a blocked or held ticket or an open question is a blocked run: send
@@ -104,35 +109,54 @@ it lands, by [the spine's ticket section](../../docs/worker-spine.md#the-ticket)
    `cancelled`, move the epic to `done`. Delete the run's files and each ticket's settings file. With a leader, send
    [the end message](references/leader.md#the-kinds). Then [stand down](#stand-down).
 
-## Releases
+## Ship
 
-The run releases each repo one time, after its last merge. Each release between two tickets costs minutes, and the
-next release ships the same merges. In an Orchestrator run, an Executor asks before it releases
-([§8](../../docs/worker-spine.md#8-releases-and-other-repos)): answer its `merged … release waits` at once, by its
-route, with one word.
+Each repo of the run ships one time, at its last ticket, by [the charter](../../docs/charter.md#one-ship-for-each-repo).
+Each ticket merges into the repo's run branch with no test, no CI run and no publish. The ship runs the full sweep,
+CI, the merge to the base, and the release or deploy, by [the ship doc](../../docs/ship.md).
 
-- **`release now`** only for a must:
-  - each other in-scope ticket of the repo is finished or blocked, or you answered it `release deferred`, so this
-    merge is the repo's last in the run;
-  - the ticket's whole job is the release (a release-only ticket);
-  - another in-scope ticket needs the published release, not only the merged code: it pins the new version, or
-    installs it.
-- **`release deferred`** in each other case. Log it, and comment it in the epic's table: the ticket waits on the
-  release of its repo.
+**The run branch** is `factory/<launch id>`, one in each repo. Make it before the repo's first launch, from the head
+of the base (the default branch, unless a ticket names another). Read the head with
+`gh api repos/<owner>/<repo>/commits/<base> --jq .sha`, then run:
 
-A deferred ticket is finished at step 5's confirm, for the musts above and for step 6's loop. Its `closed` stamp waits
-for its close.
+```
+gh api repos/<owner>/<repo>/git/refs -f ref=refs/heads/factory/<launch id> -f sha=<head sha>
+```
 
-**Close a deferred ticket** once step 5 confirms a `done … released <ref>` in its repo. Check that the ref holds its
-merge sha: `gh api repos/<owner>/<repo>/compare/<sha>...<ref> --jq .status` prints `identical` or `ahead`. Then move
-it to `done` (`ticketctl task move <ticket> done`, with its `write_gate`), comment ✅ with the ref, and stamp it
-`closed`. A ref that does not hold the sha leaves the ticket to the sweep.
+`Reference already exists` is this run's branch on a rerun: keep it, unless it is spent. A spent branch is one whose
+head a merged PR from it holds (`headRefOid` of `gh pr list --head factory/<launch id> --state merged --json
+headRefOid`): an earlier ship's. Point it at the base head with
+`gh api -X PATCH repos/<owner>/<repo>/git/refs/heads/factory/<launch id> -f sha=<head sha> -F force=true`. Never
+reset or delete a run branch that is not spent: step 6's `cleanup` of the run PR removes it. A release-only ticket has nothing to merge, and makes no run branch. It launches
+once no other ticket of its repo is open in the run: after its repo's ship, or at once when it is alone in its repo.
+Its Executor then releases as outside a run, or finds the ship's release and closes.
 
-**The sweep.** When steps 2 to 5 leave each ticket finished, blocked or held, find each deferred ticket that no
-confirmed release holds. For each repo with one, relaunch an Executor by step 3 on the deferred ticket that merged
-last: its merge holds the others. The Executor finds its PR merged and asks again: answer `release now`. Run the sweep
-before step 6's report, the epic's move and the deletion of the run's files. A blocked release leaves the deferred
-tickets of its repo in `review`: the sweep skips that repo, and step 6 names them with what they wait on.
+**The word.** An Executor reports `merged … ship waits` once its PR merges into the run branch
+([§8](../../docs/worker-spine.md#8-releases-and-other-repos)). Answer it at once, by its route, with one word:
+
+- **`ship now`** when each other in-scope ticket of the repo is finished or blocked, or you answered it
+  `ship deferred`: this merge is the repo's last in the run. A ticket that waits on this ship, directly or through a
+  ticket of another repo, does not count here: a release-only ticket, or one that needs the published version. It
+  launches after the ship.
+- **`ship deferred`** in each other case. Log it, and comment it in the epic's table: the ticket waits on its repo's
+  ship.
+
+A deferred ticket is finished at step 5's confirm, for the word above and for step 6's loop. Its `closed` stamp waits
+for its close. A ticket that needs the code of another repo on its base, or that repo's published version, depends on
+that repo's ship: step 5 confirms it at the ship's `done`.
+
+**Close a deferred ticket** once step 5 confirms a `done … shipped <run PR url> <merge sha>` in its repo. Check that
+its own PR merged into the run branch before the run PR merged: `gh pr view <PR> --json state,baseRefName,mergedAt`
+reads `MERGED`, the run branch, and a `mergedAt` before the run PR's. When the ship released, check that the ref holds
+the run PR's merge sha: `gh api repos/<owner>/<repo>/compare/<sha>...<ref> --jq .status` prints `identical` or
+`ahead`. Then move it to `done` (`ticketctl task move <ticket> done`, with its `write_gate`), comment ✅ with the run
+PR and the ref, and stamp it `closed`. A check that fails leaves the ticket to the catch-up.
+
+**The catch-up.** When steps 2 to 5 leave each ticket finished, blocked or held, find each repo with a deferred ticket
+and no confirmed ship. Relaunch an Executor by step 3 on its deferred ticket that merged last. The Executor finds its PR
+merged and reports `ship waits` again: answer `ship now`. Run the catch-up before step 6's report, the epic's move and
+the deletion of the run's files. A blocked ship leaves the deferred tickets of its repo in `review`: the catch-up skips
+that repo, and step 6 names them with what they wait on.
 
 ## Stand down
 
@@ -143,13 +167,9 @@ file of the run (a `--body-file` body too) under `mktemp -d`: a file in your wor
 
 ## Authority
 
-- An Executor merges on its own once its review and its required checks are green. Read each repo's merge queue by
-  [references/preflight.md](references/preflight.md) at its first launch:
-  - **A queue:** no sequencing. Each Executor runs `pr-merge` the moment it is green.
-  - **No queue**, or a read that failed: one Executor per repo runs `pr-merge` at a time. Tell the next to hold its
-    merge until the previous `done` is confirmed. A `done … release deferred` comes at the merge. After
-    `release now`, the `done` comes after the release, so two release chains never run there at once. Never lift the
-    hold because the tickets look independent.
+- An Executor merges into the run branch on its own once its review is done, with no check wait and no merge turn:
+  give no merge hold. Only the ship merges into the base, one time for each repo, once the base's required checks are
+  green. Read each repo's merge queue by [references/preflight.md](references/preflight.md) at its first launch.
 - Resolve routine questions from the ticket, the spec and the repo's rules. Ask the operator only a choice you cannot
   make, with the evidence, by [the charter's Ask](../../docs/charter.md#ask), and keep each other ticket moving.
 - **Each launch is the operator's standing GO for its work** ([§3](../../docs/worker-spine.md#3-verify-live)), the
