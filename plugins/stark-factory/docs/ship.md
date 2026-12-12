@@ -5,7 +5,7 @@ Read from [the spine's §8](worker-spine.md#8-releases-and-other-repos) on your 
 The ship runs them one time, by [the charter](charter.md#one-ship-for-each-repo): the full sweep, CI, the merge to the
 base, and the release or deploy. Ship on the run branch, never on your own branch.
 
-1. **Take the run branch.** Run `git fetch origin <base> <run branch>`, `git switch <run branch>`,
+1. **Take the run branch.** Run `git fetch origin <base> <run branch>`, `git switch -C <run branch> origin/<run branch>` (a local copy left by an earlier ship can be stale),
    `git rebase origin/<base>` and `git push --force-with-lease`. The sweep then tests what the base will get. A rebase
    conflict is a gap of the run: resolve it in the rebase.
 2. **Open the run PR** with `pr-open` and `--base <base>`: the title `feat(<your ticket>): <what the run adds>`, and a
@@ -28,8 +28,9 @@ base, and the release or deploy. Ship on the run branch, never on your own branc
    - A token in the squash commit on the base stops each push workflow there, a deploy or a release included. Read
      `git log --format=%B origin/<base>..HEAD`. When it holds one, merge by the `gh` form of
      [`pr-merge`](options.md#pr-merge), and in its step 4 add `--subject '<run PR title>' --body '<the tickets>'`.
-6. **Release or deploy** by [the release doc](release.md) from its step 2, on the run PR's merge sha. Run it when the
-   repo's done is *released* or a ticket of the run asks for a release. A chain that runs on the merge (a deploy or an
+6. **Release or deploy** by [the release doc](release.md) from its step 1, on the run PR's merge sha. Run it when the
+   repo's done is *released* or a ticket of the run asks for a release. A bump PR of its step 4 goes from the base
+   into the base, by §4's `pr-merge`, with no skip token: §8's run-branch steps do not apply to it. A chain that runs on the merge (a deploy or an
    apply) ran with the merge: watch its runs. With neither, close your ticket
    (`ticketctl task move <ticket> done`).
 7. **Report** by [§8](worker-spine.md#8-releases-and-other-repos)'s `ship now` step. Your leader closes each other

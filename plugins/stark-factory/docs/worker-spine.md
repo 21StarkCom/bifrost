@@ -114,7 +114,8 @@ one time for the repo, the Verification of your ticket included. A repo file tha
 the run PR, by [the charter](charter.md#one-ship-for-each-repo).
 
 **The full sweep** is the whole gate and e2e suite, each screen, theme and mode, and the Verification of each ticket
-that the run branch holds. The ship runs it, and so does a ticket whose Verification names it (an epic's last slice).
+that the run branch holds. The ship runs it. Outside an Orchestrator run, so does a ticket whose Verification names
+it (an epic's last slice); in a run, the ship runs that Verification.
 
 Your launch is the operator's standing GO for all of your ticket's work: ask for no GO, and never stop for one. It
 covers each write the work needs, its setup and cleanup, and each item of [the charter's GO
@@ -225,18 +226,23 @@ it.
 the base. Each merge into it skips the tests and CI ([§3](#3-verify-live)), and the repo's last ticket ships them one
 time, by [the charter](charter.md#one-ship-for-each-repo).
 
-1. **Before your first edit,** run `git fetch origin <run branch>`. A fetch that finds no such branch, or a merged PR
-   from it (`gh pr list --head <run branch> --state merged --json number`), means no run branch takes your ticket (your
-   repo shipped, or the ticket is release-only): skip the steps below, and carry the ticket as outside a run, by §3, §4
-   and the release doc. Else, when `git log --oneline origin/<base>..HEAD` prints nothing, run
-   `git reset --keep origin/<run branch>`.
+1. **Before your first edit,** run `git fetch origin <run branch>`, and list its run PRs:
+   `gh pr list --head <run branch> --state all --json number,state,headRefOid`. No such branch, or a merged run PR
+   whose `headRefOid` is the branch's head (`git rev-parse origin/<run branch>`), means the branch is spent: your repo
+   shipped, or the ticket is release-only. Then skip the steps below, and carry the ticket as outside a run, by §3, §4
+   and the release doc. A merged run PR with another head is an earlier run's: ignore it. Else, when
+   `git log --oneline origin/<base>..HEAD` prints nothing, run `git reset --keep origin/<run branch>`.
 2. **Commit** with `[skip ci]` at the end of each commit message (on `ghx pr-open`, pass
    `--commit-message '<message> [skip ci]'`), so that GitHub starts no workflow run on your PR. Open the PR with the
    run branch as its base: `pr-open` with `--base <run branch>`.
-3. **Merge** after the review, with no check wait. Read the `mergeOnGreen` [setting](#ticket-settings) first. Then run
+3. **Merge** after the review, with no check wait. Read the `mergeOnGreen` [setting](#ticket-settings) first. Then
+   list the run PRs again, by step 1. An open run PR, or a spent branch, means your repo's ship started, and a merge
+   now skips its sweep: report `blocked`, naming that run PR. On `unblocked` after the ship, carry the ticket as
+   outside a run: `gh pr edit <n> --base <base>`, then rebase your own commits onto `origin/<base>`. Else run
    `gh pr ready <n>` and `gh pr merge <n> --squash --match-head-commit <sha> --subject '<subject>' --body '<ticket>'`.
    The subject is your PR title less any `[skip ci]`, so that no skip token reaches the run branch. On a conflict,
-   fetch, rebase onto `origin/<run branch>`, push `--force-with-lease`, and merge again.
+   fetch, rebase onto `origin/<run branch>`, push `--force-with-lease`, and merge again. A repo workflow `on: push`
+   with no branch filter still runs on the run branch after this merge: nothing waits on it.
 4. Write the [progress file](#progress-file) at stage `merged`, and report `merged <PR url> <sha>, ship waits`. Wait
    for your leader's word.
 5. On `ship now`: ship by [the ship doc](ship.md), close the ticket, and report

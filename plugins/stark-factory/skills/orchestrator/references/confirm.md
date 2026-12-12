@@ -10,8 +10,8 @@ A `done` report and its sha are claims. Check each:
    repo's run branch, or for a ticket that no run branch takes, the base (the default branch unless the ticket names
    another).
 2. `gh api repos/<owner>/<repo>/compare/<sha>...<that base> --jq .status` prints `identical` or `ahead`. For a
-   `done … shipped <run PR url> <merge sha>`, run checks 1 and 2 on the run PR and its merge sha too, against the
-   base.
+   `done … shipped <run PR url> <merge sha>`, the ship rebased the run branch and its merge may have deleted it: skip
+   this check for the ticket's PR, and run checks 1 and 2 on the run PR and its merge sha, against the base.
 3. `canonical_state` is `done` or `Closed` (`ticketctl task show --json --no-comments <ticket>`). In a repo whose done
    is *released*, wait for the close and the version comment at the release's end. A `done … ship deferred` passes
    with the ticket in `review`; [Ship](../SKILL.md#ship) closes it.

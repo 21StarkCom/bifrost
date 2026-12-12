@@ -91,8 +91,8 @@ it lands, by [the spine's ticket section](../../docs/worker-spine.md#the-ticket)
    included. Only when each passes, count it finished, stamp it `closed`, log it, comment ✅, and make ready the
    tickets that wait on it. A `done … shipped` then closes its repo's deferred tickets by [Ship](#ship). A
    `done … ship deferred` is finished with its ticket in `review`: log it, but stamp nothing, and close it by
-   [Ship](#ship). A ticket of the same repo that waits on it is ready: the run branch holds its code. A ticket of
-   another repo that waits on it waits on its repo's ship.
+   [Ship](#ship). A ticket of the same repo that waits on it is ready: the run branch holds its code. A ticket that
+   needs its published version, and a ticket of another repo that waits on it, wait on its repo's ship.
 6. **Loop** steps 2 to 5 until each ticket is finished or blocked, and [Ship](#ship)'s catch-up finds no deferred
    ticket whose repo has no confirmed ship, outside a repo whose ship is blocked. Run
    [`cleanup`](../../docs/options.md#cleanup) for each PR the run merged, each run PR included, one call each, in the repo's main checkout (`cd <main checkout> && ghx cleanup --pr <n>`,
@@ -123,8 +123,11 @@ of the base (the default branch, unless a ticket names another). Read the head w
 gh api repos/<owner>/<repo>/git/refs -f ref=refs/heads/factory/<launch id> -f sha=<head sha>
 ```
 
-`Reference already exists` is this run's branch on a rerun: keep it. Never reset or delete a run branch: step 6's
-`cleanup` of the run PR removes it. A release-only ticket has nothing to merge, and makes no run branch. It launches
+`Reference already exists` is this run's branch on a rerun: keep it, unless it is spent. A spent branch is one whose
+head a merged PR from it holds (`headRefOid` of `gh pr list --head factory/<launch id> --state merged --json
+headRefOid`): an earlier ship's. Point it at the base head with
+`gh api -X PATCH repos/<owner>/<repo>/git/refs/heads/factory/<launch id> -f sha=<head sha> -F force=true`. Never
+reset or delete a run branch that is not spent: step 6's `cleanup` of the run PR removes it. A release-only ticket has nothing to merge, and makes no run branch. It launches
 once no other ticket of its repo is open in the run: after its repo's ship, or at once when it is alone in its repo.
 Its Executor then releases as outside a run, or finds the ship's release and closes.
 
@@ -132,7 +135,9 @@ Its Executor then releases as outside a run, or finds the ship's release and clo
 ([§8](../../docs/worker-spine.md#8-releases-and-other-repos)). Answer it at once, by its route, with one word:
 
 - **`ship now`** when each other in-scope ticket of the repo is finished or blocked, or you answered it
-  `ship deferred`: this merge is the repo's last in the run.
+  `ship deferred`: this merge is the repo's last in the run. A ticket that waits on this ship, directly or through a
+  ticket of another repo, does not count here: a release-only ticket, or one that needs the published version. It
+  launches after the ship.
 - **`ship deferred`** in each other case. Log it, and comment it in the epic's table: the ticket waits on its repo's
   ship.
 

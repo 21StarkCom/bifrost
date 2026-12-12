@@ -938,6 +938,8 @@ test("skill smoke: plugins/stark-factory/docs §8 — a worker releases its own 
   assert.ok(flat.includes("**In an Orchestrator run, your PR goes to the run branch.**"), "worker-spine.md §8 lets an Executor merge to the base in an Orchestrator run");
   for (const word of [
     "`[skip ci]` at the end of each commit message",
+    "means the branch is spent",
+    "A merged run PR with another head is an earlier run's: ignore it.",
     "`pr-open` with `--base <run branch>`",
     "--subject '<subject>' --body '<ticket>'",
     "report `merged <PR url> <sha>, ship waits`",
@@ -951,6 +953,8 @@ test("skill smoke: plugins/stark-factory/docs §8 — a worker releases its own 
     "**The run branch** is `factory/<launch id>`, one in each repo.",
     "git/refs -f ref=refs/heads/factory/<launch id> -f sha=<head sha>",
     "**`ship now`** when each other in-scope ticket of the repo is finished or blocked",
+    "A ticket that waits on this ship, directly or through a ticket of another repo, does not count here",
+    "A spent branch is one whose head a merged PR from it holds",
     "**`ship deferred`** in each other case.",
     "compare/<sha>...<ref> --jq .status` prints `identical` or `ahead`",
     "**The catch-up.**",

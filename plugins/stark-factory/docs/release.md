@@ -1,8 +1,9 @@
 # Release your own repo
 
 Read from [the spine's §8](worker-spine.md#8-releases-and-other-repos) once your PR merges, in a repo whose done is
-*released* or for a ticket that asks for a release. In an Orchestrator run, read it only from [the ship
-doc](ship.md)'s step 6, which ran the full sweep before the merge. Another worker can release the same repo at once, so steps 2, 4 and 5 each re-read the base and the
+*released* or for a ticket that asks for a release. In an Orchestrator run, for a ticket that a run branch takes
+([§8](worker-spine.md#8-releases-and-other-repos)'s step 1), read it only from [the ship doc](ship.md)'s step 6,
+which ran the full sweep before the merge. Another worker can release the same repo at once, so steps 2, 4 and 5 each re-read the base and the
 tags.
 
 1. **The recipe is the repo's:** its agent instructions file, each `.claude/rules/*.md` (each loads only for its

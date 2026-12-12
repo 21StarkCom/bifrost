@@ -24,6 +24,7 @@ gh api graphql -f query='query { repository(owner: "<owner>", name: "<repo>") { 
   merges at once, and the ship's sweep comment carries the whole weight.
 - **A fixed host resource** that the repo's gate command binds (a port, a lock file, a local database, a socket): only
   a ship runs the gate, and the worktrees share the host. So run at most one ship that binds it at a time: answer
-  `ship now` to a second repo that binds the same resource once the first ship's `done` is confirmed. Measure a holder
+  `ship now` to a second repo that binds the same resource once the first ship's `done` is confirmed. Note each
+  `ship waits` you hold so, and send its `ship now` at that confirm (step 5). Measure a holder
   now (`nc -z localhost <port>` sees each owner). Never stop a holder that is not your Executor: escalate it, send no
   `ship now` into that repo meanwhile, and keep each other repo moving.
