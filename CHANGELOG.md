@@ -61,6 +61,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - stark-factory now ships as its own plugin (0.6.0) with dependencies on its progress pane and Interview mod, three user options, and a `/stark-factory-doctor` setup check.
 
 ### Added
+<!-- idun:pr-merge pr=636 runId=636 sha=a636416c -->
+- stark-factory: an Orchestrator run now ships each repo once, at its last ticket, via a run branch; per-ticket merges skip tests and CI (`ship now`/`ship deferred`).
 <!-- idun:pr-merge pr=635 runId=635 sha=d425f8c3 -->
 - `stark-design-bible` cites known answers K1 to K7 and handles a surface with no flow shell, such as the chat panel (`stark-design` 0.8.1).
 <!-- idun:pr-merge pr=634 runId=634 sha=f76c1cdc -->
