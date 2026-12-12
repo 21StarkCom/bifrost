@@ -168,6 +168,19 @@ Hook positional filenames named `help` must use an explicit path such as
 hooks, unsupported argv exits with a refusal rather than processing stdin.
 Their normal zero-argument protocol and stdin fields are unchanged.
 
+### Team planning skills
+
+These Markdown skills use [standard help](../../standards/help.md).
+`tools/skill_smoke_test.test.ts` checks their help links outside the CLI inventory.
+
+| Skill | Arguments |
+|---|---|
+| [team-area](../../skill/team-area/SKILL.md) | Key or intent, optional `--review` |
+| [team-objective](../../skill/team-objective/SKILL.md) | Key or intent, optional `--review` |
+| [team-epic](../../skill/team-epic/SKILL.md) | Key or intent, optional `--review` |
+| [team-task](../../skill/team-task/SKILL.md) | Key or intent, optional `--review` |
+| [team-bug](../../skill/team-bug/SKILL.md) | Key or intent, optional `--review` |
+
 ### Explicit exclusions
 
 - Imported libraries (including `agent_claude.ts`, `agent_codex.ts`,

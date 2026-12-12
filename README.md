@@ -14,7 +14,7 @@ It absorbed the stark-skills repo, which is archived.
 
 **The name.** Bifröst (Bilröst in Grímnismál) is the burning, three-coloured rainbow bridge that joins Midgard, the world of humans, to Asgard. Heimdall guards it from Himinbjörg, the gods ride over it daily to hold court at the Well of Urðr, and it is fated to shatter at Ragnarök when the sons of Muspell ride across (Gylfaginning).
 
-The rainbow bridge is how the gods reach the world, and bifrost is how the operator's craft reaches every agent. One public source tree holds thirty-six skills and the tools they call, served straight from the tree as an eight-plugin Claude Code marketplace, with no build step. Cross the bridge and you meet the stark-factory crew. `/orchestrator` takes an epic and drives it with one Executor per ticket. `/executor` owns a single ticket through the whole spine. `/solo-agent` carries a ticket alone, with no Orchestrator at all, and `/supervisor` rides ahead of a column of epics, one Orchestrator for each. Their tickets wait in Jira or ClickUp behind ticketctl, their horses are [mux-control](https://github.com/21StarkCom/mux-control)'s tabs, valkyrie, from [idun](https://github.com/21StarkCom/idun), launches them, and their PRs pass through gh or ghx. Beyond them wait a spec-to-code pipeline, a jury of Claude, Codex and Gemini, and a review poster that never posts the same review twice. When code must die, `/stark-bury` carries it down to [nastrond](https://github.com/21StarkCom/nastrond). The quest stepped onto the bridge. The Orchestrator called an Executor, and valkyrie saddled up.
+The rainbow bridge is how the gods reach the world, and bifrost is how the operator's craft reaches every agent. One public source tree holds the skills and the tools they call, served straight from the tree as a nine-plugin Claude Code marketplace, with no build step. Cross the bridge and you meet the stark-factory crew. `/orchestrator` takes an epic and drives it with one Executor per ticket. `/executor` owns a single ticket through the whole spine. `/solo-agent` carries a ticket alone, with no Orchestrator at all, and `/supervisor` rides ahead of a column of epics, one Orchestrator for each. Their tickets wait in Jira or ClickUp behind ticketctl, their horses are [mux-control](https://github.com/21StarkCom/mux-control)'s tabs, valkyrie, from [idun](https://github.com/21StarkCom/idun), launches them, and their PRs pass through gh or ghx. Beyond them wait a spec-to-code pipeline, a jury of Claude, Codex and Gemini, and a review poster that never posts the same review twice. When code must die, `/stark-bury` carries it down to [nastrond](https://github.com/21StarkCom/nastrond). The quest stepped onto the bridge. The Orchestrator called an Executor, and valkyrie saddled up.
 
 **Supporting cast.** Every crossing passes a sentry: [.github](https://github.com/21StarkCom/.github), the org's public front door and home of this saga, hosts the one reusable gitleaks workflow that more than forty fleet repos pin by SHA, scanning only the commits a change brings.
 
@@ -58,6 +58,7 @@ Every skill entry in `.claude-plugin/marketplace.json` but stark-factory points 
 /plugin install stark-design --marketplace 21StarkCom/bifrost
 /plugin install stark-implement --marketplace 21StarkCom/bifrost
 /plugin install stark-plan --marketplace 21StarkCom/bifrost
+/plugin install team-plan --marketplace 21StarkCom/bifrost
 /plugin install stark-write --marketplace 21StarkCom/bifrost
 /plugin update  stark-analyze@bifrost    # re-fetch after an entry's version moves
 ```
@@ -149,7 +150,7 @@ Codex reads the same skills from a clone: idavoll links them in at session start
 
 ## Skills
 
-38 skills in nine plugins. Each skill's `SKILL.md` is its own documentation.
+41 skills in nine plugins. Each skill's `SKILL.md` is its own documentation.
 
 ### stark-plan: spec and ticket authoring
 
@@ -160,10 +161,17 @@ Codex reads the same skills from a clone: idavoll links them in at session start
 
 ### team-plan: team planning
 
+Write or rewrite one Jira ticket. Use `--review` for findings and a local draft without Jira changes.
+Each skill checks the evidence and requires an independent read before a write.
+Use `/team-plan:team-task` in Claude Code or `$team-task` in Codex.
+
 | Skill | What it does |
 |---|---|
-| [`/team-epic`](skill/team-epic/SKILL.md) | Write, rewrite or review a Jira Epic that a team member can act on with no questions: a 2-to-6-week bet on one Key Result, 3 to 5 checks that prove a state of a system, an undo line for each production change, one weekly signal, a stop rule, a one-screen template, and a required cold read by a to-the-letter reviewer before each write. `--review` reads only. |
-| [`/team-objective`](skill/team-objective/SKILL.md) | Write, rewrite or review a Jira Objective that a team member can act on with no questions: 10 rules, a one-screen template, and a required cold read by a to-the-letter reviewer before each write. `--review` reads only. |
+| [`/team-area`](skill/team-area/SKILL.md) | Define what the team owns, how to measure health and when to act. |
+| [`/team-objective`](skill/team-objective/SKILL.md) | Set one outcome, its Key Results and a measure that must stay within limits. |
+| [`/team-epic`](skill/team-epic/SKILL.md) | Link one result to a Key Result. Give 3 to 5 checks, a weekly signal and a stop rule. |
+| [`/team-task`](skill/team-task/SKILL.md) | Give the first action and a check for each result. |
+| [`/team-bug`](skill/team-bug/SKILL.md) | Show the failure, the expected result and a test that detects the defect. |
 
 ### stark-implement: autonomous build
 

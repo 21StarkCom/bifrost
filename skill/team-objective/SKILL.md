@@ -24,71 +24,48 @@ follow [standard help](../../standards/help.md), then stop.
 
 # team-objective
 
-An Objective is one outcome that the team reaches in 1 to 3 months. A team
-member reads the ticket and acts on it with no questions: each word has one
-meaning, and each step has a who, a when and a where.
+Follow the [team-plan procedure](../../standards/workflows/team-plan.md)
+with [template.md](template.md), including its read-only review stop.
+Read the parent Area, child Epics and live numbers.
 
-## The rules
+## Choose the outcome
 
-1. **One outcome,** true on the end date, 1 to 3 months after the start.
-   The title says it as if it is true, in 45 characters or fewer.
-2. **Type:** Committed (each Key Result must hit) or Aspirational (70% is
-   good). The ticket says which.
-3. **Each Key Result** has one measure, one period, one target with ≤ or ≥,
-   and the rounding. The baseline and each Key Result use the same formula.
-4. **The count:** when the measure is a sum, the ticket gives the formula
-   and lists each thing it leaves out, with why. All else counts.
-5. **Done when** names the check day, what happens when the data is late,
-   what Met and Missed mean, who checks (the assignee), where the result
-   goes (a comment on the ticket), and the final Jira status.
-6. **Status words:** Met, On track, At risk, Missed, each defined in the
-   ticket. Each Sunday, the assignee updates Now and Status. At risk: the
-   assignee writes the cause in a comment.
-7. **No person names** in the text: the Jira assignee is the owner. A
-   role names anyone else.
-8. **No copy of the Jira hierarchy:** the child Epics are the work. Do not
-   list Tasks in the text.
-9. **"Keep it at X"** is a health metric on the Area, not an Objective.
-10. **One screen.** The commands go in "How to check". Answer a question
-    with one exact word or rule, not a paragraph.
+- Name one outcome as if true in 45 characters or fewer. Avoid “and”.
+  Name the actual count when it covers only part of a total.
+  Route routine targets to [team-area](../team-area/SKILL.md).
+- Set the parent Area, Assignee, Start date and End date. Use a period
+  of 1 to 3 months. In EI the assignee owns the Objective. Match the
+  End date to the real due date. Flag a proposal outside EI's range of
+  3 to 5 open Objectives. Leave other tickets alone.
+- Name the Epic that moves each Key Result where one exists. Explain
+  which work counts for a mixed Epic. Keep Task lists in Jira.
 
-## Steps
+## Make the result measurable
 
-1. **Read.** For a rewrite, read the Objective, its child Epics and the
-   live number. For a new one, take the intent.
-2. **Draft** from [template.md](template.md).
-3. **Recompute** each number in the draft with its command in "How to
-   check".
-4. **Cold read: required before each write.** Give a fresh subagent with no
-   context the draft path and the prompt below. Fix each blocker and each
-   defect, then read again with a new subagent. Stop after 3 rounds.
-   - Write at zero blockers.
-   - Fix each defect, or list it as a known gap, with its reason, in the
-     attached agent file. Notes are optional.
-   - With a blocker left after round 3, list the open findings in your
-     answer and write nothing.
-5. **Write** the description with your Jira tool. With frigg:
-   `frigg atlassian issue update <KEY> --markdown-file <draft> --confirm`.
-   For the panels, lozenges and the expand of the template, run it with
-   `--dry-run`, add them by hand to the printed ADF, and write it with
-   `--fields-json <file>`, a map with `description` (and `summary` for a
-   new title). Set the Start date and the End date fields.
-6. **Read it back,** and look at it in the browser.
+1. Give 2 to 4 Key Results. Each measures the outcome directly. Name
+   one measure, unit, period, baseline with date, target (≤ or ≥) and
+   rounding rule per result. Use the same formula for baseline and result.
+   Never change a target on rewrite. A new target needs a new Objective.
+2. Add one paired measure (“Pair”) that must hold while the result improves.
+   Cover each counted window. For sums, name every excluded item and why.
+   Count everything else. Check for work moved outside the count.
+3. Committed requires every result and the pair. Aspirational requires
+   at least 70% and the pair. State the exact scoring formula, including
+   weighting and rounding. Never infer the formula from “70%”.
+   Return a draft if the scoring rule is missing.
+4. Recompute each current number from independent read-only checks.
+   Show the last complete day across all sources and the data lag. Leave
+   future readings empty with a reason. Keep the Objective In Progress
+   while final data is late. For a permanent gap, record which days
+   are lost and escalate to the source owner. Never infer a result.
+   Explain changes to the baseline or count.
+5. Give the assignee's Sunday update, final check and comment location.
+   Define the four statuses. Name the health measure the Area keeps
+   after closure. Keep the detailed commands in “How to check”.
 
-With `--review`: do steps 1, 3 and 4 on the live ticket, and report the
-findings and a draft.
+## Tests for the cold read
 
-## The cold-read prompt
-
-> Act as a cynical, vicious, lazy, smart-ass (and really smart too) team
-> leader who likes to be right, and who reads every word to the letter
-> like an ambulance-chaser lawyer. Read <path or KEY>. You have no other
-> context. Run each command in "How to check" and recompute each number.
-> Read each named ticket in Jira. Report DEFECTS ONLY, numbered, with the
-> line quoted, what is wrong and the evidence: (a) a number you cannot
-> reproduce; (b) a claim that Jira contradicts; (c) a word or rule with
-> two readings; (d) a step with no who, when or where; (e) two parts that
-> disagree; (f) a way to read Met when the outcome is not true; (g) a
-> person named where a Jira field or a role would do. Not defects: style,
-> length, opinions on the goal. Severity: blocker, defect or note. Zero
-> findings is a valid answer.
+- Can you reproduce each number for the named dates without hidden inputs?
+- Can work move outside the count or can the pair fail while Status says Met?
+- Does the type give one answer at the threshold, even with rounding?
+- Could late, partial or missing data look like a passing result?

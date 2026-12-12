@@ -1,44 +1,45 @@
-# Epic ticket
+# Epic
 
-Replace each `<…>`. Keep it to 50 lines or fewer. Line 1 is the title: the
-result as if it is true, 60 characters or fewer. It goes to the Jira
-summary, not into the description.
+Keep the ticket to one screen and at most 50 lines. Use a result for
+the summary (60 characters or fewer). Omit empty sections.
 
 ```markdown
-Title: <the result as if it is true>
+Title: <state of the system>
 
-**Status, <date>:** <Not started | On track | At risk | Blocked | Met | Missed: lines …>. Next: <step>, by the owner, by <date>.
+**Status, <date>** <state and signal>. **Next** The owner <action> by <date>.
 
-> **In short:** <The state that is true: what runs, where, within what limit>. It moves <the KR, quoted> of <Objective key>.
+> **In short:** <What works, where and within which limit.> This moves “<exact Key Result>” of <Objective key>.
 
 ## Why
-
-- <One or two facts that fail today, each with a number: an incident, a cost, a risk, or hours of toil.>
+- <Current fact, number and source.>
 
 ## The bet
+<Approach and scope. Give each choice a line.>
+**Undo** <How to reverse each production change.>
 
-<The approach, in 2 or 3 lines. One line for each choice: a scope cut, a pick between two approaches, or the meaning of a word with two meanings. One line: how each change to production is undone.>
+## Done when
+1. <State and check that proves it.>
+2. <State and check that proves it.>
+3. <State and check that proves it.>
 
-**Done when**
+**At close** When all lines pass or are cut, the owner checks each line. All pass means Met. Any cut means Missed.
+The owner records the result and missed lines in Status and a comment, then marks this Epic Done.
+The owner moves a missed line to a new Epic under <Objective key> only if it can still meet both deadlines.
+Use the new Key Result's deadline and the Objective's end date. Drop other missed lines.
 
-1. <A state of a system, and the check that proves it: a command or query output, a metric or a cost, an eval score on a named eval set, or an alert that fires in a test. For a decision: the rule that picks the answer, and the comment that applies it.>
-2. <…>
-3. <…>
+**Signal** <Count> from <source> must go from <baseline> to <target>.
+Each Sunday the owner records the value in Status.
 
-- When each line passes or is cut, the owner checks each line. Met: each line passes. Else Missed: the owner moves each missed line to a new Epic under <Objective key> when it can still pass before <the Objective's end date>, else drops it. The owner writes the result, and each missed line, in a comment on <KEY> and in the Status line, then moves <KEY> to Done. Done means closed: the Status line holds the result.
-
-**Signal:** <a count>, read <where: a command, a query or a page that exists>: <baseline> today, <target> at the end. The owner reads it each Sunday and writes it in the Status line.
-
-**Stop rule:** When the signal does not move toward <target> in 2 weekly reads in a row, the owner cuts each Done-when line that cannot pass (each counts as missed), or, when no line can pass, moves <KEY> to Cancelled. The owner writes the choice in a comment on <KEY>.
+**Stop rule** After two consecutive Sundays without progress toward <target>, the owner comments on the decision.
+If no line has passed and none can pass, the owner cancels this Epic. Otherwise the owner cuts only impossible lines.
 
 ## Not in this Epic
-
-- <An exact item that a reader could expect, and why it is out.>
+- <Item and reason.>
 
 ## Risks
-
-- <The unknown that can sink it>: <the first step that answers it>, by the owner, by the first weekly read.
+- <Unknown.> The owner <first action> by <first weekly read>.
 ```
 
-In Jira: "In short" is an info panel. "Done when", with its list and the
-line under it, is a success panel. "Stop rule" is a warning panel.
+Use 3 to 5 checks. Put “In short” in an info panel, “Done when” through
+“At close” in a success panel and “Stop rule” in a warning panel.
+Use Not started, On track, At risk, Blocked, Met or Missed for Status.

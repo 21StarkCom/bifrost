@@ -1,56 +1,58 @@
-# Objective ticket
+# Objective
 
-Title: the outcome as if it is true, 45 characters or fewer. Replace each
-`<…>`. Leave out "The count" when the measure is not a sum. Keep it to one
-screen: the commands go in "How to check".
+Keep the main view to one screen. Repeat rows for 2 to 4 Key Results
+(KRs). Omit “The count” for a measure that is not a sum. Omit empty
+“Bets” and “What changed” sections.
 
 ```markdown
-> **In short:** <In which days>, <the measure> <is at most | is at least> <target> per <unit>, against <baseline period>. <What the team does, or "No new work is needed">.
+Title: <outcome>
+
+> **In short:** <Period and measure> <≤ or ≥ target per unit> against <baseline and dates>. <What the team does.>
 
 | Started | Ends | Type | Area |
 |---|---|---|---|
-| <date> | <date, 1 to 3 months later> | <Committed: KR1 and KR2 must both hit, or Aspirational: good at 70%> | <Area key> <name> |
+| <date> | <date> | <Committed or Aspirational and exact pass rule> | <key and name> |
 
 ## The count
-
-Per <unit> = <the formula, each term named as its source names it> ÷ <the units counted>. Round <how>.
-
-- Left out: <each thing the formula drops, and why, in a few words>.
-- All else counts.
-
-**Baseline:** <period>, <value>. **Target:** <≤ or ≥> <value>, as the average of the period.
+<Formula and unit.> <Excluded items and reasons.> All else counts.
 
 ## Key results
+**Baseline** <period and value>. **Target** <comparison, value and unit>.
 
-| Result | Period | Target | Now, on <date> | Status |
+| Measure | Period | Target | Now through <date> | Status |
 |---|---|---|---|---|
-| **KR1** | <first day> to <last day> | <≤ or ≥ value> | <value> | <Status> |
-| **KR2** | <first day> to <last day> | <≤ or ≥ value> | <value> | <Status> |
+| KR1 <measure> | <dates> | <limit> | <value> | <status> |
+| KR2 <measure> | <dates> | <limit> | <value> | <status> |
+| Pair <measure> | <dates> | <limit> | <value> | <status> |
 
-Status: On track when the days so far meet the target. At risk when they do not. Met or Missed after the check below.
+Each Sunday the assignee updates Now, its date and Status through the last complete day.
+Before a period starts, leave Now and Status blank. Give the start date.
+During a period, mark On track if the measured value meets its target. Otherwise mark At risk.
+After a period ends, mark Met or Missed from complete data. Confirm each row at the final check.
+For a risk or failed pair, the assignee posts the cause and next step in a comment.
 
-**Done when**
+## Bets
+- <Epic key> moves <KR>. <Scope if mixed.>
 
-- The check day is <end date>, or the first later day when each data source covers <last counted day>.
-- On the check day, the assignee runs "How to check". <The Met condition>: Met. Else: Missed.
-- The assignee writes the numbers and the commands in a comment on <this ticket>, sets the Status column, and moves the ticket to Done.
-- Each Sunday before that, the assignee updates the Now and Status columns, and the date in the Now header. When a result is At risk, the assignee writes the cause in a comment.
+## Done when
+The assignee checks on <end date> or when all sources cover <last counted day>, whichever comes later.
+Keep this Objective In Progress until then. If data exceeds <lag>, the assignee <recovery action and escalation route>.
+Met requires <exact rule including the pair>. Otherwise mark Missed.
+The assignee posts numbers and commands in a comment, updates Status and moves this Objective to Done.
+<Who tracks the measure on the Area, when and where.>
 
 ## How to check
+<Last complete day, data lag and proof of coverage.>
+- <Measure, dated baseline, formula, unit and rounding.> <Read command for each input, dates and output field.>
 
-<The last day with complete data, and how to see that the data is complete.>
+## What changed
+- <Date, change to baseline or count, and reason.>
 
-```bash
-<one command per term, with the field it gives>
+For agents: read the attached <verified filename> first.
 ```
 
-- <KR> = <the formula, with the command fields>.
-
----
-
-For agents: read the attached `agent-context-<KEY>.md` first.
-```
-
-In Jira, make "In short" an info panel, "Done when" a success panel, each
-Status a status lozenge (Met green, On track blue, At risk yellow, Missed
-red), and "How to check" an expand.
+Use “average per” for an average. Put “In short” in an info panel,
+“Done when” in a success panel and “How to check” in an expand.
+Use a note panel for “What changed”.
+Use a status lozenge with text for each value. Use green for Met, blue
+for On track, yellow for At risk and red for Missed.
