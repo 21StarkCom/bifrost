@@ -4,14 +4,16 @@ How to run the tools of [the loop](../SKILL.md#2-the-loop-for-a-surface):
 the run folder, the clock, `stark-eye`, the flow shell and its two plans, the
 agent users, the fresh critic and the tests. The playbook of the surface
 names its own files, its flow shell and its tests; this page uses Huginn's
-popup as the example.
+popup as the example. A surface with no flow shell sets up fewer tools: see
+[its section](#a-surface-with-no-flow-shell).
 
 ## The run folder
 
 - The run folder, `<run>`, is the folder that the task names. With none, use
   `~/.local/share/design-bible/runs/<surface>-<YYYYMMDD-HHMM>/`.
 - Keep it outside each repo. An agent user and the critic run in it, and
-  they must see only the screen, never the code.
+  they must see only the screen, never the code. The one exception is the
+  markup of a surface with no flow shell.
 - Write `<run>/report.md`, and put the output of each `stark-eye` run in
   `<run>/eye/<step>/`, such as `<run>/eye/2-baseline/` or
   `<run>/eye/7-round-1/`. Save the text that each command prints in a
@@ -140,6 +142,39 @@ An agent user is a small model of your own vendor, never your own model:
      Give one `--image=` for each shot. Keep the `=`: a bare `-i` takes the
      next word as one more image.
 4. Save its punch list as `punch.md` in that folder.
+
+## A surface with no flow shell
+
+The playbook says when a surface has no flow shell, as the playbook of
+Huginn's chat panel does. Then `stark-eye` has no path to the surface, and
+[the loop](../SKILL.md#2-the-loop-for-a-surface) changes steps 2, 3, 4, 7
+and 8.
+
+- **Set up** the run folder, the clock, the fresh critic and the tests.
+- **Set up no** `stark-eye`, flow shell, toolbar plan, open plan or agent
+  user: no `flow`, `shoot`, `measure` or `walk` runs on the surface.
+- **The markup** is the surface's HTML and its templates, with no script.
+  Copy it into `<run>/markup/<step>/`, such as `<run>/markup/2-baseline/`.
+- **Count the clicks** of each job's path in the markup, as `K1` of the
+  bible's `challenge.md` counts them:
+  - Start at the first view of the open surface, and count each click to
+    the end of the job.
+  - Give the count from the toolbar icon beside it, in brackets.
+  - Write a table in `<run>/clicks-<step>.md`: the job, its path of element
+    ids, the clicks, and the source (the markup file, a spec or a doc).
+- **The critic's folder** holds no shots and no numbers of `stark-eye`. It
+  holds `critic.md`, `challenge.md` and the playbook's "The questions of the
+  critic", as above, and for each step:
+  - Step 3: the challenge table, `jobs.md` and the specs that the playbook
+    names.
+  - Step 4: the markup of each structure and its clicks table.
+  - Step 7: the markup of the build, its clicks table and the specs. Add a
+    screenshot of the running surface or of a live proof when you have one.
+  - The markup is the only code in the folder. `<area>` in a finding is then
+    a row of the challenge table or an element id, as `critic.md` says.
+- **The floors:** list each Measure of a craft card that needs `stark-eye`
+  as open in the report. Check what the playbook lets you check by hand,
+  such as a floor on a screenshot or in the CSS.
 
 ## The tests
 
