@@ -107,9 +107,10 @@ Five steps change. Steps 2, 3, 4 and 7 follow "A surface" in
   the clicks of each job's path in today's markup: "the flows before". Run
   the tests.
 - **Step 3:** the critic judges the challenge table, `jobs.md` and the specs.
-- **Step 4** picks the structure by the fewest clicks of the weekly jobs'
-  paths, counted from its markup, with no `flow` and no `walk`. Its critic
-  judges the markup of the 3 and their counts.
+- **Step 4** counts the clicks of each job's path in each structure's
+  markup, with no `flow` and no `walk`. Pick the fewest clicks on the weekly
+  jobs, then on the rare jobs. Its critic judges the markup of the 3 and
+  their counts.
 - **Step 7.1** skips the tools. **Step 7.2** compares the clicks counted from
   the new markup with the baseline's, and fixes each weekly job that takes
   more. **Step 7.3:** the critic judges the markup and the specs. A Measure
