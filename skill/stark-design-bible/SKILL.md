@@ -92,6 +92,31 @@ the method could not fill it, and mark that job `assumed: <the playbook>`.
 and keep the stop rule of step 7. Write the clock time at the start and the
 end of each step in the report.
 
+**A surface with no flow shell.** The playbook names the flow shell of the
+surface, or says that it has none, as the playbook of Huginn's chat panel
+does. With none, `stark-eye` has no path to the surface: no `flow`, `shoot`,
+`measure` or `walk` runs on it. Set up the tools that
+[references/loop-tools.md](references/loop-tools.md#a-surface-with-no-flow-shell)
+names for this case. Count each click from the markup, as `K1` of
+`challenge.md` counts them, and name the source of each count in the report.
+Four steps change ("A surface" in `design-bible/ATLAS.md`):
+
+- **Step 2** skips `flow`, `shoot`, `measure` and `walk`. The report says
+  that step 2 skipped the walk because the surface has no flow shell. Count
+  the clicks of each job's path in today's markup: "the flows before". Run
+  the tests.
+- **Step 3:** the critic judges the challenge table, `jobs.md` and the specs.
+- **Step 4** picks the structure by the fewest clicks of the weekly jobs'
+  paths, counted from its markup, with no `flow` and no `walk`. Its critic
+  judges the markup of the 3 and their counts.
+- **Step 7.1** skips the tools. **Step 7.2** compares the clicks counted from
+  the new markup with the baseline's, and fixes each weekly job that takes
+  more. **Step 7.3:** the critic judges the markup and the specs. A Measure
+  of a craft card that needs `stark-eye` does not run, and the report lists
+  it as open.
+- **Step 8:** Flows before and after gives the clicks and their sources, with
+  no seconds. Walks says that no walk ran.
+
 1. **Jobs.** Read `jobs.md`, the playbook, `challenge.md`, `critic.md`, and
    the repo's agent instructions files on the path of the surface's code.
    Write the job of the surface in one sentence.
@@ -107,7 +132,7 @@ end of each step in the report.
       failed tests.
 3. **Challenge.** Fill the challenge table of `challenge.md`: one row for
    each element of the panel, and one row for each job with no element. Give
-   each verdict its reason and its known answer (`K1` to `K6`). Find the
+   each verdict its reason and its known answer (`K1` to `K7`). Find the
    dependents of each element as the playbook says. Then a fresh critic
    attacks the table with `critic.md`, and you answer each finding in the
    table.
@@ -121,7 +146,8 @@ end of each step in the report.
 5. **Look.** Read the taste board of the surface, and open its crops. Write
    5 moves, each tied to a crop and its move, as `ref-04/3`. Style the
    structure that won with the craft cards. A move that breaks a craft card,
-   a floor or the kit rule loses.
+   a floor or the kit rule loses. When the playbook says that the surface has
+   no taste board, write no moves, and style with the craft cards only.
 6. **Build.** Draw each state of the playbook's table, in the light and the
    dark theme. Write the code that each flow needs, also outside the surface.
    Fix each dependent of each element that moved, and put the new known
@@ -162,7 +188,8 @@ end of each step in the report.
      rules that are missing or wrong.
 
 A fresh critic is your own model in a new context. It never sees the code or
-your reasons: it judges what a person sees and does.
+your reasons: it judges what a person sees and does. The one exception is the
+markup of a surface with no flow shell.
 [references/loop-tools.md](references/loop-tools.md) gives its command on
 each runtime.
 
