@@ -99,8 +99,8 @@ does. With none, `stark-eye` has no path to the surface: no `flow`, `shoot`,
 [references/loop-tools.md](references/loop-tools.md#a-surface-with-no-flow-shell)
 names for this case. Count each click from the markup, as `K1` of
 `challenge.md` counts them, and name the source of each count in the report.
-These steps change; steps 2, 3, 4 and 7 follow "A surface" in
-`design-bible/ATLAS.md`:
+Five steps change. Steps 2, 3, 4 and 7 follow "A surface" in
+`design-bible/ATLAS.md`, and step 8 follows from them:
 
 - **Step 2** skips `flow`, `shoot`, `measure` and `walk`. The report says
   that step 2 skipped the walk because the surface has no flow shell. Count
