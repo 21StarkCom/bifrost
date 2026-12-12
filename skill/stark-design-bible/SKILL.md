@@ -203,8 +203,8 @@ its output file, `Done when` lines and pitfalls. "The method format" in
    - A handoff names the step, what the people do, the files that you
      prepared, and the result file that you need back.
 6. **The output.** Write the output file of `Output` in the run folder, from
-   its template. Mark each fact `observed: <file>` when it comes from people
-   or data, else `assumed: <source>`. Write `pending: <handoff>` in each
+   its template. Mark each fact `observed: <file>` when a person gave it,
+   else `assumed: <source>`. Write `pending: <handoff>` in each
    field that waits on people.
 7. **No invented research.** Never write a quote, a persona or a score that
    no person gave. SEQ and SUS scores come only from people. An agent user
