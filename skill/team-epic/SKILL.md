@@ -99,8 +99,8 @@ Use [team-task](../team-task/SKILL.md) for a child Task.
    the owner checks each line. All pass means Met. Any cut means Missed.
    Move a missed line to a new Epic under the same Objective only if
    it fits an open Key Result and can pass within both periods (rule 2).
-   Otherwise drop it. The
-   owner writes the result and each missed line in the closing comment
+   Otherwise drop it.
+   The owner writes the result and each missed line in the closing comment
    and in the Status line, then moves the Epic to Done. Done means closed:
    the Status line holds the result. Add no label for it.
 10. **Choices in sight.** Each choice of the writer (a scope cut, an

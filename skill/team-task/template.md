@@ -41,3 +41,5 @@ For agents: read the attached <verified filename> first.
 Example check for a test store with eight daily backups. Record dates
 and content hashes before cleanup. Compare the remaining files with
 that record. Only the seven newest backups remain. Each hash must match.
+Run cleanup again in the test store. All seven files must stay unchanged.
+Repeat with six backups. All six must stay unchanged.

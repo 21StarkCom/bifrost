@@ -48,8 +48,9 @@ For agents: read the attached <verified filename> first.
 ```
 
 Example checks for a CSV import that drops the last row without a final
-newline. Import rows A and B into a fresh test store for each case.
-Query the destination store for IDs in insertion order.
+newline. Import `A,red` and `B,blue` into a fresh test store for each case.
+Query the destination store. Compare every field and the row count.
 
-1. Without a final newline, the old build gives A. The fix must give A, B.
-2. With a final newline, both builds must give A, B.
+1. Without a final newline, the old build stores only `A,red`.
+   The fix must store both input rows exactly once.
+2. With a final newline, both builds must store both input rows exactly once.

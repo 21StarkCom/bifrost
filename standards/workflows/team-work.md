@@ -21,7 +21,9 @@ Use these rules with the chosen template. Review mode stops before all writes.
 - Match each numbered result to a numbered check. State the environment,
   input and exact output. Use a command, query, metric, evaluation on a
   named set or test alert. A comment proves only an answer to a question.
-  Keep the proof a teammate needs in the ticket.
+  Check full output content against an independent reference. For a
+  recurring job, check a second run and the exact limit. Keep the proof
+  a teammate needs in the ticket.
 - End the body with the verified agent file pointer from step 4 of the
   team-plan procedure. A Markdown link alone adds no file.
 

@@ -24,8 +24,8 @@ Title: <state of the system>
 
 **At close** When all lines pass or are cut, the owner checks each line. All pass means Met. Any cut means Missed.
 The owner records the result and missed lines in Status and a comment, then marks this Epic Done.
-The owner moves a missed line to a new Epic under <Objective key> only if it can still meet both deadlines.
-Use the new Key Result's deadline and the Objective's end date. Drop other missed lines.
+Move a missed line only if it advances an open Key Result within both its period and the Objective period.
+The owner puts eligible lines in a new Epic under <Objective key> and drops the rest.
 
 **Signal** <Count> from <source> must go from <baseline> to <target>.
 Each Sunday the owner records the value in Status.

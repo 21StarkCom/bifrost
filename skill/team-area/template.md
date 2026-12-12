@@ -31,9 +31,10 @@ At 09:00 UTC, the assignee compares yesterday's backup log with the store
 register. The assignee records the number of stores without a verified
 backup and the status in an Area comment. For Unknown, omit the number.
 
-- **Unknown** applies if the register is empty or either source lacks
-  yesterday's independent export receipt. Stop scoring. The assignee
-  checks the data feed immediately.
+- **Unknown** applies unless both exports match yesterday's source
+  manifests by record ID and content hash. Also require a nonempty
+  register. On failure, the assignee checks the feed immediately and
+  stops scoring.
 - **Green** means every registered store has a verified backup.
 - **Red** means at least one store lacks a verified backup. The assignee
   opens the recovery runbook immediately.

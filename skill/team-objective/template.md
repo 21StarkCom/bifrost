@@ -26,9 +26,9 @@ Title: <outcome>
 | Pair <measure> | <dates> | <limit> | <value> | <status> |
 
 Each Sunday the assignee updates Now, its date and Status through the last complete day.
-Before a period starts, leave Now and Status blank. Give the start date.
-During a period, mark On track if the measured value meets its target. Otherwise mark At risk.
-After a period ends, mark Met or Missed from complete data. Confirm each row at the final check.
+Without a complete day in the period, leave Now and Status blank. State why.
+For a partial period, mark On track if the measured value meets its target. Otherwise mark At risk.
+Only score Met or Missed from the full period. Confirm each row at the final check.
 For a risk or failed pair, the assignee posts the cause and next step in a comment.
 
 ## Bets
