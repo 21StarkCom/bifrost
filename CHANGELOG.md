@@ -61,6 +61,7 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - stark-factory now ships as its own plugin (0.6.0) with dependencies on its progress pane and Interview mod, three user options, and a `/stark-factory-doctor` setup check.
 
 ### Added
+- `team-plan` 0.4.0 adds Jira Task, Bug and Area skills. All five ticket types use plain language and test their checks before a write.
 <!-- idun:pr-merge pr=636 runId=636 sha=a636416c -->
 - stark-factory: an Orchestrator run now ships each repo once, at its last ticket, via a run branch; per-ticket merges skip tests and CI (`ship now`/`ship deferred`).
 <!-- idun:pr-merge pr=635 runId=635 sha=d425f8c3 -->

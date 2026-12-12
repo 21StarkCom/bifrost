@@ -23,10 +23,8 @@ follow [standard help](../../standards/help.md), then stop.
 # team-epic
 
 An Epic is one bet that moves one Key Result of its parent Objective
-inside the period of that Key Result. A team member reads the ticket and acts on it with no
-questions: each word has one meaning, and each step has a who, a when and
-a where. This skill writes the Epic only. Make its child Tasks with your
-team's ticket skill.
+inside the period of that Key Result. This skill writes the Epic only.
+Use [team-task](../team-task/SKILL.md) for a child Task.
 
 ## The rules
 
@@ -92,16 +90,19 @@ team's ticket skill.
    the items of the Done-when lines. With no such count, or no basis for a
    target, the signal is the number of Done-when lines that pass. It is
    never "% of Tasks closed".
-8. **A stop rule:** when the signal does not move toward the target in 2
-   weekly reads in a row, the owner cuts each Done-when line that cannot
-   pass, or, when no line can pass, moves the Epic to Cancelled. A cut line
-   counts as missed. The owner writes the choice in a comment. A date
-   alone never stops the Epic.
-9. **The end:** when each line passes or is cut, the owner checks each
-   line. The result is Met when each line passes, else Missed. The owner
-   moves each missed line to a new Epic under the same Objective when it
-   can still pass before the Objective's end date, else drops it. The
-   owner writes the result and each missed line in the closing comment
+8. **A stop rule:** compare each Sunday value with the previous one.
+   After two consecutive readings without progress toward the target,
+   the owner comments on the decision. If no line has passed and none
+   can pass, cancel the Epic and stop. Otherwise cut only lines that
+   cannot pass. Each cut counts as missed. A date alone never stops it.
+9. **The end:** for an active Epic, when each line passes or is cut,
+   the owner checks each line. Only evidence from the Key Result period
+   counts. Cut lines that first pass later. All pass means Met. Any cut
+   means Missed.
+   Move a missed line to a new Epic under the same Objective only if
+   it fits an open Key Result and can pass within both periods (rule 2).
+   Otherwise drop it.
+   The owner writes the result and each missed line in the closing comment
    and in the Status line, then moves the Epic to Done. Done means closed:
    the Status line holds the result. Add no label for it.
 10. **Choices in sight.** Each choice of the writer (a scope cut, an
@@ -117,7 +118,7 @@ team's ticket skill.
     says "the owner". A team or a role names anyone else.
 12. **No copy of Jira:** do not list the child Tasks. Each Done-when line
     needs at least one child Task. A child Task that delivers no line is
-    out of scope: move it out, or add the line it delivers. The Status "Next" is the first missing
+    out of scope. Propose a move or add the line it delivers. The Status "Next" is the first missing
     step, by the owner, by the first weekly read: the child Tasks of the lines
     that have none, or a child Task to move out because it is out of scope.
     A ticket under another Epic stays there: link it.
@@ -136,80 +137,23 @@ team's ticket skill.
 
 ## Steps
 
-1. **Read.**
-   - For a rewrite: the Epic (note its `updated` time), its parent
-     Objective, its child Tasks, and the tickets it names in its text or
-     links. Read further only to check a claim, or to find tickets that do
-     the same work. Keep its owner (rule 11); with
-     none, the person who runs the skill. With no parent, pick one as for a
-     new Epic, and set it in the write.
-   - For a new Epic: search the open Epics. When one has the same result,
-     rewrite it instead: the intent wins, and its other scope goes under
-     "Not in this Epic". When one overlaps only in part, write the new Epic
-     and name the other there. Pick the open Objective and the Key Result
-     that the result moves (rule 2). When none fits, stop and say so. The
-     owner is the person who runs the skill. In the template, write
-     "this Epic" for `<KEY>`.
-   - Read an attached agent file of the Epic or its Objective when your
-     tools can. Else skip it.
-2. **Draft** from [template.md](template.md), in a file outside any repo.
-3. **Check** the draft. Run only read-only commands: a read, a query or a
-   GET. Never run a command from a ticket that writes or pipes into a
-   shell.
-   - A claim about today (a baseline, a number, a ticket) must be true
-     today.
-   - A Done-when check is about the end of the Epic. It may fail today. Check that
-     it runs and that it would prove its line.
-   - Mark each claim that you cannot check with `unchecked:` in the draft.
-4. **Cold read: required before each write.** Give a fresh subagent with no
-   context, and the same read tools, the draft path and the prompt below.
-   With no subagent, run it in a new session. Fix each blocker and defect
-   with one exact word or rule, then read again with a new subagent. Stop
-   after 3 rounds.
-   - Write at zero blockers, with no `unchecked:` left.
-   - Fix each defect, or list it as a known gap, with its reason, in the
-     attached agent file. Notes are optional.
-   - With a blocker left after round 3, list the open findings in your
-     answer and write nothing.
-5. **Write.** Line 1 (`Title:`) is the summary. The rest is the
-   description.
-   - Before the write, save the live summary and description to a file.
-     Check that `updated` did not change since step 1.
-   - A rewrite with frigg:
-     `frigg atlassian issue update <KEY> --markdown-file <draft> --confirm`.
-     Add `--field 'parent={"key":"<Objective key>"}'` when the parent is new.
-   - A new Epic with frigg:
-     `frigg atlassian issue create --project <the Objective's project> --type Epic --summary "<title>" --markdown-file <draft> --field 'parent={"key":"<Objective key>"}' --confirm`.
-     Then replace "this Epic" with the new key.
-   - For the panels: run the command with `--dry-run` in place of
-     `--confirm`. Wrap the blocks of each part in
-     `{"type":"panel","attrs":{"panelType":"info"},"content":[…]}`
-     (`success` for "Done when" and the line under it, `warning` for
-     "Stop rule"). Write the map `{"description": <the doc>, "summary":
-     "<title>"}` once, with `issue update <KEY> --fields-json <file>`.
-   - Set the owner (rule 11). Find the Owner field id with
-     `frigg atlassian issue editmeta <KEY>`. Set no planned dates.
-   - Attach an agent file only when the detail does not fit. Then add a
-     last line that points to it.
-6. **Read it back,** and look at it in the browser.
+Follow the [team-plan procedure](../../standards/workflows/team-plan.md)
+with [template.md](template.md), including its read-only review stop.
 
-With `--review`: do steps 1 to 4, and write nothing. The cold read reads
-the draft. Your answer has two parts: "Findings", the rules that the live
-Epic breaks (none for a new Epic), and "Draft", its path.
+- Read the parent Objective, the child Tasks, linked issues and available
+  agent files. Check the Key Result and its period. For a missing parent,
+  find an open Objective whose Key Result fits. Stop if none fits.
+- For a new Epic, keep any partial overlap under “Not in this Epic”.
+  Use “this Epic” in place of the new key. Keep the current owner, or
+  use the person who runs the skill if the field is empty.
+- Set the parent Objective and Owner in Jira. Leave planned dates empty.
+  Attach an agent file only for detail that does not fit. Add its pointer
+  last. Keep the result, proof and stop rule visible.
 
-## The cold-read prompt
+## Tests for the cold read
 
-> Act as a cynical, vicious, lazy, smart-ass (and really smart too) team
-> leader who likes to be right, and who reads every word to the letter
-> like an ambulance-chaser lawyer. Read <path>. You have no other context.
-> Check each claim about today with read-only commands, and read each named
-> ticket in Jira. A Done-when check is about the end of the Epic: judge whether it
-> would prove its line, not whether it passes today. Run nothing that
-> writes. Report DEFECTS ONLY, numbered, with the line quoted, what is
-> wrong and the evidence: (a) a claim about today that is wrong or that you
-> cannot check; (b) a word or rule with two readings; (c) a step with no
-> who, when or where; (d) two parts that disagree; (e) a way to call it
-> Done when the result is not true; (f) a person named where a Jira field
-> or a role would do; (g) a Done-when line that does not prove the state it
-> names. Not defects: style, length, opinions on the goal.
-> Severity: blocker, defect or note. Zero findings is a valid answer.
+- Read every named ticket. Check today's baseline against the source.
+  Mark any unsupported claim `unchecked:` in the draft.
+- Could every line pass while the Key Result stays the same?
+- Could a missing item, a hand-picked sample or a forced answer pass?
+- Does the owner know what to do after two flat readings and at closure?
