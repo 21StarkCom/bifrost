@@ -61,6 +61,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - stark-factory now ships as its own plugin (0.6.0) with dependencies on its progress pane and Interview mod, three user options, and a `/stark-factory-doctor` setup check.
 
 ### Added
+<!-- idun:pr-merge pr=639 runId=639 sha=4822a3e9 -->
+- stark-rich-text sends Jira directives (panels, expand, checklists, mentions, lozenges) through ticketctl 0.118.0+; frigg keeps raw ADF. stark-ops 0.76.0.
 <!-- idun:pr-merge pr=638 runId=638 sha=712d6b22 -->
 - `stark-rich-text` sends Slack text with `slackctl` instead of `frigg slack`; adds author, exit 4 and `slackctl doctor` notes (stark-ops 0.75.0)
 - `team-plan` 0.4.0 adds Jira Task, Bug and Area skills. All five ticket types use plain language and test their checks before a write.
