@@ -201,7 +201,7 @@ The pipeline has two stages: you gate the spec at `/stark-author`, and checks ga
 | [`/stark-gha-cost`](skill/stark-gha-cost/SKILL.md) | Diagnoses and cuts GitHub Actions and Advanced Security billing for an org or enterprise. |
 | [`/stark-bury`](skill/stark-bury/SKILL.md) | Retires code into the nastrond graveyard: bury before delete, and every step that cannot be undone waits for the operator. |
 | [`/stark-memory`](skill/stark-memory/SKILL.md) | Audits and tidies Claude Code auto-memory under its load and recall caps. Dry-run by default; `--apply` writes. |
-| [`/stark-rich-text`](skill/stark-rich-text/SKILL.md) | Names the command for rich text: Markdown through `frigg slack send` for Slack and `frigg atlassian issue` for Jira, and Markdown as it is for GitHub. No code that builds Block Kit or ADF. Loads on its own before an agent writes such text. |
+| [`/stark-rich-text`](skill/stark-rich-text/SKILL.md) | Names the command for rich text: Markdown through `slackctl send` for Slack and `frigg atlassian issue` for Jira, and Markdown as it is for GitHub. No code that builds Block Kit or ADF. Loads on its own before an agent writes such text. |
 | [`/stark-office`](skill/stark-office/SKILL.md) | Sends Office and PDF work to the plume tools: the `plume-xlsx` recipes to read, edit, prove and make a workbook, and `--help` for `plume-docx`, `plume-pptx`, `plume-pdf` and `plume-font`. No Python. Loads on its own when a task has such a file. |
 
 stark-ops also ships three hooks, all declared on the stark-ops entry of the manifest, so they install and update with that plugin:
@@ -320,10 +320,11 @@ Repos can override the enabled agents and nothing else: the walk above lives onl
   - `alfred`: /stark-ticket, /stark-author, /stark-build, /stark-bury, /stark-rules-optimizer
   - `ticketctl` 0.102.0 or later (`ticketctl providers`, `task use`, `start`, `new`, `comment`, `move`, `show`, `find`, `edit`, `set-dates`, `link`, `children`, `user me`, `user find`, for Jira and ClickUp tickets): /supervisor, /orchestrator, /executor, /solo-agent, /stark-factory-ticket, /stark-factory-run-list
   - `slackctl` 0.1.0 or later (`slackctl auth test`, `list create`, `list item create`, `list items update`, `list access set`): /stark-factory-run-list
+  - `slackctl` 0.2.0 or later (`send`, `preview`): /stark-rich-text, to send Slack text
   - `muxctl` from mux-control (`hermod`, its old name, before 0.53.0): the tab buttons of the stark-factory-progress mod. Valkyrie's host verbs run through `muxctl`.
   - `valkyrie` 0.32.0 or later with host contract 1 or 2 (`launch`, `list`, `watch` with `--stall`, `send`, `status`, `read`, `stop` and `notify`): /orchestrator, /executor, /solo-agent and /supervisor. A Codex worker, or any worker under a Codex leader, runs inside tmux on macOS.
   - `ghx` (`ghx pr-open`, `pr-merge`): /stark-bury, /stark-rules-optimizer; for /orchestrator, /executor and /solo-agent only when stark-factory's `code_host_cli` option is `ghx`, and for the cleanup at the end of an /orchestrator run
-  - `frigg`: /stark-rich-text, to send Slack and Jira text (0.80.0 or later, for the Jira Markdown flags)
+  - `frigg`: /stark-rich-text, to send Jira text (0.80.0 or later, for the Jira Markdown flags)
   - `plume` 0.10.0 or later (`plume-xlsx read --cells`, `set`, `diff`, `check`): /stark-office
   - atlas's `brain`: /stark-adr
 - stark-factory's CLIs come from the GetEvinced tap: see [stark-factory](#stark-factory), whose doctor checks them.
@@ -337,8 +338,8 @@ bifrost is the skills layer of the 21StarkCom fleet. The rest of the fleet, by n
 - **mux-control** (`muxctl`): places the agents' tabs, carries their messages and tears them down.
 - **valkyrie** (in idun): launches the stark-factory workers, and watches, messages and stops them by its host contract.
 - **ghx**: opens and merges PRs.
-- **slackctl**: the Slack Lists CLI that /stark-factory-run-list writes the List of a run with.
-- **frigg**: the vendor CLI that /stark-rich-text sends Slack and Jira text with.
+- **slackctl**: the Slack CLI that /stark-rich-text sends Slack text with, and that /stark-factory-run-list writes the List of a run with.
+- **frigg**: the vendor CLI that /stark-rich-text sends Jira text with.
 - **brain** (in atlas): the second-brain engine /stark-adr writes through.
 - **goldfinger**: the desktop-automation CLI. Its skill ships with goldfinger, in `Goldfinger.app`, and installs with `goldfinger skill install`.
 - **nastrond**: the graveyard /stark-bury writes to.
