@@ -1,6 +1,6 @@
 # Bifröst
 
-Thirty-six skills and the TypeScript tools they call, served straight from this tree as an eight-plugin Claude Code marketplace. There is no build step: `skill/<name>/SKILL.md` is the artifact, and it ships when its PR merges.
+Forty-one skills and the TypeScript tools they call, served straight from this tree as a nine-plugin Claude Code marketplace, beside four Claude Code mods. There is no build step: `skill/<name>/SKILL.md` is the artifact, and it ships when its PR merges.
 
 **Status:** a public repo and a one-user personal playground. It is not production, and nothing here promises support to anyone but its author.
 
@@ -201,7 +201,7 @@ The pipeline has two stages: you gate the spec at `/stark-author`, and checks ga
 | [`/stark-gha-cost`](skill/stark-gha-cost/SKILL.md) | Diagnoses and cuts GitHub Actions and Advanced Security billing for an org or enterprise. |
 | [`/stark-bury`](skill/stark-bury/SKILL.md) | Retires code into the nastrond graveyard: bury before delete, and every step that cannot be undone waits for the operator. |
 | [`/stark-memory`](skill/stark-memory/SKILL.md) | Audits and tidies Claude Code auto-memory under its load and recall caps. Dry-run by default; `--apply` writes. |
-| [`/stark-rich-text`](skill/stark-rich-text/SKILL.md) | Names the command for rich text: Markdown through `slackctl send` for Slack and `frigg atlassian issue` for Jira, and Markdown as it is for GitHub. No code that builds Block Kit or ADF. Loads on its own before an agent writes such text. |
+| [`/stark-rich-text`](skill/stark-rich-text/SKILL.md) | Names the command for rich text: Markdown through `slackctl send` for Slack, `frigg atlassian issue` or `ticketctl` (with its Jira directives) for Jira, and Markdown as it is for GitHub. No code that builds Block Kit or ADF. Loads on its own before an agent writes such text. |
 | [`/stark-office`](skill/stark-office/SKILL.md) | Sends Office and PDF work to the plume tools: the `plume-xlsx` recipes to read, edit, prove and make a workbook, and `--help` for `plume-docx`, `plume-pptx`, `plume-pdf` and `plume-font`. No Python. Loads on its own when a task has such a file. |
 
 stark-ops also ships three hooks, all declared on the stark-ops entry of the manifest, so they install and update with that plugin:
@@ -278,23 +278,25 @@ Immutable assets (tools, prompts, config) resolve through `tools/asset_root_lib.
 
 ```
 bifrost/
-├── skill/                        ← one dir per skill (29 × SKILL.md)
+├── skill/                        ← one dir per skill (34 × SKILL.md)
 ├── tools/                        ← TypeScript dispatchers, agent CLIs, meta-tooling, tests
-├── global/                       ← config.json, config-reference.md, prompts/{iac-review,refactor-planner}/
+├── global/                       ← config.json, config-reference.md, forge_heuristics.json, prompts/{iac-review,refactor-planner}/
 ├── standards/                    ← shared protocols (help, preflight), doc templates, workflow guidance
 ├── scripts/                      ← healer_patterns.json
 ├── data/persona/                 ← the persona roster
+├── docs/architecture/            ← the C4 model of bifrost, kept by floorplan
 ├── docs/operations/              ← branch-protection.md (what `main` gates on) and
 │                                   source-entrypoint-help-audit.md (the entrypoint inventory
 │                                   tools/source_help.test.ts checks)
 ├── docs/specs/                   ← this repo's own specs (each with its plan) and their .human.md briefs
 ├── plugins/stark-factory/        ← the stark-factory plugin: plugin.json, skills/, docs/, tools/
-├── .claude-plugin/               ← marketplace.json: seven skill entries on ./ with disjoint skills: lists,
+├── mods/                         ← the Claude Code mods: decision-deck, interview, needs-you, stark-factory-progress
+├── .claude-plugin/               ← marketplace.json: eight skill entries on ./ with disjoint skills: lists,
 │                                   stark-factory on ./plugins/stark-factory, and the mods
 └── .github/workflows/            ← ci.yml (test, typecheck, secret scan (tree), actionlint) + secret-scan.yml
 ```
 
-The seven `skills:` lists partition `skill/` by path, and a `skills:` list **restricts** discovery rather than adding to it. That holds only because there is no `skills/` directory for Claude Code to auto-discover, so `skill/` keeps its name.
+The eight `skills:` lists partition `skill/` by path, and a `skills:` list **restricts** discovery rather than adding to it. That holds only because there is no `skills/` directory for Claude Code to auto-discover, so `skill/` keeps its name.
 
 ## Config Hierarchy
 
@@ -319,6 +321,7 @@ Repos can override the enabled agents and nothing else: the walk above lives onl
 - The fleet CLIs, each for the skills that call it:
   - `alfred`: /stark-ticket, /stark-author, /stark-build, /stark-bury, /stark-rules-optimizer
   - `ticketctl` 0.102.0 or later (`ticketctl providers`, `task use`, `start`, `new`, `comment`, `move`, `show`, `find`, `edit`, `set-dates`, `link`, `children`, `user me`, `user find`, for Jira and ClickUp tickets): /supervisor, /orchestrator, /executor, /solo-agent, /stark-factory-ticket, /stark-factory-run-list
+  - `ticketctl` 0.118.0 or later (`task new`, `task edit`, `task comment` with Jira directives): /stark-rich-text, to send Jira text with panels, mentions and other Jira nodes
   - `slackctl` 0.1.0 or later (`slackctl auth test`, `list create`, `list item create`, `list items update`, `list access set`): /stark-factory-run-list
   - `slackctl` 0.2.0 or later (`send`, `preview`): /stark-rich-text, to send Slack text
   - `muxctl` from mux-control (`hermod`, its old name, before 0.53.0): the tab buttons of the stark-factory-progress mod. Valkyrie's host verbs run through `muxctl`.
@@ -339,7 +342,7 @@ bifrost is the skills layer of the 21StarkCom fleet. The rest of the fleet, by n
 - **valkyrie** (in idun): launches the stark-factory workers, and watches, messages and stops them by its host contract.
 - **ghx**: opens and merges PRs.
 - **slackctl**: the Slack CLI that /stark-rich-text sends Slack text with, and that /stark-factory-run-list writes the List of a run with.
-- **frigg**: the vendor CLI that /stark-rich-text sends Jira text with.
+- **frigg**: the vendor CLI that /stark-rich-text sends Jira text with, beside ticketctl for the Jira directives.
 - **brain** (in atlas): the second-brain engine /stark-adr writes through.
 - **goldfinger**: the desktop-automation CLI. Its skill ships with goldfinger, in `Goldfinger.app`, and installs with `goldfinger skill install`.
 - **nastrond**: the graveyard /stark-bury writes to.
