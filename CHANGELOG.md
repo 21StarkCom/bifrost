@@ -4,63 +4,7 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
-### Changed
-<!-- idun:pr-merge pr=628 runId=628 sha=64b68aa9 -->
-- stark-ops Stop hook now asks for at most 2 told facts, not 5, and names more facts not to tell: credential locations and one-day task, ticket, PR, run or approval state (stark-ops 0.74.0).
-- The architecture model names `tracker-control` as the repo of the `ticketctl` element; the repo has a new name, and the command keeps its name.
-
-### Removed
-<!-- idun:pr-merge pr=590 runId=590 sha=ca5607e8 -->
-- Retired the Gru family from stark-ops (gru, super-gru, minion, agnes, stark-run-list, the stark-progress mod); stark-factory replaces it. stark-ops 0.73.0.
-
-### Fixed
-<!-- idun:pr-merge pr=641 runId=641 sha=d98c44c1 -->
-- stark-factory 0.14.1: the Orchestrator and Supervisor keep one watch for the whole run, so the task list shows no `Terminated` monitor tasks.
-<!-- idun:pr-merge pr=627 runId=627 sha=54c0dd82 -->
-- stark-factory doctor now turns red when a Codex worker launch would fail: it checks the agent-seats selection and the Codex model catalog for each factory launcher.
-<!-- idun:pr-merge pr=625 runId=625 sha=afaf3ef9 -->
-- Fixed `findings_review_post.ts` to post each finding at its `ReportFindings` severity (important→high, pre_existing→medium, nit→low) instead of guessing from `verdict`.
-<!-- idun:pr-merge pr=622 runId=622 sha=19cd8bda -->
-- `team-epic` has no planned dates and stops on a flat signal in 2 weekly reads; EI Size means complexity, not time (team-plan 0.3.0).
-<!-- idun:pr-merge pr=621 runId=621 sha=8775f164 -->
-- team-epic and team-objective cold-read gate writes at zero blockers; each defect is fixed or listed as a known gap; team-objective caps at 3 rounds (team-plan 0.2.6)
-<!-- idun:pr-merge pr=620 runId=620 sha=cec1d13a -->
-- team-epic: a back-test must be able to fail; a spike moves an outside method in; a missed line moves or drops by the Objective's end date (team-plan 0.2.5)
-<!-- idun:pr-merge pr=618 runId=618 sha=1146266c -->
-- team-epic: Done-when names one artifact when the Objective asks for one, checks read the thing itself, and a sure step is a Task, not a Risk (team-plan 0.2.3)
-<!-- idun:pr-merge pr=617 runId=617 sha=70849252 -->
-- team-epic: decision lines name their rule, Done-when lines stand alone, child specs are pointed to, absolute claims need a check (team-plan 0.2.2)
-<!-- idun:pr-merge pr=616 runId=616 sha=77b79073 -->
-- team-epic: an Epic ends in a state of a system, a Done-when check proves it, and each production change has an undo line (team-plan 0.2.1)
-<!-- idun:pr-merge pr=614 runId=614 sha=674a1c8e -->
-- A worker whose session ended now reads TERMINATED on the Orchestrator pane, in its own group, and no longer counts as in progress (stark-factory-progress 0.4.0).
-<!-- idun:pr-merge pr=607 runId=607 sha=1ad99238 -->
-- `stark-objective` template: the owner updates Now and Status each Sunday; key results get a `Start:` line and a Status column (decision 0050). `stark-plan` 0.17.2.
-<!-- idun:pr-merge pr=606 runId=606 sha=a27d90b3 -->
-- stark-objective reads its decisions from `main` of atlassian-management on GitHub, not from a local checkout that can be behind (stark-plan 0.17.1).
-<!-- idun:pr-merge pr=604 runId=604 sha=f1c8c767 -->
-- stark-factory-progress 0.3.8: the ticket pane now colors its Activity values, as the Orchestrator pane does, and draws the commit count green or dim at 0.
-<!-- idun:pr-merge pr=599 runId=599 sha=3c9b3d3c -->
-- stark-factory-progress 0.3.7: a poll round stuck on an engine call is dropped after 20 s, so a worker's heartbeat and stats file no longer stop for the rest of the session.
-<!-- idun:pr-merge pr=594 runId=594 sha=5bde7161 -->
-- The `stark-design-bible` skill now uses the vault-docs clone at `~/Code/Vaults/vault-docs`, so it no longer clones a second copy (stark-design 0.6.3).
-<!-- idun:pr-merge pr=589 runId=589 sha=cea4ff65 -->
-- `asset_links.ts --install` now refuses every linked git worktree, including bare and separate-git-dir ones, instead of writing global links into them.
-<!-- idun:pr-merge pr=588 runId=588 sha=ecfc8e48 -->
-- `/stark-session start` no longer logs a `board` error on every run: the dead board collector and its `board` slot are removed (stark-ops 0.72.4).
-<!-- idun:pr-merge pr=586 runId=586 sha=8afa8dad -->
-- stark-ops fact-routing hook now warns about sensitive details in a flagged memory and tells the session to remove them before moving the fact.
-<!-- idun:pr-merge pr=582 runId=582 sha=3c7e9d72 -->
-- stark-factory: an Executor heads its Run notes with the launch id from the run file's name, not the `epic` field, so a `--tickets` run no longer groups under a ticket id.
-<!-- idun:pr-merge pr=581 runId=581 sha=512ad3c2 -->
-- `/stark-rules-optimizer --apply` now has `/stark-ticket` write its ticket description, so the ticket has a Scope and alfred accepts it (stark-constitution 0.12.2).
-- stark-factory 0.8.1: the Jira reference says that EI's "PR merged → Done" rule closes a ticket up to 30 minutes after the merge, so a worker moves it to done one time and then waits.
-<!-- idun:pr-merge pr=575 runId=575 sha=f6732f76 -->
-- stark-factory 0.6.1: plugin skills resolve their base directory through `realpath`, so the run-list and doctor skills work through Codex's skill links.
-
-### Changed
-<!-- idun:pr-merge pr=574 runId=574 sha=e64a27b8 -->
-- stark-factory now ships as its own plugin (0.6.0) with dependencies on its progress pane and Interview mod, three user options, and a `/stark-factory-doctor` setup check.
+## [0.34.0] - 2026-12-14
 
 ### Added
 <!-- idun:pr-merge pr=642 runId=642 sha=9213fdb5 -->
@@ -135,6 +79,62 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - stark-factory 0.7.0: the `max_workers`, `code_host_cli` and `slack_list` options now change the Orchestrator, Supervisor and doctor on Claude and Codex.
 <!-- idun:pr-merge pr=573 runId=573 sha=9d47d094 -->
 - stark-factory 0.5.0 ships its own charter (`standards/factory/charter.md`): GO list, how to ask, live proof, review and ticket rules, so it works without the operator's root rules.
+
+### Changed
+<!-- idun:pr-merge pr=628 runId=628 sha=64b68aa9 -->
+- stark-ops Stop hook now asks for at most 2 told facts, not 5, and names more facts not to tell: credential locations and one-day task, ticket, PR, run or approval state (stark-ops 0.74.0).
+- The architecture model names `tracker-control` as the repo of the `ticketctl` element; the repo has a new name, and the command keeps its name.
+<!-- idun:pr-merge pr=574 runId=574 sha=e64a27b8 -->
+- stark-factory now ships as its own plugin (0.6.0) with dependencies on its progress pane and Interview mod, three user options, and a `/stark-factory-doctor` setup check.
+
+### Fixed
+<!-- idun:pr-merge pr=641 runId=641 sha=d98c44c1 -->
+- stark-factory 0.14.1: the Orchestrator and Supervisor keep one watch for the whole run, so the task list shows no `Terminated` monitor tasks.
+<!-- idun:pr-merge pr=627 runId=627 sha=54c0dd82 -->
+- stark-factory doctor now turns red when a Codex worker launch would fail: it checks the agent-seats selection and the Codex model catalog for each factory launcher.
+<!-- idun:pr-merge pr=625 runId=625 sha=afaf3ef9 -->
+- Fixed `findings_review_post.ts` to post each finding at its `ReportFindings` severity (important→high, pre_existing→medium, nit→low) instead of guessing from `verdict`.
+<!-- idun:pr-merge pr=622 runId=622 sha=19cd8bda -->
+- `team-epic` has no planned dates and stops on a flat signal in 2 weekly reads; EI Size means complexity, not time (team-plan 0.3.0).
+<!-- idun:pr-merge pr=621 runId=621 sha=8775f164 -->
+- team-epic and team-objective cold-read gate writes at zero blockers; each defect is fixed or listed as a known gap; team-objective caps at 3 rounds (team-plan 0.2.6)
+<!-- idun:pr-merge pr=620 runId=620 sha=cec1d13a -->
+- team-epic: a back-test must be able to fail; a spike moves an outside method in; a missed line moves or drops by the Objective's end date (team-plan 0.2.5)
+<!-- idun:pr-merge pr=618 runId=618 sha=1146266c -->
+- team-epic: Done-when names one artifact when the Objective asks for one, checks read the thing itself, and a sure step is a Task, not a Risk (team-plan 0.2.3)
+<!-- idun:pr-merge pr=617 runId=617 sha=70849252 -->
+- team-epic: decision lines name their rule, Done-when lines stand alone, child specs are pointed to, absolute claims need a check (team-plan 0.2.2)
+<!-- idun:pr-merge pr=616 runId=616 sha=77b79073 -->
+- team-epic: an Epic ends in a state of a system, a Done-when check proves it, and each production change has an undo line (team-plan 0.2.1)
+<!-- idun:pr-merge pr=614 runId=614 sha=674a1c8e -->
+- A worker whose session ended now reads TERMINATED on the Orchestrator pane, in its own group, and no longer counts as in progress (stark-factory-progress 0.4.0).
+<!-- idun:pr-merge pr=607 runId=607 sha=1ad99238 -->
+- `stark-objective` template: the owner updates Now and Status each Sunday; key results get a `Start:` line and a Status column (decision 0050). `stark-plan` 0.17.2.
+<!-- idun:pr-merge pr=606 runId=606 sha=a27d90b3 -->
+- stark-objective reads its decisions from `main` of atlassian-management on GitHub, not from a local checkout that can be behind (stark-plan 0.17.1).
+<!-- idun:pr-merge pr=604 runId=604 sha=f1c8c767 -->
+- stark-factory-progress 0.3.8: the ticket pane now colors its Activity values, as the Orchestrator pane does, and draws the commit count green or dim at 0.
+<!-- idun:pr-merge pr=599 runId=599 sha=3c9b3d3c -->
+- stark-factory-progress 0.3.7: a poll round stuck on an engine call is dropped after 20 s, so a worker's heartbeat and stats file no longer stop for the rest of the session.
+<!-- idun:pr-merge pr=594 runId=594 sha=5bde7161 -->
+- The `stark-design-bible` skill now uses the vault-docs clone at `~/Code/Vaults/vault-docs`, so it no longer clones a second copy (stark-design 0.6.3).
+<!-- idun:pr-merge pr=589 runId=589 sha=cea4ff65 -->
+- `asset_links.ts --install` now refuses every linked git worktree, including bare and separate-git-dir ones, instead of writing global links into them.
+<!-- idun:pr-merge pr=588 runId=588 sha=ecfc8e48 -->
+- `/stark-session start` no longer logs a `board` error on every run: the dead board collector and its `board` slot are removed (stark-ops 0.72.4).
+<!-- idun:pr-merge pr=586 runId=586 sha=8afa8dad -->
+- stark-ops fact-routing hook now warns about sensitive details in a flagged memory and tells the session to remove them before moving the fact.
+<!-- idun:pr-merge pr=582 runId=582 sha=3c7e9d72 -->
+- stark-factory: an Executor heads its Run notes with the launch id from the run file's name, not the `epic` field, so a `--tickets` run no longer groups under a ticket id.
+<!-- idun:pr-merge pr=581 runId=581 sha=512ad3c2 -->
+- `/stark-rules-optimizer --apply` now has `/stark-ticket` write its ticket description, so the ticket has a Scope and alfred accepts it (stark-constitution 0.12.2).
+- stark-factory 0.8.1: the Jira reference says that EI's "PR merged → Done" rule closes a ticket up to 30 minutes after the merge, so a worker moves it to done one time and then waits.
+<!-- idun:pr-merge pr=575 runId=575 sha=f6732f76 -->
+- stark-factory 0.6.1: plugin skills resolve their base directory through `realpath`, so the run-list and doctor skills work through Codex's skill links.
+
+### Removed
+<!-- idun:pr-merge pr=590 runId=590 sha=ca5607e8 -->
+- Retired the Gru family from stark-ops (gru, super-gru, minion, agnes, stark-run-list, the stark-progress mod); stark-factory replaces it. stark-ops 0.73.0.
 
 ## [0.33.0] - 2026-12-02
 
