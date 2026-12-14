@@ -28,7 +28,7 @@ a new capability.
 1. Read the [Task and Bug rules](../../standards/workflows/team-work.md).
    Follow the [team-plan procedure](../../standards/workflows/team-plan.md)
    with [template.md](template.md), including its read-only review stop.
-2. Name the failure in the title. In the quote, give the location, actual
+2. Name the failure in the title. In Problem/outcome, give the location, actual
    result and exact safe error text. Say when no error appeared. Cite the
    expected behavior. Separate observations from suspected causes.
 3. Give the build, environment, input, initial state and shortest safe

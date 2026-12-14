@@ -24,8 +24,13 @@ with the checklist in `SKILL.md` when a ticket goes to EI.
   ticket keeps its own fields. Read that warning, then set each field the
   adopted ticket lacks with `frigg atlassian issue update`, below.
 - An Epic also starts in Triage. Its Accept asks for no fields.
-- Name unmerged work that the ticket needs as `Blocked by EI-<n>`.
+- Link unmerged work that the ticket needs with a Blocks link, and write
+  no `Blocked by EI-<n>` line (EI decision 0062):
+  `TYR_JIRA_ISSUE_WRITES_ENABLE=1 frigg atlassian issue link EI-<blocker> EI-<this> --type Blocks --confirm`.
   `alfred task link` makes a Relates link. alfred has no Blocks link.
+- Put no field table and no ticket key in the text. The text freezes when
+  the ticket reaches Ready for work: a later edit is a disruption that
+  Jira flags.
 
 ## Fields
 

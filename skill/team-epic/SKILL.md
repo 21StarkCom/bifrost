@@ -33,9 +33,11 @@ Use [team-task](../team-task/SKILL.md) for a child Task.
    fewer (the `Title:` prefix does not count). "Migrate X" or "Ship X" is
    work: name the state after it, for example "No prod service account
    uses a JSON key" or "The support bot answers 80% of the eval set".
-2. **One Key Result that the Epic moves,** quoted as written (for a table
-   row, join its cells). When the Objective has no Key Results, quote the
-   "Done when" line that the Epic moves; its period runs
+2. **One Key Result that the Epic moves,** named by its id in
+   Problem/outcome ("KR1 of the parent Objective"). Do not quote its text:
+   the Objective holds it, frozen from its Start. When the Objective has
+   no Key Results, name the "Done when" line that the Epic moves by its
+   number; its period runs
    from the Objective's Start date to the Objective's End date. A Key Result fits when the Done-when lines
    change its number before its period ends, not only make that possible.
    For a yes-or-no line, "change" means fewer items that break it.
@@ -43,8 +45,8 @@ Use [team-task](../team-task/SKILL.md) for a child Task.
    Done-when lines must be able to pass inside the period of the Key
    Result; when they cannot, the Key Result does not fit. A Size (S, M, L)
    is the complexity of a Task, never a count of days. The weekly read:
-   each Sunday, the owner reads the signal (rule 7) and writes it in the
-   Status line.
+   each Sunday, the owner reads the signal (rule 7), posts it in the
+   Sunday read and sets Result status.
 4. **Spike first:** when the method of a check is not written down (how to
    compute it, or how a vendor bills it), this Epic is a spike that writes
    the method in one ticket and proves it on a past case, such as a back-test
@@ -59,10 +61,11 @@ Use [team-task](../team-task/SKILL.md) for a child Task.
    Key Result. Pick a group that one rule names (for example, "the 3 repos
    that still use a stored key"), not hand-picked items. A child Task that
    cannot finish inside the period (for example, a date gate) is out of the
-   slice. A blocker under another Epic goes under Risks. The rest goes
-   under "Not in this Epic" as the next Epic. Its Tasks stay where they
-   are until the owner makes that Epic, by the first weekly read.
-6. **Done when:** 3 to 5 checks. A check proves a state of a system: the
+   slice. A blocker under another Epic is a "Blocks" link. The rest goes
+   under "Not in this Epic" as the next Epic, and gets a "Work item split"
+   link when the owner makes that Epic, by the first weekly read. Its
+   Tasks stay where they are until then.
+6. **Done when:** 3 to 5 checks, in Acceptance criteria. A check proves a state of a system: the
    output of a command or a query, a metric or a cost, an eval score on a
    named eval set, or an alert that fires in a test. A look by hand names
    what passes. Each check fails when the result is not there: a check
@@ -70,8 +73,8 @@ Use [team-task](../team-task/SKILL.md) for a child Task.
    the items that must change it, and the unit it counts (a person, a
    grant, a repo). A check whose items live where a team member cannot
    open them is not a check yet: opening that source is the first Risk
-   step. A line may name the child Task that delivers it, by key. A date
-   is not a check.
+   step. The child Task names the line it delivers, by number; the line
+   names no Task. A date is not a check.
    - Each line can pass inside the period of the Key Result, and stands alone: it does not
      lean on another line ("the same comment"). When the Objective's line
      asks for one artifact, such as one comment, the lines name that one
@@ -102,29 +105,29 @@ Use [team-task](../team-task/SKILL.md) for a child Task.
    Move a missed line to a new Epic under the same Objective only if
    it fits an open Key Result and can pass within both periods (rule 2).
    Otherwise drop it.
-   The owner writes the result and each missed line in the closing comment
-   and in the Status line, then moves the Epic to Done. Done means closed:
-   the Status line holds the result. Add no label for it.
+   The owner writes the result and each missed line in the closing comment,
+   sets Result status to Met or Missed, then moves the Epic to Done. Add
+   no label for it.
 10. **Choices in sight.** Each choice of the writer (a scope cut, an
    approach, the meaning of a word with two meanings) is one line in "The
    bet" or under "Not in this Epic". Each change to production has one
    line in "The bet" that says how it is undone. Each no-go names an exact
-   item. A step that must happen in any case is a child Task or the Status
-   "Next", not a Risk. Each risk has its first step, by the owner, by the
+   item. A step that must happen in any case is a child Task or the "Next"
+   of the Sunday read, not a Risk. Each risk has its first step, by the owner, by the
    first weekly read.
-11. **No person names** in the text. The owner is the Owner field where
-    the project has one (in EI, `customfield_11156`), else the Jira
-    assignee: the assignee can change, for example for a review. The text
-    says "the owner". A team or a role names anyone else.
+11. **The ticket contract** of the team-plan procedure holds the owner
+    rule, the three fields, the links and the frozen text. Follow it.
 12. **No copy of Jira:** do not list the child Tasks. Each Done-when line
     needs at least one child Task. A child Task that delivers no line is
-    out of scope. Propose a move or add the line it delivers. The Status "Next" is the first missing
-    step, by the owner, by the first weekly read: the child Tasks of the lines
-    that have none, or a child Task to move out because it is out of scope.
-    A ticket under another Epic stays there: link it.
+    out of scope. Propose a move or add the line it delivers. The "Next"
+    of the first Sunday read is the first missing step, by the owner: the
+    child Tasks of the lines that have none, or a child Task to move out
+    because it is out of scope. A ticket under another Epic stays there:
+    link it.
 13. **No absolute claim** ("nobody", "never", "all") without the check that
-    proves it. **Each reference is a link or a ticket key.** Drop one that a team
-    member with a company login cannot open. A place, such as a Slack channel, is named. Write commands with
+    proves it. **Each reference is a link;** a ticket is a Jira link, not
+    a key in text. Drop one that a team member with a company login cannot
+    open. A place, such as a Slack channel, is named. Write commands with
     tools that each team member has, such as Jira, `gh`, `gcloud` and
     `kubectl`. A check that needs another tool, a token or a role says
     which.
@@ -132,7 +135,8 @@ Use [team-task](../team-task/SKILL.md) for a child Task.
     an Epic. An Epic that is a bucket, or that no slice can tie to a Key
     Result, is not rewritten: report it as a candidate to drop or to
     relabel.
-15. **One screen:** 50 lines or fewer. A design goes in a linked doc.
+15. **One screen:** 50 lines or fewer, for the three fields together. A
+    design goes in a linked doc.
     Answer a finding with one exact word or rule, not a paragraph.
 
 ## Steps
@@ -143,8 +147,9 @@ with [template.md](template.md), including its read-only review stop.
 - Read the parent Objective, the child Tasks, linked issues and available
   agent files. Check the Key Result and its period. For a missing parent,
   find an open Objective whose Key Result fits. Stop if none fits.
-- For a new Epic, keep any partial overlap under “Not in this Epic”.
-  Use “this Epic” in place of the new key. Keep the current owner, or
+- For a new Epic, keep any partial overlap out: a “Relates” link for an
+  overlap that has a ticket, a “Not in this Epic” line for one that has
+  none. Use “this Epic” in place of the new key. Keep the current owner, or
   use the person who runs the skill if the field is empty.
 - Set the parent Objective and Owner in Jira. Leave planned dates empty.
   Attach an agent file only for detail that does not fit. Add its pointer
