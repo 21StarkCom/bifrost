@@ -45,12 +45,13 @@ section](../../docs/worker-spine.md#the-ticket): 🧭 a wait for a slot, 🚀 a 
 
 1. **Expand.** Read each epic (`ticketctl task show`) and its children (`ticketctl task children --json <epic>`). Note
    each shared block: an open ticket that children of two epics or more wait on. Write the run file.
-2. **Watch.** You wake on an Orchestrator's message and on a line of `valkyrie watch`, never on a timer. After each
-   launch, run one watch under the Monitor tool over each `live` or `reported` Orchestrator's `name`, by [the observe
-   doc's rules](../orchestrator/references/observe.md#the-watch). Stop it at step 8.
+2. **Watch.** You wake on an Orchestrator's message and on a line of `valkyrie watch`, never on a timer. At the
+   first launch, arm the run's one watch under the Monitor tool, by [the observe doc's
+   rules](../orchestrator/references/observe.md#the-watch). It keeps the Orchestrators of the epics in your run file,
+   so a later launch needs no new arm. Stop it at step 6.
 
    ```
-   valkyrie watch --json --worker <name a> --worker <name b> | jq -c --unbuffered 'select(.state == "prompt" or .state == "exited")'
+   RUN="$HOME/.cache/stark-factory/supervisor-<launch id>.json"; timeout 1740 valkyrie watch --json | while IFS= read -r l; do printf '%s\n' "$l" | jq -c --slurpfile run "$RUN" 'select(.launcher == "orchestrator" and (.ticket as $t | $run[0].epics | index($t)) and (.state == "prompt" or .state == "exited"))' 2>/dev/null; done; exit 0
    ```
 
 3. **Start an Orchestrator** for the next `queued` epic while fewer than `parallel` are `live`. First read
@@ -63,8 +64,8 @@ section](../../docs/worker-spine.md#the-ticket): 🧭 a wait for a slot, 🚀 a 
       valkyrie launch orchestrator <epic> --leader claude:<your session id> --max-workers N --executor-agent <agent> --no-focus
       ```
 
-      Write the ack's session id to the run file, `live`, keep its `name`, `peerId` and `coordination`, and arm the
-      watch again. An exit 2 that asks to trust a repo goes to the operator, as `Your hands`.
+      Write the ack's session id to the run file, `live`, keep its `name`, `peerId` and `coordination`. At the first
+      launch, arm the watch by step 2. An exit 2 that asks to trust a repo goes to the operator, as `Your hands`.
    3. Send the kickoff note: the run's terms (N, `followUps`, `decideForMe`, the Executor agent, and that you answer
       in the operator's place) and each known shared block, with the epic that holds it.
 4. **Act on a wake** (a watch line, an Orchestrator's message, or the operator's). First run [the wake](#the-wake).

@@ -9,17 +9,21 @@ on `--stall`.
 
 ## The watch
 
-Run one watch over each live Executor, by its verified ack's `name`. Arm it again after each round of launches and
-after an `exited` line, with the names live then. Stop it once no Executor is live.
-
-- **Claude:** run it under the Monitor tool with a `timeout_ms` of 1800000. Stop the old monitor (TaskStop) before you
-  arm a new one. Arm it again the moment it expires (no wake): the new watch prints each change since.
+- **Claude:** run one watch for the whole run, under the Monitor tool with a `timeout_ms` of 1800000. Arm it at the
+  first launch. It watches each worker on the machine and reads the worker records each round, so it sees each
+  Executor you launch later with no new arm. The filter keeps the Executors of the tickets in your run file, read
+  again at each line, so a ticket that joins later needs no new arm. `timeout 1740` ends the command before the
+  Monitor timeout, and `exit 0` ends it clean, so the task list shows no `Terminated` task. When the command ends
+  (about 29 minutes), arm it again at once: the new watch prints each change since. Do not stop it at a launch or at
+  an `exited` line. Stop it (TaskStop) only at the stand-down, or when no Executor is live and none will launch.
 
   ```
-  valkyrie watch --json --stall 300 --worker <name a> --worker <name b> | jq -c --unbuffered 'select(.stalled == true or .state == "prompt" or .state == "idle" or .state == "exited")'
+  RUN="$HOME/.cache/stark-factory/run-<launch id>.json"; timeout 1740 valkyrie watch --json --stall 300 | while IFS= read -r l; do printf '%s\n' "$l" | jq -c --slurpfile run "$RUN" 'select(.launcher == "executor" and (.ticket as $t | $run[0].tickets | index($t)) and (.stalled == true or .state == "prompt" or .state == "idle" or .state == "exited"))' 2>/dev/null; done; exit 0
   ```
 
-- **Codex:** run `valkyrie watch --json --stall 300 --worker <name a> --worker <name b> --until-change` as one
+- **Codex:** run one watch over each live Executor, by its verified ack's `name`. Run it again after each round of
+  launches and after an `exited` line, with the names live then. Stop it once no Executor is live. Run
+  `valkyrie watch --json --stall 300 --worker <name a> --worker <name b> --until-change` as one
   blocking command, and poll its `exec_command` session with an empty `write_stdin` until it exits after its first
   line. Act on the line, then run it again; a `started` line, or a `working` line with no `stalled`, needs no act.
   Always name a `--worker`.

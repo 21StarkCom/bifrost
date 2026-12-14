@@ -74,8 +74,8 @@ it lands, by [the spine's ticket section](../../docs/worker-spine.md#the-ticket)
    each ready ticket while live Executors < N:
    `valkyrie launch executor <ticket> --repo <ticket's repo> --agent <agent> --no-focus`. Only exit **0** with
    `verified: true` is a launch: log it and comment 🚀. Any other exit makes the ticket blocked or owned, never a
-   relaunch. Send the first contact when the ack's `coordination` is `SendMessage`. After each round, arm the watch
-   again by [references/observe.md](references/observe.md#the-watch).
+   relaunch. Send the first contact when the ack's `coordination` is `SendMessage`. At the first launch, arm the
+   run's one watch by [references/observe.md](references/observe.md#the-watch).
 4. **Wait** on the watch, by [references/observe.md](references/observe.md): no timer wakes you, and you read a screen
    only to answer a `prompt` line. Executors report `merged <PR> <sha>, ship waits`, `done <PR> merged <sha> …`,
    `blocked <reason>`, `follow-up <new ticket> filed, stopping`, or `held: <merge or release> by the ticket's settings`
