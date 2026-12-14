@@ -78,8 +78,9 @@ below that differs in EI says so.
      ("needs a GO", "with a GO", "the operator's call", "the operator's
      word", "ask each run"), and no hold or soak step that the request does
      not name. Write each step as a step; the root rules decide who takes it.
-   - **Unmerged work** it needs: `Blocked by STARK-n` (`EI-n` in EI), then
-     `alfred task link` both.
+   - **Unmerged work** it needs: `Blocked by STARK-n`, then `alfred task
+     link` both. In EI, a Blocks link only, as [EI tickets](references/ei.md)
+     says.
    - **An epic's sweep:** the Verification of a slice of an epic runs only
      the tests, e2e specs and live checks that reach what that slice changes.
      Put the epic's one full sweep (the whole e2e suite, each screen, each

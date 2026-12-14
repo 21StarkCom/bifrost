@@ -33,7 +33,8 @@ with [template.md](template.md), including its read-only review stop.
   [team-objective](../team-objective/SKILL.md).
 - Name what this team owns and where the nearest excluded work goes.
   Resolve overlaps with a concrete routing rule. Keep the list of child
-  tickets in Jira. In EI, the Area has no parent. Its assignee owns it.
+  tickets in Jira. In EI, the Area has no parent. Link each sibling Area
+  that the scope names with “Relates”.
   Keep Archive separate from active Objectives. Do not move children.
 - The EI End date follows the last scheduled Objective. Check the latest
   child Objective date. Report drift. Never invent a deadline, change

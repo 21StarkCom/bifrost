@@ -33,12 +33,13 @@ Read the parent Area, child Epics and live numbers.
 - Name one outcome as if true in 45 characters or fewer. Avoid “and”.
   Name the actual count when it covers only part of a total.
   Route routine targets to [team-area](../team-area/SKILL.md).
-- Set the parent Area, Assignee, Start date and End date. Use a period
-  of 1 to 3 months. In EI the assignee owns the Objective. Match the
-  End date to the real due date. Flag a proposal outside EI's range of
-  3 to 5 open Objectives. Leave other tickets alone.
-- Name the Epic that moves each Key Result where one exists. Explain
-  which work counts for a mixed Epic. Keep Task lists in Jira.
+- Set the parent Area, Owner, Start date and End date, as “The ticket
+  contract” of the team-plan procedure says. Use a period of 1 to 3
+  months. Match the End date to the real due date. Flag a proposal
+  outside EI's range of 3 to 5 open Objectives. Leave other tickets alone.
+- List no Epics and no Tasks. Each child Epic names the KR it moves, by
+  id, or says that it moves none. Report a child Epic that names no KR
+  of this Objective.
 
 ## Make the result measurable
 
@@ -59,14 +60,16 @@ Read the parent Area, child Epics and live numbers.
    future readings empty with a reason. Keep the Objective In Progress
    while final data is late. For a permanent gap, record which days
    are lost and escalate to the source owner. Never infer a result.
-   Explain changes to the baseline or count.
-5. Give the assignee's Sunday update, final check and comment location.
-   Define the four statuses. Name the health measure the Area keeps
-   after closure. Keep the detailed commands in “How to check”.
+   Put the current numbers in the first Sunday read, not in the text.
+   After Start, a change to the baseline or the count is a disruption.
+5. Give the owner's Sunday read, final check and closing comment. Define
+   the four statuses and when Result status takes each. Name the health
+   measure the Area keeps after closure. Keep the detailed commands in
+   “How to check”.
 
 ## Tests for the cold read
 
 - Can you reproduce each number for the named dates without hidden inputs?
-- Can work move outside the count or can the pair fail while Status says Met?
+- Can work move outside the count or can the pair fail while Result status says Met?
 - Does the type give one answer at the threshold, even with rounding?
 - Could late, partial or missing data look like a passing result?
