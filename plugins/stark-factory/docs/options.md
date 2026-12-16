@@ -4,14 +4,14 @@ The options dialog asks for these at the install (`/plugin`, the plugin, Configu
 
 | Option | Default | What it changes |
 |---|---|---|
-| `max_workers` | `3` | The default of `--max-workers`: the Executors alive at once in each Orchestrator. An explicit `--max-workers N` wins, except a `3` that valkyrie launches: it gives the option ([the launch doc](launch.md#4-launch-once)). |
+| `max_workers` | `3` | The default of a standalone Orchestrator's `--max-workers`: the Executors alive at once in each Orchestrator. An explicit `--max-workers N` wins, except a `3` that valkyrie launches: it gives the option ([the launch doc](launch.md#4-launch-once)). |
 | `code_host_cli` | `gh` | The CLI of each code-host command: [The code host](#the-code-host). |
 | `slack_list` | `false` | When `true`, a Supervisor, and an Orchestrator with no leader, start [`/stark-factory-run-list`](../skills/stark-factory-run-list/SKILL.md) at the start of each run. |
 
 ## Read them
 
 Claude keeps the values under `pluginConfigs` in its user settings (`~/.claude/settings.json`, or
-`$CLAUDE_CONFIG_DIR/settings.json`). Codex has none of its own. Both runtimes read them with one tool:
+`$CLAUDE_CONFIG_DIR/settings.json`). Codex and Agy share these values. Each runtime reads them with one tool:
 
 ```sh
 node "$(realpath "<base directory>/../../tools")/factory_options.ts"

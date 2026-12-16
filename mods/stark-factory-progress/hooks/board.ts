@@ -35,7 +35,8 @@ const workers = (v: unknown): number | null =>
   typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= MAX_WORKERS ? v : null
 // The launch's `--max-workers` has no cap: a run launched above the pane's range keeps its N.
 export const launched = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= 1 ? v : null)
-const agent = (v: unknown): 'claude' | 'codex' | null => (v === 'claude' || v === 'codex' ? v : null)
+type Agent = 'claude' | 'codex' | 'agy'
+const agent = (v: unknown): Agent | null => (v === 'claude' || v === 'codex' || v === 'agy' ? v : null)
 const flag = (v: unknown): boolean | null => (typeof v === 'boolean' ? v : null)
 
 /** One run file, read: its launch id (from the file's name), and when any of its files last changed. */
@@ -48,7 +49,7 @@ export type RunEntry = {
   /** Each ticket's title as Orchestrator wrote it at launch, so a ticket with no file yet has a name. */
   titles: Record<string, string>
   maxWorkers: number | null
-  executorAgent: 'claude' | 'codex' | null
+  executorAgent: Agent | null
   active: number
 }
 

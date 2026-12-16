@@ -4,6 +4,10 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+### Added
+<!-- idun:pr-merge pr=644 runId=644 sha=99d9a71c -->
+- Stark Factory Supervisor runs on Claude, Codex or Agy, launches Orchestrators on the same runtime, and restores its identities on resume; Executor runtime stays independent.
+
 ## [0.34.0] - 2026-12-14
 
 ### Added

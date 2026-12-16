@@ -283,14 +283,17 @@ test("a --tickets run's epic takes its title from the run file, and ticketctl is
   // The Stats tab names no start that only repeats `Counted since`.
   await pane.press({ key: 'tab-stats' })
   expect(await pane.find({ type: 'Text', text: /The run started/ })).toBeUndefined()
+  // Keep the polling loop, but avoid hundreds of pane renders while advancing the mock clock.
+  await pane.unmount()
   // A failed ask is tried again 5 minutes later, and a title once found is kept.
   seen.ticketctl = { exitCode: 0, stdout: JSON.stringify({ item: { name: 'Read aloud' } }) }
   await clock.advance(5 * MIN)
   await clock.advance(1000)
   await clock.advance(10 * MIN)
   expect(seen.runs.filter(argv => argv[0] === 'ticketctl')).toHaveLength(2)
-  await pane.press({ key: 'tab-overview' })
-  expect(await pane.find({ type: 'Text', text: /^Read aloud$/ })).toBeDefined()
+  const refreshed = await $.ui.mount(PANE)
+  await refreshed.press({ key: 'tab-overview' })
+  expect(await refreshed.find({ type: 'Text', text: /^Read aloud$/ })).toBeDefined()
 })
 
 test('a background subagent that runs after the main turn ended counts as working time', async ($, on) => {

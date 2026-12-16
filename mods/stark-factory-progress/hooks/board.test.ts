@@ -63,6 +63,14 @@ test("settings take the file's value, else the launch's, else the default; a wro
   expect(settingsOf(v1, undefined)).toEqual({ decideForMe: true, maxWorkers: 3, followUps: true, executorAgent: 'claude' })
 })
 
+test('an Agy launch keeps its Executor type after a settings edit', () => {
+  const [run] = runsOf({ 'run-X.json': JSON.stringify({ epic: 'X', session: 's', tickets: [], executorAgent: 'agy' }) }, new Map())
+  if (run === undefined) throw new Error('no run')
+  const settings = settingsOf(run, undefined)
+  expect(settings.executorAgent).toBe('agy')
+  expect(settingsOf(run, JSON.stringify({ ...settings, maxWorkers: 1 }))).toMatchObject({ executorAgent: 'agy', maxWorkers: 1 })
+})
+
 test("a ticket's name comes from its file, else the run file's titles, else it has none", () => {
   const files: Record<string, string> = {
     'run-STARK-10.json': JSON.stringify({

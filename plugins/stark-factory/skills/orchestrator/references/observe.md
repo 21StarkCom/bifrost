@@ -21,11 +21,11 @@ on `--stall`.
   RUN="$HOME/.cache/stark-factory/run-<launch id>.json"; timeout 1740 valkyrie watch --json --stall 300 | while IFS= read -r l; do printf '%s\n' "$l" | jq -c --slurpfile run "$RUN" 'select(.launcher == "executor" and (.ticket as $t | $run[0].tickets | index($t)) and (.stalled == true or .state == "prompt" or .state == "idle" or .state == "exited"))' 2>/dev/null; done; exit 0
   ```
 
-- **Codex:** run one watch over each live Executor, by its verified ack's `name`. Run it again after each round of
+- **Codex and Agy:** run one watch over each live Executor, by its verified ack's `name`. Run it again after each round of
   launches and after an `exited` line, with the names live then. Stop it once no Executor is live. Run
   `valkyrie watch --json --stall 300 --worker <name a> --worker <name b> --until-change` as one
-  blocking command, and poll its `exec_command` session with an empty `write_stdin` until it exits after its first
-  line. Act on the line, then run it again; a `started` line, or a `working` line with no `stalled`, needs no act.
+  blocking command. On Codex wait for its `exec_command` session with empty `write_stdin` calls. On Agy wait for
+  the shell command to finish. Act on the line, then run it again; a `started` line, or a `working` line with no `stalled`, needs no act.
   Always name a `--worker`.
 
 ## Each state
@@ -82,7 +82,7 @@ Name the Executor by its verified ack's `name`; escalate a refusal (exit 2) of `
   wake. An interrupt drains nothing: when you tell it why, name what you sent before.
 - **A known menu** whose answer is yours: send the one key that picks it (`valkyrie send --key <key> --to <name>`, a
   digit `1` to `9`, `up`, `down`, `enter` or `escape`), then read the screen once more. To go on with its own ticket's
-  work: go on. "Switch to Opus 5.5 and continue", or paid usage: the option with no extra cost.
+  work: go on. "Switch to Opus 5.5 and continue", or paid usage: the option with no extra cost. Never switch a pinned model. Escalate if no choice preserves it.
 - **A permission prompt or a sign-in** is the operator's consent, never yours: escalate it.
 - **A slash command**, almost never: `valkyrie send --type`, then `--key enter`, then `valkyrie read`. Never `/clear`
   an Executor, and never type prose.

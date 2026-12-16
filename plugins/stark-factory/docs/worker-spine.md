@@ -1,12 +1,12 @@
 # The Worker Spine
 
 The ticket → PR → review → merge → close path of `/executor` and `/solo-agent` (`$executor` and `$solo-agent` on
-Codex). **The repo's agent instructions file** is `CLAUDE.md` on Claude and `AGENTS.md` on Codex. Where it and this
+Codex). **The repo's agent instructions file** is `CLAUDE.md` on Claude and `AGENTS.md` on Codex. On Agy, read the project rules the runtime loads. Where it and this
 doc disagree, it wins, except on [§3](#3-verify-live)'s standing GO.
 
 ## 1. Bind and read
 
-Run `ticketctl task use <ticket>`. Read the ticket, its comments, the spec it names, each linked dependency ticket and
+Run `ticketctl task use <ticket>`. On Agy, add `--session-id "$ANTIGRAVITY_CONVERSATION_ID"` to bind your conversation. Read the ticket, its comments, the spec it names, each linked dependency ticket and
 the repo's agent instructions file. Read the plugin's options once, by [the options doc](options.md#read-them):
 `code_host_cli` picks the form of each `gh` command and of the steps `pr-open`, `pr-merge` and `cleanup`.
 
@@ -64,7 +64,7 @@ reference says the ticket takes them: what went wrong in the run, and why. A wee
 
 ### Progress file
 
-Keep `~/.cache/stark-factory/<ticket>.json` current at each stage change, on either runtime, for the
+Keep `~/.cache/stark-factory/<ticket>.json` current at each stage change, on each runtime, for the
 [stark-factory-progress](https://github.com/21StarkCom/bifrost/blob/main/mods/stark-factory-progress/README.md#the-state-contract)
 pane. Write it with this one command, which renames a temp file over the old one:
 
@@ -136,7 +136,9 @@ pr-open (draft) → review (below) → fix or answer every finding → pr-merge 
 `pr-open` and `pr-merge` are steps of [the code host](options.md#the-code-host). The review goes by what the PR
 changes, by [the charter](charter.md#review-by-change-type). On a code PR, drop to `high`
 (`-c model_reasoning_effort=high` on Codex) when step 3 ran the changed behavior, unless your
-[settings](#ticket-settings) set `reviewDepth` to `deep`.
+[settings](#ticket-settings) set `reviewDepth` to `deep`. For a Codex run with explicit model or effort pins, keep
+each supplied value for Codex reviews and retries. Read them from [your run file](#8-releases-and-other-repos).
+Use `-c model=<id>` and `-c model_reasoning_effort=<level>` respectively instead of any conflicting default.
 
 Close the ticket the moment the PR merges, unless the repo's agent instructions file defines done as *released*: then
 run its release by [§8](#8-releases-and-other-repos), and close at its end. **In an Orchestrator run, §8 replaces
@@ -221,8 +223,8 @@ run it in your session once your PR merges, by [the release doc](release.md). In
 it.
 
 **In an Orchestrator run, your PR goes to the run branch.** It is a run whose run file
-`~/.cache/stark-factory/run-<launch id>.json` holds your ticket in `tickets` and your brief's leader peer, less its
-`claude:` or `codex:`, as `session`. The run branch is `factory/<launch id>` in your repo; your leader makes it from
+`~/.cache/stark-factory/run-<launch id>.json` holds your ticket in `tickets` and your brief's leader peer, less
+its runtime prefix (`claude:`, `codex:` or `agy:`), as `session`. The run branch is `factory/<launch id>` in your repo; your leader makes it from
 the base. Each merge into it skips the tests and CI ([§3](#3-verify-live)), and the repo's last ticket ships them one
 time, by [the charter](charter.md#one-ship-for-each-repo).
 

@@ -247,7 +247,7 @@ The weekly agent-doc sweep runs on the devbox, not as a Mac job. It triages the 
 | Skill | What it does |
 |---|---|
 | [`/orchestrator`](plugins/stark-factory/skills/orchestrator/SKILL.md) | Drives an epic or a list of tickets to done, with one Executor for each ticket, through merge and close. |
-| [`/supervisor`](plugins/stark-factory/skills/supervisor/SKILL.md) | Drives a list of epics to done, with one Orchestrator for each epic, as the leader of each Orchestrator. |
+| [`/supervisor`](plugins/stark-factory/skills/supervisor/SKILL.md) | Drives a list of epics from Claude, Codex or Agy, with one Orchestrator for each epic, as the leader of each Orchestrator. |
 | [`/executor`](plugins/stark-factory/skills/executor/SKILL.md) | Owns one ticket for Orchestrator or the operator through ticket → PR → review → merge → close, and reports the result to its leader. |
 | [`/solo-agent`](plugins/stark-factory/skills/solo-agent/SKILL.md) | Carries one ticket alone and unattended, with no Orchestrator: confirms its own merge and close, comments the evidence on the ticket, then closes its tab. |
 | [`/stark-factory-ticket`](plugins/stark-factory/skills/stark-factory-ticket/SKILL.md) | A checklist for a ticket that someone else can pick up, with one reference for each tracker (Jira, ClickUp). Loads on its own before `ticketctl task start`/`task new`. |

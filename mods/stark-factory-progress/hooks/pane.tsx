@@ -1554,7 +1554,7 @@ function settings(ui: UI, w: number, board: Board, view: PaneView) {
       )}
       {row(
         'Worker type',
-        choice(ui, 'agent', s.executorAgent, () => view.set(now => ({ executorAgent: now.executorAgent === 'claude' ? 'codex' : 'claude' }))),
+        choice(ui, 'agent', s.executorAgent, () => view.set(now => ({ executorAgent: now.executorAgent === 'claude' ? 'codex' : now.executorAgent === 'codex' ? 'agy' : 'claude' }))),
         `Each new Executor runs on ${s.executorAgent}.`,
       )}
       <Box flexDirection="column">

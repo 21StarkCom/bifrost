@@ -10,7 +10,7 @@ names the route its brief gives; it proves no delivery. Use the route for each m
   bypass mode, so from another permission mode each native message is held for the user. A
   `[Cross-session delivery notice]` says held or refused; none means it arrived. When one stays held, send by the host
   form only a notice of the route, and keep that route until you both agree to switch.
-- **Every other pair** (Codex on either side, mixed providers, no checked identity): the host form,
+- **Every other pair** (Codex or Agy on either side, mixed providers, no checked identity): the host form,
   `valkyrie send --to <worker name> --kind request --json -- '<text>'`, both ways. Its `delivery` must read
   `confirmed`: read a pending one with `valkyrie status <id> --json` before you send again.
 
