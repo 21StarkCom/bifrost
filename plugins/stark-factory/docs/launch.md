@@ -52,20 +52,28 @@ and say so.
 ```
 valkyrie launch executor <ticket> [--leader <peer>|operator] (--repo <name> | --cwd <main checkout>) [--agent <agent>]
 valkyrie launch solo-agent <ticket> (--repo <name> | --cwd <main checkout>) [--agent <agent>] [-- <text>]
-valkyrie launch orchestrator (<epic> | --tickets <ticket>,…) [--executor-agent <agent>] [--max-workers N] (--repo <name> | --cwd <main checkout>) [--agent <agent>]
+valkyrie launch orchestrator (<epic> | --tickets <ticket>,…) [--executor-agent <agent>] [--max-workers N] (--repo <name> | --cwd <main checkout>) [--agent <agent>] [--model <id>] [--effort <level>]
 ```
 
 A flag you omit falls to `agents.launchers.<worker>` in idun's config, which valkyrie reads (built in: claude, and 3
 workers). valkyrie writes `--max-workers N` into the kickoff only when N is not 3, so a 3 gives the plugin's
 `max_workers` [option](options.md).
 
-- **An Executor:** `--leader operator` passes through; when valkyrie refuses it, say so and stop. With no `--leader`,
-  valkyrie names you from your session stamp, and can refuse missing or ambiguous stamps. Then pass
-  `--leader <peer>` from [Your peer](#your-peer), pasted in.
+- **An Executor:** pass the explicit leader unchanged. With no `--leader`, resolve [your peer](#your-peer)
+  first and pass `--leader <peer>`. An inherited session stamp can otherwise select the wrong leader.
 - **A Solo agent:** only the operator's words go after `--`, on one line, one single-quoted word, each `'` as `'\''`.
 - **An Orchestrator:** your `--agent` argument is the Executors' agent, so it goes on the line as `--executor-agent`;
   the line's `--agent` is your own runtime. Leave `--new-tab` off.
+  For explicit Codex model or effort flags, require both agents to be Codex. Pass each supplied flag through.
+  [Check the pins](#check-the-pins) before launch. For other pairs, run the skill in this tab to pin only Codex Executors.
 - **A Solo agent and an Orchestrator** leave the tab focused: the operator asked to see it.
+
+### Check the pins
+
+For a pinned Codex worker, first run the same launch with `--dry-run`. Check each explicit model in `argv` and
+explicit effort in `codex.threadConfig.model_reasoning_effort`. When both Orchestrator and Executors use Codex,
+require the same flags in the Orchestrator's `prompt` and `kickoff`. If any check fails, stop before launch and
+report the mismatch. Earlier Valkyrie builds applied the pins only to the first process.
 
 ## 5. Read the exit code, then the ack
 

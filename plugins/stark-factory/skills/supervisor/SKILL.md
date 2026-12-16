@@ -29,7 +29,7 @@ one repo: when they name more than one, stop and say so.
 - On Codex, keep each explicit `--model <id>` and `--effort <level>` for every Codex child and retry.
   Omit absent flags. Never switch a pinned model or pass Codex options to other runtimes.
 
-A rerun of `start` resumes from the run file (in a new session, write your session id there first): a `live`
+A rerun of `start` resumes from the run file (verify existing workers before changing session): a `live`
 Orchestrator is left alone, an `ended` epic skipped, and a `queued` one waits for a slot. The operator stops you. With
 the `slack_list` option on, start [`/stark-factory-run-list`](../stark-factory-run-list/SKILL.md) on `SUPERVISOR-<n>`
 once the run file exists; a failed start costs one line in step 6's report.
@@ -72,12 +72,13 @@ section](../../docs/worker-spine.md#the-ticket): 🧭 a wait for a slot, 🚀 a 
       valkyrie launch orchestrator <epic> --agent <runtime> --leader <peer> --max-workers N --executor-agent <executor> [--model <id>] [--effort <level>] --no-focus
       ```
 
+      [Check the pins](../../docs/launch.md#check-the-pins) before launch.
       Require exit 0, `verified: true`, your runtime, the expected epic and your exact leader peer in the prompt.
       Save the [launch identity](references/run-file.md#launch-identity) and arm the watch.
       Do not relaunch a worker on an invalid acknowledgment. Report the mismatch or refusal.
       A trust prompt goes to the operator as `Your hands`.
    3. Send the kickoff note: the run's terms (N, `followUps`, `decideForMe`, the Executor agent, and that you answer
-      in the operator's place) and each known shared block, with the epic that holds it.
+      in the operator's place), any explicit Codex pins for Codex Executors and each known shared block, with the epic that holds it.
 4. **Act on a wake** (a watch line, an Orchestrator's message, or the operator's). First run [the wake](#the-wake).
    Then act on each Orchestrator message by its kind:
    - `progress: <ticket> done <PR url>`: check the shared blocks by step 5.
@@ -106,7 +107,8 @@ section](../../docs/worker-spine.md#the-ticket): 🧭 a wait for a slot, 🚀 a 
    about a permission prompt or a sign-in, with the tab and the page.
 3. **An `exited` line** with the run file still on disk is a death: ask the operator, as `Yours`, with its epic and
    your recommendation, a new launch once its worktree and branch are removed by [the launch doc's step
-   6](../../docs/launch.md#6-after-the-launch).
+   6](../../docs/launch.md#6-after-the-launch). After a confirmed exit and successful cleanup, set only that entry's
+   state back to `queued` before step 3. Never requeue a live worker or an epic that already ended.
 4. **Silence.** For each `live` Orchestrator, when this prints nothing, ask it its state:
 
    ```

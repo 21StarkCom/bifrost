@@ -16,8 +16,12 @@ mkdir -p ~/.cache/stark-factory && jq -n --arg runtime '<runtime>' --arg session
 ```
 
 On resume keep the stored runtime and pins. On an older file the runtime is Claude and both pins are empty.
-Stop on a conflicting runtime or pin. Update `.session` before any other write if the session changed.
-Keep live workers and their launch identities. Re-arm the watch, even when no epic is queued.
+Stop on a conflicting runtime or pin. Verify each `live` or `reported` Orchestrator against `valkyrie list --json`
+before changing the session. For a legacy entry without a name, find exactly one live Claude Orchestrator for
+that epic. Match its saved session to `sessionId` in `${XDG_STATE_HOME:-$HOME/.local/state}/agentctl/workers/<name>.json`.
+Restore its `name` and `peerId` from that record and set the run's `runtime` to `claude` in the same write as
+`.session`. If verification fails, keep the file unchanged and resume in the original session or handle a confirmed
+exit by [the wake](../SKILL.md#the-wake). Re-arm the watch even when no epic is queued.
 
 ## Launch identity
 
@@ -29,6 +33,7 @@ jq -e --arg e 'EI-100' --slurpfile ack '<ack path>' '
   (.runtime // "claude") as $default
   | $ack[0] as $a
   | if (.orchestrators[$e].state == "queued" and $a.verified == true and $a.agent == $default
+        and $a.leader == ($default + ":" + .session)
         and ($a.name | type == "string" and length > 0)
         and (($a.agent == "agy" and $a.sessionId == null and $a.peerId == null)
           or (($a.sessionId // "" | test("^[A-Za-z0-9][A-Za-z0-9._-]*\\z"))

@@ -751,10 +751,10 @@ test("skill smoke: Supervisor saves a late Agy identity without accepting mismat
   const doc = fs.readFileSync(path.join(skillDir("supervisor"), "references", "run-file.md"), "utf8");
   const filter = /--slurpfile ack '<ack path>' '([^']+)'/.exec(doc)?.[1];
   assert.ok(filter);
-  const run = { runtime: "agy", orchestrators: { "EI-100": { state: "queued" } } };
+  const run = { session: "owner", orchestrators: { "EI-100": { state: "queued" } } };
   const pending = { agent: "agy", name: "worker", verified: true, sessionId: null, peerId: null };
   const check = (ack: object, runtime = "agy") => {
-    return spawnSync("jq", ["-e", "--arg", "e", "EI-100", "--argjson", "ack", JSON.stringify([ack]), filter], {
+    return spawnSync("jq", ["-e", "--arg", "e", "EI-100", "--argjson", "ack", JSON.stringify([{ leader: runtime + ":owner", ...ack }]), filter], {
       encoding: "utf8", input: JSON.stringify({ ...run, runtime }),
     });
   };
@@ -767,6 +767,7 @@ test("skill smoke: Supervisor saves a late Agy identity without accepting mismat
     const ack = { ...pending, agent, sessionId: "a1", peerId: agent + ":a1" };
     assert.equal(check(ack, agent).status, 0);
     assert.notEqual(check({ ...ack, verified: false }, agent).status, 0);
+    assert.notEqual(check({ ...ack, leader: agent + ":other" }, agent).status, 0);
     assert.notEqual(check({ ...ack, peerId: agent + ":other" }, agent).status, 0);
     if (agent !== "agy") assert.notEqual(check({ ...pending, agent }, agent).status, 0);
   }
@@ -792,6 +793,7 @@ test("skill smoke: plugins/stark-factory/docs/launch.md — Orchestrator is neve
     }
     assert.match(line, /--executor-agent\b/, "the Executors' agent rides --executor-agent");
     assert.match(line, /--agent\b/, "Orchestrator's own runtime rides --agent");
+    assert.match(line, /\[--model <id>\] \[--effort <level>\]/, "pass Codex pins through --new-tab");
   }
   assert.match(fs.readFileSync(FACTORY_LAUNCH_DOC, "utf8"), /Never the id of a ticket Orchestrator will work/);
 });

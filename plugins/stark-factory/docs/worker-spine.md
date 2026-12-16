@@ -136,7 +136,9 @@ pr-open (draft) → review (below) → fix or answer every finding → pr-merge 
 `pr-open` and `pr-merge` are steps of [the code host](options.md#the-code-host). The review goes by what the PR
 changes, by [the charter](charter.md#review-by-change-type). On a code PR, drop to `high`
 (`-c model_reasoning_effort=high` on Codex) when step 3 ran the changed behavior, unless your
-[settings](#ticket-settings) set `reviewDepth` to `deep`. For a Codex run with explicit model or effort pins, keep each supplied value for Codex reviews and retries. Read the pins from your matching run file ([`8](#8-releases-and-other-repos)). Use `-c model=<id>` and `-c model_reasoning_effort=<level>` respectively instead of any conflicting default.
+[settings](#ticket-settings) set `reviewDepth` to `deep`. For a Codex run with explicit model or effort pins, keep
+each supplied value for Codex reviews and retries. Read them from [your run file](#8-releases-and-other-repos).
+Use `-c model=<id>` and `-c model_reasoning_effort=<level>` respectively instead of any conflicting default.
 
 Close the ticket the moment the PR merges, unless the repo's agent instructions file defines done as *released*: then
 run its release by [§8](#8-releases-and-other-repos), and close at its end. **In an Orchestrator run, §8 replaces
