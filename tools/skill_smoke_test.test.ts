@@ -706,6 +706,73 @@ const FACTORY_DOCS = path.join(PLUGINS_ROOT, "stark-factory", "docs");
 const FACTORY_LAUNCH_DOC = path.join(FACTORY_DOCS, "launch.md");
 const FACTORY_WORKERS = ["solo-agent", "orchestrator", "executor"];
 
+test("skill smoke: Supervisor launches its own runtime with an independent Executor choice and Codex pins", () => {
+  const read = (name: string, file = "SKILL.md") => fs.readFileSync(path.join(skillDir(name), file), "utf8");
+  const supervisor = read("supervisor");
+  const orchestrator = read("orchestrator");
+  for (const text of [supervisor, orchestrator, read("executor")]) {
+    assert.match(text, /^runtimes:\n  - claude\n  - codex\n  - agy$/m);
+    assert.ok(text.includes("claude|codex|agy"));
+  }
+  const launch = supervisor.split("\n").find(line => line.includes("valkyrie launch orchestrator <epic>"));
+  assert.ok(launch);
+  assert.ok(launch.includes("--agent <runtime> --leader <peer>"));
+  assert.ok(launch.includes("--executor-agent <executor>"));
+  for (const line of [launch, orchestrator.split("\n").find(l => l.includes("valkyrie launch executor <ticket>"))!]) {
+    assert.match(line, /\[--model <id>\] \[--effort <level>\]/);
+  }
+  for (const doc of [read("supervisor", "references/run-file.md"), read("orchestrator", "references/progress-pane.md")]) {
+    assert.match(doc, /model: \$model, effort: \$effort/);
+  }
+  assert.match(supervisor, /valkyrie watch --json --worker .*--until-change/);
+  assert.ok(read("orchestrator", "references/observe.md").includes("Codex and Agy"));
+});
+
+test("skill smoke: the worker peer lookup selects the current runtime and fails closed", () => {
+  const launch = fs.readFileSync(FACTORY_LAUNCH_DOC, "utf8");
+  const filter = /jq -ner --arg runtime '<runtime>' '([^']+)'/.exec(launch)?.[1];
+  assert.ok(filter);
+  const stamps = { CLAUDE_CODE_SESSION_ID: "alpha", CODEX_THREAD_ID: "beta", ANTIGRAVITY_CONVERSATION_ID: "gamma" };
+  const peer = (runtime: string, env: NodeJS.ProcessEnv) => spawnSync("jq", ["-ner", "--arg", "runtime", runtime, filter], {
+    encoding: "utf8", env: { PATH: process.env.PATH, ...env },
+  });
+  for (const expected of ["claude:alpha", "codex:beta", "agy:gamma"]) {
+    const runtime = expected.split(":")[0];
+    const result = peer(runtime, stamps);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.trim(), expected);
+    assert.notEqual(peer(runtime, {}).status, 0);
+  }
+  assert.notEqual(peer("agy", { ...stamps, ANTIGRAVITY_CONVERSATION_ID: "bad conversation" }).status, 0);
+  assert.notEqual(peer("unknown", stamps).status, 0);
+});
+
+test("skill smoke: Supervisor saves a late Agy identity without accepting mismatched launches", () => {
+  const doc = fs.readFileSync(path.join(skillDir("supervisor"), "references", "run-file.md"), "utf8");
+  const filter = /--slurpfile ack '<ack path>' '([^']+)'/.exec(doc)?.[1];
+  assert.ok(filter);
+  const run = { runtime: "agy", orchestrators: { "EI-100": { state: "queued" } } };
+  const pending = { agent: "agy", name: "worker", verified: true, sessionId: null, peerId: null };
+  const check = (ack: object, runtime = "agy") => {
+    return spawnSync("jq", ["-e", "--arg", "e", "EI-100", "--argjson", "ack", JSON.stringify([ack]), filter], {
+      encoding: "utf8", input: JSON.stringify({ ...run, runtime }),
+    });
+  };
+  const result = check(pending);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).orchestrators["EI-100"], {
+    launch: "EI-100", name: "worker", session: null, peerId: null, coordination: null, state: "live",
+  });
+  for (const agent of ["agy", "claude", "codex"]) {
+    const ack = { ...pending, agent, sessionId: "a1", peerId: agent + ":a1" };
+    assert.equal(check(ack, agent).status, 0);
+    assert.notEqual(check({ ...ack, verified: false }, agent).status, 0);
+    assert.notEqual(check({ ...ack, peerId: agent + ":other" }, agent).status, 0);
+    if (agent !== "agy") assert.notEqual(check({ ...pending, agent }, agent).status, 0);
+  }
+  assert.notEqual(check(pending, "codex").status, 0);
+});
+
 // The Orchestrator's launch line (STARK-7122, STARK-7540, STARK-10154). The
 // rule a tidy-up can drop without anything else going red: the Orchestrator is
 // never launched on the id of a ticket it will work. The id names its own

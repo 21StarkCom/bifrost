@@ -4,6 +4,22 @@ Read this when `/executor`, `/solo-agent` or `/orchestrator` runs with `--new-ta
 worker: no bind, no spine, no report and no stand-down, and never the worker's job in this session. Launch once, read
 the result, and stop, except when you lead the Executor you launch ([step 6](#6-after-the-launch)).
 
+## Your peer
+
+For a Supervisor or Orchestrator, use the runtime of **this session**. Never infer it from the Executor choice
+or an inherited variable. Replace `<runtime>` with `claude`, `codex` or `agy` and run this before any child launch.
+
+```
+jq -ner --arg runtime '<runtime>' '
+  {claude: env.CLAUDE_CODE_SESSION_ID, codex: env.CODEX_THREAD_ID, agy: env.ANTIGRAVITY_CONVERSATION_ID}[$runtime] as $id
+  | if ($id // "" | test("^[A-Za-z0-9][A-Za-z0-9._-]*\\z")) then $runtime + ":" + $id else error("missing or invalid session") end'
+```
+
+Use the whole result as `<peer>` for `--leader`. Store only the part after the colon as `session`.
+If the runtime is unclear or the check fails, stop. Agy requires contract 2 and a host that routes Agy peers.
+Check `valkyrie supervisor --help` for the selected runtime. Older launchers on contract 2 can still require Claude.
+Never substitute another runtime when a launch fails.
+
 ## 1. Name the id
 
 - **An Executor and a Solo agent:** the `<ticket>` given, else the `ticket` field of `ticketctl repo info --json`;
@@ -44,8 +60,8 @@ workers). valkyrie writes `--max-workers N` into the kickoff only when N is not 
 `max_workers` [option](options.md).
 
 - **An Executor:** `--leader operator` passes through; when valkyrie refuses it, say so and stop. With no `--leader`,
-  valkyrie names you from your session stamp, and exits 2 on neither stamp or both: then pass
-  `--leader claude:<your session id>` (`codex:<your thread id>`), pasted in.
+  valkyrie names you from your session stamp, and can refuse missing or ambiguous stamps. Then pass
+  `--leader <peer>` from [Your peer](#your-peer), pasted in.
 - **A Solo agent:** only the operator's words go after `--`, on one line, one single-quoted word, each `'` as `'\''`.
 - **An Orchestrator:** your `--agent` argument is the Executors' agent, so it goes on the line as `--executor-agent`;
   the line's `--agent` is your own runtime. Leave `--new-tab` off.

@@ -12,9 +12,9 @@ blocked: escalate it, and keep the others moving.
 
 ## Your peer id and the first contact
 
-valkyrie briefs the Executor with your peer id (`claude:<your session id>`, or `codex:<your thread id>`), from your
-session stamp, and exits 2 on neither stamp or both: then pass `--leader <peer id>` on each launch, pasted in. Read
-your id with `echo "$CLAUDE_CODE_SESSION_ID"` before the first launch, and check the first ack's `prompt`.
+Use the explicit `--leader <peer>` from [Your peer](../../../docs/launch.md#your-peer) on each launch.
+Check the ack's `prompt` against that peer. For a pinned Codex Executor, check the launch plan with
+`--dry-run` before launch. If the plan drops or changes a pin, report the mismatch and stop that launch.
 
 When the ack is verified and its `coordination` is `SendMessage`, send one line to the launch `name` that names the
 ticket and says you are its leader; do not restate the assignment. The Executor takes your `from` only when your

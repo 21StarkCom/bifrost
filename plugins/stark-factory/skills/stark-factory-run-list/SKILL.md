@@ -3,6 +3,7 @@ name: stark-factory-run-list
 runtimes:
   - claude
   - codex
+  - agy
 description: "Use when the operator asks for a Slack List of an Orchestrator or Supervisor run, or to stop the sync of one: one row for each epic and each ticket, kept current until the run ends."
 argument-hint: "[<SUPERVISOR-n | epic id | ORCHESTRATOR-n>] [--name <text>] | stop <run id>"
 ---
@@ -29,7 +30,7 @@ Set `TOOLS="$(realpath "<base directory>/../../tools")"`, `<base directory>` thi
 on Codex it is a link). For `stop`, run `node "$TOOLS/factory_run_list.ts" stop <run id>`, report its line, and stop.
 
 1. **Find the run** with no run id: the `supervisor-*.json` or `run-*.json` file in `~/.cache/stark-factory` (not a
-   `.settings.json` or `.stats.json`) whose `session` is `$CLAUDE_CODE_SESSION_ID` (`$CODEX_THREAD_ID` on Codex). With
+   `.settings.json` or `.stats.json`) whose `session` is `$CLAUDE_CODE_SESSION_ID` (`$CODEX_THREAD_ID` on Codex, `$ANTIGRAVITY_CONVERSATION_ID` on Agy). With
    no match, ask for the run id.
 2. **A `SUPERVISOR-n` run:** write each epic's children (`ticketctl task children --json <epic>`, each child's `key`)
    to a file under `mktemp -d`, as `{"EI-100": ["EI-101", "EI-102"]}`.

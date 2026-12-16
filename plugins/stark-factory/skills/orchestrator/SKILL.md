@@ -3,8 +3,9 @@ name: orchestrator
 runtimes:
   - claude
   - codex
+  - agy
 description: "Orchestrator drives an epic or a list of tickets to done with one Executor per ticket. Use when the operator hands over several tickets to be worked in parallel and carried through merge and closure."
-argument-hint: "start <epic | --tickets id,...> [--max-workers N] [--agent claude|codex] [--new-tab [--repo <name>]]"
+argument-hint: "start <epic | --tickets id,...> [--max-workers N] [--agent claude|codex|agy] [--model <id>] [--effort <level>] [--new-tab [--repo <name>]]"
 ---
 
 ## Help
@@ -25,7 +26,9 @@ later (its watch takes `--stall`); else stop and say so.
 
 - `start <epic>`: work each open child of the epic. `start --tickets <ticket>,...`: work these.
 - `--max-workers N`: Executors alive at once (default: the `max_workers` [option](../../docs/options.md), else 3).
-- `--agent claude|codex`: each Executor's agent (default claude).
+- `--agent claude|codex|agy`: each Executor's agent (default claude).
+- `--model <id>` and `--effort <level>` pin Codex Executors. Keep each explicit flag on retries and resume.
+  Omit absent flags and never pass Codex pins to another runtime.
 - `--new-tab [--repo <name>]`: launch an Orchestrator in a new tab, in `<name>` or this repo. See [New tab](#new-tab).
 
 A rerun of `start` on the same input resumes: done tickets are skipped, owned ones left alone, and the rest launch.
@@ -48,7 +51,7 @@ before step 1: each item this skill gives the operator goes to that leader.
 
 ## Protocol
 
-Before step 1, read the plugin's options by [the options doc](../../docs/options.md#read-them) and
+Before step 1, check [your peer](../../docs/launch.md#your-peer). Read the plugin's options by [the options doc](../../docs/options.md#read-them) and
 [references/progress-pane.md](references/progress-pane.md): the run's files, log and settings (`maxWorkers`,
 `executorAgent`, `followUps`, `decideForMe`), and your stamps by [the spine's
 command](../../docs/worker-spine.md#progress-file). Log each big step. Comment on the epic each point below the moment
@@ -72,7 +75,7 @@ it lands, by [the spine's ticket section](../../docs/worker-spine.md#the-ticket)
    [references/preflight.md](references/preflight.md) and make [the run branch](#ship) before a repo's first. Read the
    settings before each launch. For
    each ready ticket while live Executors < N:
-   `valkyrie launch executor <ticket> --repo <ticket's repo> --agent <agent> --no-focus`. Only exit **0** with
+   `valkyrie launch executor <ticket> --repo <ticket's repo> --agent <agent> --leader <peer> [--model <id>] [--effort <level>] --no-focus`. Only exit **0** with
    `verified: true` is a launch: log it and comment 🚀. Any other exit makes the ticket blocked or owned, never a
    relaunch. Send the first contact when the ack's `coordination` is `SendMessage`. At the first launch, arm the
    run's one watch by [references/observe.md](references/observe.md#the-watch).

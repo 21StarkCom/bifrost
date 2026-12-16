@@ -480,7 +480,7 @@ before each launch and each scope change ([the Orchestrator skill](../../plugins
 | Decide for me | `decideForMe` | On, the default: splits a ticket across repos, and adds a blocking ticket, by itself. Off: holds the ticket `blocked` and asks in its report. |
 | Workers at once | `maxWorkers` | Keeps up to this many Executors alive, 1 to 8. A launch above 8 shows its own value; `−` steps it down to 8, and `+` does not change it. |
 | Pick up follow-ups | `followUps` | On, the default: a ticket an Executor files joins the run. Off: it waits on the board, named in the report. |
-| Worker type | `executorAgent` | The runtime of each new Executor, `claude` or `codex`. A relaunch keeps its runtime. |
+| Worker type | `executorAgent` | The runtime of each new Executor, `claude`, `codex` or `agy`. A relaunch keeps its runtime. |
 
 Under `This pane`, one more row that the pane alone reads, in every run:
 `Done tickets last`, Off by default. On, `🚇 Where each ticket is` lists the
@@ -1166,8 +1166,8 @@ its settings file, `supervisor-<id>.settings.json`, holds `maxWorkers`,
 `parallel`, `followUps` and `decideForMe`; its log, `supervisor-<id>.log.jsonl`,
 holds Supervisor's own steps in the shape of every log file below (the
 run-file doc has its command). Supervisor deletes both with its run file when
-the run ends. The ticket, run, log and settings files are runtime-neutral: a
-Codex Orchestrator or worker writes and reads them too, and only a Claude Code session
+the run ends. The ticket, run, log and settings files are runtime-neutral: Codex
+and Agy workers write and read them too, and only a Claude Code session
 draws them. Every file but a log is whole JSON, written atomically: a writer writes
 `<name>.json.tmp` beside it and renames it over `<name>.json`, so a poll never
 reads a half-written file
@@ -1221,11 +1221,12 @@ launch id (the epic's, or `ORCHESTRATOR-n`):
 ```
 
 `session` is Orchestrator's own session id (`$CLAUDE_CODE_SESSION_ID`, or
-`$CODEX_THREAD_ID` on Codex). `titles` is each ticket's title at launch, which
+`$CODEX_THREAD_ID` on Codex, or `$ANTIGRAVITY_CONVERSATION_ID` on Agy). `titles` is each ticket's title at launch, which
 names a ticket on the Orchestrator pane until its own file does; the ticket file's
 `title` wins, and a title that is not a string, or names no ticket of the run,
 is skipped. `maxWorkers` and `executorAgent` are the launch's `--max-workers` and
-Executor runtime; a v1 file has none of the three, and a file written before
+Executor runtime. Optional `model` and `effort` fields preserve explicit Codex pins across launches.
+A v1 file has none of the three, and a file written before
 `titles` has no `titles`. A ticket with no file yet
 draws as `no file yet`.
 

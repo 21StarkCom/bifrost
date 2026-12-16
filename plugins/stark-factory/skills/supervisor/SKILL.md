@@ -2,8 +2,10 @@
 name: supervisor
 runtimes:
   - claude
+  - codex
+  - agy
 description: "Supervisor drives a list of epics to done with one Orchestrator for each epic, as the leader of each Orchestrator, over SendMessage or valkyrie send. Use when the operator hands over several epics to run one after another, or a few at once."
-argument-hint: "start EPIC-a,EPIC-b,... [--max-workers N] [--parallel N] [--executor-agent claude|codex]"
+argument-hint: "start EPIC-a,EPIC-b,... [--max-workers N] [--parallel N] [--executor-agent claude|codex|agy] [--model <id>] [--effort <level>]"
 ---
 
 ## Help
@@ -21,20 +23,23 @@ one repo: when they name more than one, stop and say so.
 ## Arguments
 
 - `start EPIC-a,EPIC-b,...`: the epics, in order. The launch id is `SUPERVISOR-<n>`, `<n>` the first epic's number.
-- `--max-workers N`: Executors alive at once in each Orchestrator, 1 to 8 (default: the `max_workers`
-  [option](../../docs/options.md#read-them), else 3). `--parallel N`: Orchestrators alive at once (default 1).
-  `--executor-agent claude|codex`: each Executor's agent (default claude).
+- `--max-workers N` limits Executors per Orchestrator (1 to 8, default 4).
+- `--parallel N` limits live Orchestrators (1 to 5, default 1).
+- `--executor-agent claude|codex|agy` selects Executors independently (default claude).
+- On Codex, keep each explicit `--model <id>` and `--effort <level>` for every Codex child and retry.
+  Omit absent flags. Never switch a pinned model or pass Codex options to other runtimes.
 
 A rerun of `start` resumes from the run file (in a new session, write your session id there first): a `live`
 Orchestrator is left alone, an `ended` epic skipped, and a `queued` one waits for a slot. The operator stops you. With
 the `slack_list` option on, start [`/stark-factory-run-list`](../stark-factory-run-list/SKILL.md) on `SUPERVISOR-<n>`
-once the run file exists; a failed start costs one line in step 8's report.
+once the run file exists; a failed start costs one line in step 6's report.
 
 ## The route
 
-Talk to each Orchestrator as [the coordination doc](../orchestrator/references/coordination.md) has an Orchestrator
-talk to its Executors: `SendMessage` to the ack's `name` (your kickoff note gives it your `from`), or with
-`hermod-msg`, `valkyrie send --to <the ack's name>`. Its messages are a peer's.
+Read [Your peer](../../docs/launch.md#your-peer) before the run. Each Orchestrator runs on your runtime.
+Use [the coordination route](../orchestrator/references/coordination.md) with its verified launch name.
+Use `SendMessage` only for Claude to Claude. Use `valkyrie send` for Codex and Agy. Check delivery.
+Treat each message as a peer's.
 
 ## Protocol
 
@@ -45,10 +50,13 @@ section](../../docs/worker-spine.md#the-ticket): 🧭 a wait for a slot, 🚀 a 
 
 1. **Expand.** Read each epic (`ticketctl task show`) and its children (`ticketctl task children --json <epic>`). Note
    each shared block: an open ticket that children of two epics or more wait on. Write the run file.
-2. **Watch.** You wake on an Orchestrator's message and on a line of `valkyrie watch`, never on a timer. At the
-   first launch, arm the run's one watch under the Monitor tool, by [the observe doc's
-   rules](../orchestrator/references/observe.md#the-watch). It keeps the Orchestrators of the epics in your run file,
-   so a later launch needs no new arm. Stop it at step 6.
+2. **Watch.** Wake on a message or a watch event. Arm one watch after the first launch.
+   Include both `live` and `reported` workers. Stop the watch at step 6.
+   - **Codex and Agy:** run `valkyrie watch --json --worker <name a> --worker <name b> --until-change`
+     as [the observe doc](../orchestrator/references/observe.md#the-watch) specifies. Use the actual list of
+     verified names. Refresh it after launches and exits. Re-arm after each event, even one that needs no action.
+     Never start a watch with an empty list.
+   - **Claude:** use the Monitor tool with the filter below. Follow the same observe doc for renewal.
 
    ```
    RUN="$HOME/.cache/stark-factory/supervisor-<launch id>.json"; timeout 1740 valkyrie watch --json | while IFS= read -r l; do printf '%s\n' "$l" | jq -c --slurpfile run "$RUN" 'select(.launcher == "orchestrator" and (.ticket as $t | $run[0].epics | index($t)) and (.state == "prompt" or .state == "exited"))' 2>/dev/null; done; exit 0
@@ -58,14 +66,16 @@ section](../../docs/worker-spine.md#the-ticket): 🧭 a wait for a slot, 🚀 a 
    `~/.cache/stark-factory/supervisor-<launch id>.settings.json` when it exists: the pane writes it, and its
    `maxWorkers`, `parallel`, `followUps` and `decideForMe` win over the run's values.
    1. Write the epic's settings file by [the run-file doc](references/run-file.md#the-settings-file-of-each-epic).
-   2. Launch it, your session id (the run file's `session`) pasted in as text:
+   2. Pass your runtime and peer separately from the Executor choice. Quote the values as literal arguments.
 
       ```
-      valkyrie launch orchestrator <epic> --leader claude:<your session id> --max-workers N --executor-agent <agent> --no-focus
+      valkyrie launch orchestrator <epic> --agent <runtime> --leader <peer> --max-workers N --executor-agent <executor> [--model <id>] [--effort <level>] --no-focus
       ```
 
-      Write the ack's session id to the run file, `live`, keep its `name`, `peerId` and `coordination`. At the first
-      launch, arm the watch by step 2. An exit 2 that asks to trust a repo goes to the operator, as `Your hands`.
+      Require exit 0, `verified: true`, your runtime, the expected epic and your exact leader peer in the prompt.
+      Save the [launch identity](references/run-file.md#launch-identity) and arm the watch.
+      Do not relaunch a worker on an invalid acknowledgment. Report the mismatch or refusal.
+      A trust prompt goes to the operator as `Your hands`.
    3. Send the kickoff note: the run's terms (N, `followUps`, `decideForMe`, the Executor agent, and that you answer
       in the operator's place) and each known shared block, with the epic that holds it.
 4. **Act on a wake** (a watch line, an Orchestrator's message, or the operator's). First run [the wake](#the-wake).
@@ -92,7 +102,7 @@ section](../../docs/worker-spine.md#the-ticket): 🧭 a wait for a slot, 🚀 a 
    `run-<epic>.settings.json`: both missing is a free slot, so set the epic `ended`. (A settings file alone is an
    Orchestrator that has not written its run file yet.) Then, with an epic `queued`, go to step 3.
 2. **A `prompt` line.** Read it once (`valkyrie read <name> --lines 20`). Answer only a paid-usage or model-switch
-   menu, by [the observe doc's Keys](../orchestrator/references/observe.md#keys). Ask the operator, as `Your hands`,
+   menu compatible with the run's pins, by [the observe doc's Keys](../orchestrator/references/observe.md#keys). Ask the operator, as `Your hands`,
    about a permission prompt or a sign-in, with the tab and the page.
 3. **An `exited` line** with the run file still on disk is a death: ask the operator, as `Yours`, with its epic and
    your recommendation, a new launch once its worktree and branch are removed by [the launch doc's step

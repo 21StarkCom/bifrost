@@ -62,7 +62,7 @@ it is the one PR of the run that reaches the base. A ticket is done when its rep
   skill; a RED blocks the merge.
 - **Scripts and config** (shell, YAML, JSON, TOML): reread your diff once, for typos, wrong paths and leftover debug.
 - **Code** (source, tests, CI workflows, IaC): `/code-review xhigh --fix` on Claude, `codex review --base <base>` on
-  Codex, never a Claude spun up to review. Drop to `high` when the live check ran the changed behavior.
+  Codex, never a Claude spun up to review. On Agy use the repo's review command or a separate Agy review of the diff. Drop to `high` when supported after a live check, unless the operator pinned the effort.
 - **A release bot's PR** that changes only versions and changelogs: a diff check, and the repo's tests.
 - Fix or answer every finding; a false positive gets a reply on the PR.
 

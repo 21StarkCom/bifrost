@@ -1,16 +1,17 @@
 # Orchestrator's progress files
 
 Read from [the Orchestrator skill](../SKILL.md#protocol). The `stark-factory-progress` mod draws your run from the
-files under `~/.cache/stark-factory/`; its README is the contract. Write them on either runtime, mod or no mod; a
+files under `~/.cache/stark-factory/`; its README is the contract. Write them on each runtime, mod or no mod; a
 failed write costs one line. Write each whole to a `.tmp` renamed over it, as [the spine's
 command](../../../docs/worker-spine.md#progress-file) does, and only append to a log.
 
 - **The run file**, `run-<launch id>.json` (the epic, or `ORCHESTRATOR-<n>`), written at step 1 and at each join or
-  split, with your session id (`echo "$CLAUDE_CODE_SESSION_ID"`, or `$CODEX_THREAD_ID`), and each ticket and title
-  after `--args --`, quoted by the spine's rule:
+  split, with [your session id](../../../docs/launch.md#your-peer), and each ticket and title
+  after `--args --`, quoted by the spine's rule. Use an empty string for each absent Codex pin.
+  Preserve the saved pins on resume, each join and each split. Never substitute a new model or effort automatically.
 
   ```
-  mkdir -p ~/.cache/stark-factory && jq -n --arg epic '<epic, or the first ticket>' --arg session '<your session id>' --argjson maxWorkers <N> --arg executorAgent '<agent>' '($ARGS.positional | [range(0; length; 2) as $i | {key: .[$i], value: .[$i + 1]}]) as $t | {epic: $epic, session: $session, tickets: ($t | map(.key)), titles: ($t | from_entries), maxWorkers: $maxWorkers, executorAgent: $executorAgent}' --args -- 'EI-a' '<title of EI-a>' 'EI-b' '<title of EI-b>' > ~/.cache/stark-factory/run-<launch id>.json.tmp && mv ~/.cache/stark-factory/run-<launch id>.json.tmp ~/.cache/stark-factory/run-<launch id>.json
+  mkdir -p ~/.cache/stark-factory && jq -n --arg epic '<epic, or the first ticket>' --arg session '<your session id>' --argjson maxWorkers <N> --arg executorAgent '<agent>' --arg model '<id>' --arg effort '<level>' '($ARGS.positional | [range(0; length; 2) as $i | {key: .[$i], value: .[$i + 1]}]) as $t | {epic: $epic, session: $session, tickets: ($t | map(.key)), titles: ($t | from_entries), maxWorkers: $maxWorkers, executorAgent: $executorAgent, model: $model, effort: $effort}' --args -- 'EI-a' '<title of EI-a>' 'EI-b' '<title of EI-b>' > ~/.cache/stark-factory/run-<launch id>.json.tmp && mv ~/.cache/stark-factory/run-<launch id>.json.tmp ~/.cache/stark-factory/run-<launch id>.json
   ```
 
 - **The settings file**, `run-<launch id>.settings.json`, is the operator's, from the pane. `cat` it before each
