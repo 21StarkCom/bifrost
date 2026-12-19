@@ -168,6 +168,7 @@ Use `/team-plan:team-task` in Claude Code or `$team-task` in Codex.
 | Skill | What it does |
 |---|---|
 | [`/team-area`](skill/team-area/SKILL.md) | Define what the team owns, how to measure health and when to act. |
+| [`/team-seed`](skill/team-seed/SKILL.md) | Collect the data for a draft Objective and get the team's Go before it commits. |
 | [`/team-objective`](skill/team-objective/SKILL.md) | Set one outcome, its Key Results and a measure that must stay within limits. |
 | [`/team-epic`](skill/team-epic/SKILL.md) | Link one result to a Key Result. Give 3 to 5 checks, a weekly signal and a stop rule. |
 | [`/team-task`](skill/team-task/SKILL.md) | Give the first action and a check for each result. |

@@ -1,6 +1,6 @@
 # Write one Jira ticket
 
-Use this procedure for all five team-plan skills. The [team templates](https://evinced.atlassian.net/wiki/spaces/RD/pages/4114939991/Jira+Templates)
+Use this procedure for all six team-plan skills. The [team templates](https://evinced.atlassian.net/wiki/spaces/RD/pages/4114939991/Jira+Templates)
 and EI decisions 0056, 0058–0060 and 0062 set the local rules. Apply the
 writing rules here even without the i-have-adhd plugin.
 
