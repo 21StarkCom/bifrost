@@ -5,6 +5,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 ## [Unreleased]
 
 ### Added
+<!-- idun:pr-merge pr=646 runId=646 sha=5d13e727 -->
+- stark-factory boards show Done (merged, waits on the repo's ship) and Shipped (closed) as a ticket's two endings; Done no longer reads TERMINATED (progress mod 0.6.0, stark-factory 0.16.0)
 <!-- idun:pr-merge pr=645 runId=645 sha=4eb0cc6b -->
 - team-plan adds a `team-seed` skill for seed Objectives: collect data and get a Go or No go before committing to KRs, dates or Epics (STARK-22984).
 <!-- idun:pr-merge pr=644 runId=644 sha=99d9a71c -->

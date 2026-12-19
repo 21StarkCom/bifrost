@@ -67,7 +67,9 @@ test('the next step follows the stage, and a hold waits for your OK', () => {
   expect(next('review')?.next).toBe('Merge the PR.')
   expect(next('merged')?.next).toBe('Release, or close the ticket.')
   expect(next('blocked')).toMatchObject({ next: 'Wait for the block to clear.', attention: 'blocked for 10m' })
-  expect(next('closed')).toMatchObject({ next: null, at: 5, state: 'done' })
+  expect(next('closed')).toMatchObject({ next: null, at: 5, state: 'shipped' })
+  // A deferred ticket is done in its run's branch: its next step is its repo's ship.
+  expect(next('merged', { ship: 'deferred' })).toMatchObject({ next: "Wait for the repo's ship.", at: 5, state: 'done', attention: null })
   expect(next('review', { hold: 'merge' })).toMatchObject({
     hold: 'merge',
     next: 'Wait for your merge OK.',
@@ -172,8 +174,14 @@ test('the summary says where the ticket is: its step and how long, and the next 
     status: 'The PR is merged. It has been at this step for 10m.',
     next: 'Next step: release, or close the ticket.',
   })
-  // A closed ticket is done: no time, no next step, nothing to look at.
-  expect(summary('closed')).toMatchObject({ status: 'The ticket is done.', look: null, next: null })
+  // A closed ticket is shipped: no time, no next step, nothing to look at.
+  expect(summary('closed')).toMatchObject({ status: 'The ticket is shipped.', look: null, next: null })
+  // A deferred ticket is done, and waits on its repo's ship.
+  expect(summary('merged', { ship: 'deferred' })).toMatchObject({
+    status: "The ticket is done. It waits on its repo's ship.",
+    look: null,
+    next: "Next step: wait for the repo's ship.",
+  })
   // A file with no time of its stage names the step alone.
   expect(summary('pr', { updated: null }).status).toBe('The PR is open.')
   // Counts and elapsed times only: no answer forecasts.

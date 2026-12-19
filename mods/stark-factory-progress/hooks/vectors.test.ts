@@ -187,8 +187,8 @@ test("a ticket's metro line has a bead at each station passed, a halo at the one
   expect(todo.source.match(/r="4.5" fill="none"/g)).toHaveLength(5)
   expect(todo.source).not.toContain('stroke-width="5"')
 
-  // A done ticket: the line whole, four beads, and a check at the last station, whose name is bold.
-  const done = rowSvg({ at: 5, state: 'done' }, null, 1, WIDE)
+  // A shipped ticket: the line whole, four beads, and a check at the last station, whose name is bold.
+  const done = rowSvg({ at: 5, state: 'shipped' }, null, 1, WIDE)
   expect(done.alt).toBe('Metro line: done.')
   expect(done.source.match(/r="5.5" class="f-done"/g)).toHaveLength(4)
   expect(done.source).toContain('r="8" class="f-done"')
@@ -217,14 +217,16 @@ test("an hour in words counts its calls, failures and milestones, and an opened 
 })
 
 test("a state's pill is a soft tint of its line's ink with its word at 4.5:1 or more, in both themes", () => {
-  const done = pillSvg('done', 'DONE')
-  expect(done.alt).toBe('DONE')
+  const done = pillSvg('shipped', 'SHIPPED')
+  expect(done.alt).toBe('SHIPPED')
   expect(done.source).toContain(`class="f-done" fill-opacity="${PILL_TINT}"`)
-  expect(done.source).toContain('class="t-done">DONE</text>')
+  expect(done.source).toContain('class="t-done">SHIPPED</text>')
+  // Done waits on its repo's ship in the run's branch: the merged ink, not the shipped green.
+  expect(pillSvg('done', 'DONE').source).toContain('class="t-merged">DONE</text>')
   // The word is set to the width the pill leaves it, so no face cuts or overflows it.
   expect(done.source).toMatch(/textLength="[\d.]+" lengthAdjust="spacing"/)
   const widthOf = (source: string) => Number(/^<svg [^>]*width="(\d+)"/.exec(source)?.[1])
-  expect(widthOf(pillSvg('running', 'LONG RUNNING').source)).toBeGreaterThan(widthOf(done.source) + 40)
+  expect(widthOf(pillSvg('running', 'LONG RUNNING').source)).toBeGreaterThan(widthOf(pillSvg('done', 'DONE').source) + 40)
   expect(pillSvg('running', 'LONG RUNNING').source).toContain('class="t-amber"')
   // The light gray carries no word at 4.5:1, so a pill not started takes the label's gray.
   expect(pillSvg('todo', 'NOT STARTED').source).toContain('class="t-label"')

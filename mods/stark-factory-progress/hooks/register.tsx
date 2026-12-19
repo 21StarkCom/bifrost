@@ -1085,7 +1085,8 @@ export const register: Register = on => {
       if (isPlaced) return next(e)
       // The pane may show another run (`r`); this line is always this tab's own.
       const shown = await read($, board)
-      const closed = current.rows.filter(r => r.stage === 'closed').length
+      // Done counts both endings, as the pane does: shipped, and merged into the run's branch to wait on the ship.
+      const closed = current.rows.filter(r => r.verdict.word === 'done').length
       const epic = shown?.isOwn === true ? shown.epic : (current.heading.split(' · ')[1] ?? '')
 
       return (

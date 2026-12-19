@@ -208,7 +208,11 @@ export function calm(
   const base = { id: r.id, at: STAGES.indexOf(r.stage) }
   const v = r.verdict
   if (!hasFile) return { ...base, at: -1, tone: 'none', state: 'todo', status: '', attention: null }
-  if (v.word === 'done') return { ...base, at: STAGES.length, tone: 'done', state: 'done', status: '', attention: null }
+  // Its two endings: closed is shipped; a deferred ticket is done, merged into its run's branch, and waits on the ship.
+  if (v.word === 'done') {
+    const isShipped = r.stage === 'closed'
+    return { ...base, at: STAGES.length, tone: 'done', state: isShipped ? 'shipped' : 'done', status: isShipped ? '' : 'waits on the ship', attention: null }
+  }
   // An open ticket whose worker's session ended is at its station with no one on it, held or not.
   // Orchestrator relaunches a death or blocks it, so it is no look of the operator's.
   const ended = canEnd && v.word !== 'blocked' ? endedAt(beat, now) : null
@@ -324,20 +328,29 @@ const isAre = (n: number) => (n === 1 ? 'is' : 'are')
  * top of the Overview. Counts and the newest step only, never a forecast.
  */
 export function summaryOf(
-  board: Pick<Board, 'launchId' | 'epic' | 'title' | 'repos' | 'rows' | 'done' | 'inProgress' | 'notStarted' | 'terminated' | 'log'>,
+  board: Pick<Board, 'launchId' | 'epic' | 'title' | 'repos' | 'rows' | 'done' | 'shipped' | 'inProgress' | 'notStarted' | 'terminated' | 'log'>,
 ): Summary {
   const total = board.rows.length
   const looks = board.rows.filter(r => r.attention !== null).length
   const tickets = `${total} ticket${total === 1 ? '' : 's'}`
+  // A done ticket waits on its repo's ship; a shipped one is in the base and released.
+  // When each ended ticket is shipped, the count says `shipped`; else it says `done`, and how many of them shipped.
+  const allShipped = board.done > 0 && board.shipped === board.done
+  const ending = allShipped ? 'shipped' : 'done'
   const status =
     total === 0
       ? 'The run has no ticket yet.'
-      : board.done === total
+      : board.done === total && (allShipped || board.shipped === 0)
         ? total === 1
-          ? 'The 1 ticket is done.'
-          : `All ${total} tickets are done.`
+          ? `The 1 ticket is ${ending}.`
+          : `All ${total} tickets are ${ending}.`
         : [
-            board.done === 0 ? 'No ticket is done yet.' : `${board.done} of ${total} tickets ${isAre(board.done)} done.`,
+            board.done === 0
+              ? 'No ticket is done yet.'
+              : board.done === total
+                ? `All ${total} tickets are done.`
+                : `${board.done} of ${total} tickets ${isAre(board.done)} ${ending}.`,
+            ...(board.shipped > 0 && !allShipped ? [`${board.shipped} of them ${isAre(board.shipped)} shipped.`] : []),
             ...(board.inProgress > 0 ? [`${board.inProgress} ${isAre(board.inProgress)} in progress.`] : []),
             ...(board.terminated > 0 ? [`${board.terminated} ${isAre(board.terminated)} terminated.`] : []),
             ...(board.notStarted > 0 ? [`${board.notStarted} ${isAre(board.notStarted)} not started.`] : []),
@@ -375,10 +388,10 @@ function detailOf(
   if (updated !== null && r.stage !== 'closed') out.push(`In this step since ${clockOf(updated)}.`)
   const ended = endedAt(beat, now)
   // As calm() reads it: a blocked or a closed ticket keeps its state, so its worker's stand-down is no news.
-  if (ended !== null && r.stage !== 'closed' && r.stage !== 'blocked') out.push(`Its worker's session ended at ${clockOf(ended)}.`)
+  if (ended !== null && r.verdict.word !== 'done' && r.stage !== 'blocked') out.push(`Its worker's session ended at ${clockOf(ended)}.`)
   if (r.diff !== null) out.push(`${r.diff} in its worktree.`)
-  // As row() reads it: a closed ticket's or a dead session's running call never ends.
-  if (beat !== null) out.push(...callsOf(r.stage === 'closed' || ended !== null ? { ...beat, running: null } : beat, now))
+  // As row() reads it: an ended ticket's or a dead session's running call never ends.
+  if (beat !== null) out.push(...callsOf(r.verdict.word === 'done' || ended !== null ? { ...beat, running: null } : beat, now))
 
   return out
 }
@@ -443,10 +456,12 @@ export function buildBoard(
       tab: tabOf(beat, now),
       hour: hasFile ? hourOf(id, files, git[id] ?? null, now) : null,
       started: hasFile ? startOf(files[logName(id)], files[statsName(id)]) : null,
-      closed: t?.stage === 'closed' && Number.isFinite(updated) ? updated : null,
+      // Either ending: the burn-up counts done tickets as the Overview's counts do.
+      closed: r.verdict.word === 'done' && Number.isFinite(updated) ? updated : null,
     }
   })
-  const done = chosen.tickets.filter(id => parse(files[`${id}.json`])?.stage === 'closed').length
+  const done = rows.filter(r => r.tone === 'done').length
+  const shipped = rows.filter(r => r.state === 'shipped').length
   const notStarted = rows.filter(r => r.tone === 'none').length
   const terminated = rows.filter(r => r.state === 'terminated').length
 
@@ -459,6 +474,7 @@ export function buildBoard(
     repos: [...new Set(rows.flatMap(r => (r.repo === null ? [] : [r.repo])))],
     rows,
     done,
+    shipped,
     inProgress: rows.length - done - notStarted - terminated,
     notStarted,
     terminated,

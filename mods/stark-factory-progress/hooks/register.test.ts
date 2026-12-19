@@ -345,7 +345,7 @@ test('the pane draws the run: counts, a ticket worth a look, and a row opened to
     'STARK-10',
     expect.stringMatching(/^4 tickets in bragi · started \d\d:\d\d, 0m ago$/),
     'What is happening now?',
-    '1 of 4 tickets is done. 2 are in progress. 1 is not started.',
+    '1 of 4 tickets is shipped. 2 are in progress. 1 is not started.',
     '1 ticket is worth a look.',
     // The graph comes next: no log has a step yet.
     expect.stringMatching(/^not started +1 /),
@@ -361,7 +361,7 @@ test('the pane draws the run: counts, a ticket worth a look, and a row opened to
     expect(props?.color).toBeUndefined()
   }
   expect((await pane.find({ type: 'Text', text: /^STARK-10$/ }))?.props.bold).toBe(true)
-  expect((await pane.find({ type: 'Text', text: '1 of 4 tickets is done. 2 are in progress. 1 is not started.' }))?.props.bold).toBe(true)
+  expect((await pane.find({ type: 'Text', text: '1 of 4 tickets is shipped. 2 are in progress. 1 is not started.' }))?.props.bold).toBe(true)
   expect((await pane.find({ type: 'Text', text: '1 ticket is worth a look.' }))?.props.color).toBe('#e9c46a')
   // The card says the run's name, start and counts, so no line repeats them over the graph.
   expect(await pane.find({ type: 'Text', text: /^Orchestrator · |^bragi · 4 tickets| done · \d+ in progress/ })).toBeUndefined()
@@ -379,7 +379,7 @@ test('the pane draws the run: counts, a ticket worth a look, and a row opened to
   // A state is UPPERCASE on a bold badge of its own color, with no emoji; its time stays as it is.
   expect(await pane.find({ type: 'Text', text: /^ IN REVIEW  · 10m$/ })).toBeDefined()
   expect(await inkOf(pane, /^ IN REVIEW $/)).toMatchObject({ backgroundColor: '#f4a6cd', color: '#262626', bold: true })
-  expect(await inkOf(pane, /^ DONE $/)).toMatchObject({ backgroundColor: '#95d5b2', color: '#262626', bold: true })
+  expect(await inkOf(pane, /^ SHIPPED $/)).toMatchObject({ backgroundColor: '#95d5b2', color: '#262626', bold: true })
   expect(await inkOf(pane, /^ NOT STARTED $/)).toMatchObject({ backgroundColor: '#a7adc2', color: '#262626', bold: true })
   // Only a state that wants a look has an emoji, before its badge.
   expect(await inkOf(pane, /^ SLOW $/)).toMatchObject({ backgroundColor: '#e9c46a', color: '#262626', bold: true })
@@ -603,8 +603,11 @@ test("a ticket whose worker's session ended reads TERMINATED under a line of its
   const beat = (minutesAgo: number) =>
     JSON.stringify({ updated: iso(minutesAgo), lastActivity: iso(minutesAgo), running: { tool: 'Bash', since: iso(minutesAgo) }, minutes: [], recent: [] })
   const disk: Record<string, string> = {
-    'run-STARK-10.json': JSON.stringify({ epic: 'STARK-10', session: 'orchestrator', tickets: ['STARK-1', 'STARK-2', 'STARK-3', 'STARK-4'] }),
+    'run-STARK-10.json': JSON.stringify({ epic: 'STARK-10', session: 'orchestrator', tickets: ['STARK-1', 'STARK-2', 'STARK-3', 'STARK-4', 'STARK-5'] }),
     'STARK-1.json': ticket('STARK-1', 'closed'),
+    // Merged into the run's branch on a `ship deferred`: its worker stood down by design, and it waits on the ship.
+    'STARK-5.json': ticket('STARK-5', 'merged', { updated: iso(40), ship: 'deferred' }),
+    'STARK-5.beat.json': beat(28),
     // Stood down on the operator's word with its merge held, 28 min ago.
     'STARK-2.json': ticket('STARK-2', 'review', { updated: iso(40), hold: 'merge' }),
     'STARK-2.beat.json': beat(28),
@@ -619,13 +622,17 @@ test("a ticket whose worker's session ended reads TERMINATED under a line of its
   const pane = await $.ui.mount(PANE)
 
   // In progress, then terminated, then to do, then done: a long to-do list never hides a terminated ticket.
-  expect(await dividers(pane)).toEqual(['── In progress · 1 ', '── Terminated · 1 ', '── To do · 1 ', '── Done · 1 '])
-  expect(await listOrder(pane)).toEqual(['STARK-3', 'STARK-2', 'STARK-4', 'STARK-1'])
+  expect(await dividers(pane)).toEqual(['── In progress · 1 ', '── Terminated · 1 ', '── To do · 1 ', '── Done · 2 '])
+  expect(await listOrder(pane)).toEqual(['STARK-3', 'STARK-2', 'STARK-4', 'STARK-1', 'STARK-5'])
+  // The two endings: a deferred ticket is DONE in the merged ink and waits on the ship; a closed one is SHIPPED.
+  expect(await pane.find({ type: 'Text', text: /^ DONE  · waits on the ship$/ })).toBeDefined()
+  expect(await inkOf(pane, /^ DONE $/)).toMatchObject({ backgroundColor: '#c5e384', color: '#262626', bold: true })
+  expect(await pane.find({ type: 'Text', text: /^ SHIPPED $/ })).toBeDefined()
   // A gray badge and the time since the session ended; no emoji, since no one needs to look.
   expect(await pane.find({ type: 'Text', text: /^ TERMINATED  · 28m$/ })).toBeDefined()
   expect(await inkOf(pane, /^ TERMINATED $/)).toMatchObject({ backgroundColor: '#a7adc2', color: '#262626', bold: true })
   expect(await pane.find({ type: 'Text', text: '🌿 Nothing needs you right now.' })).toBeDefined()
-  expect(await pane.find({ type: 'Text', text: '1 of 4 tickets is done. 1 is in progress. 1 is terminated. 1 is not started.' })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: '2 of 5 tickets are done. 1 of them is shipped. 1 is in progress. 1 is terminated. 1 is not started.' })).toBeDefined()
 
   // Its detail says when the session ended, and names no call as running.
   await pane.press({ key: 'row-STARK-2' })
@@ -2369,8 +2376,8 @@ test('the Orchestrator pane draws its Overview as SVG on the desktop surface, an
   expect(after('What are we working on?')).toBe(' ● this run ')
   expect(texts[texts.indexOf('What are we working on?') + 2]).toBe('STARK-10')
   expect(texts[texts.indexOf('What are we working on?') + 3]).toBe('3 tickets in bragi · started 14:00, 0m ago')
-  expect(after('What is happening now?')).toBe('1 of 3 tickets is done. 1 is in progress. 1 is not started.')
-  expect((await pane.find({ type: 'Text', text: '1 of 3 tickets is done. 1 is in progress. 1 is not started.' }))?.props.bold).toBe(true)
+  expect(after('What is happening now?')).toBe('1 of 3 tickets is shipped. 1 is in progress. 1 is not started.')
+  expect((await pane.find({ type: 'Text', text: '1 of 3 tickets is shipped. 1 is in progress. 1 is not started.' }))?.props.bold).toBe(true)
   // No ticket is worth a look, and no log has a step yet.
   expect(await pane.find({ type: 'Text', text: /worth a look\.$/ })).toBeUndefined()
   expect(await pane.find({ type: 'Text', text: /^Last step/ })).toBeUndefined()
@@ -3311,7 +3318,7 @@ test('with Pictures on, the Orchestrator pane draws its graphs as pictures in a 
     'STARK-10',
     expect.stringMatching(/^3 tickets · started \d\d:\d\d, 2h10m ago$/),
     'What is happening now?',
-    '1 of 3 tickets is done. 1 is in progress. 1 is not started.',
+    '1 of 3 tickets is shipped. 1 is in progress. 1 is not started.',
     expect.stringMatching(/^Last step, \d\d:\d\d: .*Checked a job\.$/),
   ])
   // The tickets at each step are one bar, whose words say each count; the text graph is gone.
