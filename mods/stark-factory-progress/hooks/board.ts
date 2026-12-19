@@ -456,7 +456,8 @@ export function buildBoard(
       tab: tabOf(beat, now),
       hour: hasFile ? hourOf(id, files, git[id] ?? null, now) : null,
       started: hasFile ? startOf(files[logName(id)], files[statsName(id)]) : null,
-      closed: t?.stage === 'closed' && Number.isFinite(updated) ? updated : null,
+      // Either ending: the burn-up counts done tickets as the Overview's counts do.
+      closed: r.verdict.word === 'done' && Number.isFinite(updated) ? updated : null,
     }
   })
   const done = rows.filter(r => r.tone === 'done').length

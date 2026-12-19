@@ -1,6 +1,4 @@
-export type Stage = 'ticket' | 'pr' | 'review' | 'merged' | 'closed' |  | 'done'
-  | 'shipped'
-  | 'blocked'
+export type Stage = 'ticket' | 'pr' | 'review' | 'merged' | 'closed' | 'blocked'
 
 /** The spine step a ticket's settings hold, while they hold one. */
 export type Hold = 'merge' | 'release'
@@ -21,7 +19,6 @@ export type TicketFile = {
    * ticket waits on its repo's ship. The boards read it `DONE`; absent or null on any other file.
    */
   ship?: 'deferred' | null
-}| null
 }
 
 /**
@@ -218,6 +215,7 @@ export type BoardState =
   | 'review'
   | 'merged'
   | 'done'
+  | 'shipped'
   | 'blocked'
   | 'held'
   | 'running'
@@ -250,7 +248,7 @@ export type BoardRow = {
   hour: RowHour | null
   /** When its worker started: its log's oldest line, else when its stats began; null with neither. */
   started: number | null
-  /** When it closed: when its file's `closed` stage was written; null while it is open. */
+  /** When it reached an ending: when its file's `closed` stage, or its deferred `merged` one, was written; null while it is open. */
   closed: number | null
 }
 
