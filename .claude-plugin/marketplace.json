@@ -214,8 +214,8 @@
     {
       "name": "team-plan",
       "source": "./",
-      "description": "Write, rewrite or review a Jira Area, Objective, Epic, Task or Bug with plain language and checks a teammate can repeat.",
-      "version": "0.5.0",
+      "description": "Write, rewrite or review a Jira Area, seed Objective, Objective, Epic, Task or Bug with plain language and checks a teammate can repeat.",
+      "version": "0.6.0",
       "author": {
         "name": "21 Stark AI",
         "email": "engineering@21stark.com"
@@ -229,6 +229,7 @@
       ],
       "skills": [
         "./skill/team-area",
+        "./skill/team-seed",
         "./skill/team-objective",
         "./skill/team-epic",
         "./skill/team-task",

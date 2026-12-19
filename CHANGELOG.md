@@ -5,6 +5,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 ## [Unreleased]
 
 ### Added
+<!-- idun:pr-merge pr=645 runId=645 sha=4eb0cc6b -->
+- team-plan adds a `team-seed` skill for seed Objectives: collect data and get a Go or No go before committing to KRs, dates or Epics (STARK-22984).
 <!-- idun:pr-merge pr=644 runId=644 sha=99d9a71c -->
 - Stark Factory Supervisor runs on Claude, Codex or Agy, launches Orchestrators on the same runtime, and restores its identities on resume; Executor runtime stays independent.
 

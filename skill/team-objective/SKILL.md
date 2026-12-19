@@ -27,6 +27,9 @@ follow [standard help](../../standards/help.md), then stop.
 Follow the [team-plan procedure](../../standards/workflows/team-plan.md)
 with [template.md](template.md), including its read-only review stop.
 Read the parent Area, child Epics and live numbers.
+For a result the team has not yet said Go to, write a seed with
+[team-seed](../team-seed/SKILL.md). When you promote a seed, carry over its
+numbers, its Go comment and its data link.
 
 ## Choose the outcome
 

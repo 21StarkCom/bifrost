@@ -176,6 +176,7 @@ These Markdown skills use [standard help](../../standards/help.md).
 | Skill | Arguments |
 |---|---|
 | [team-area](../../skill/team-area/SKILL.md) | Key or intent, optional `--review` |
+| [team-seed](../../skill/team-seed/SKILL.md) | Key or intent, optional `--review` |
 | [team-objective](../../skill/team-objective/SKILL.md) | Key or intent, optional `--review` |
 | [team-epic](../../skill/team-epic/SKILL.md) | Key or intent, optional `--review` |
 | [team-task](../../skill/team-task/SKILL.md) | Key or intent, optional `--review` |
