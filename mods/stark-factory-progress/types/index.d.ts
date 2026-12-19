@@ -1,4 +1,6 @@
-export type Stage = 'ticket' | 'pr' | 'review' | 'merged' | 'closed' | 'blocked'
+export type Stage = 'ticket' | 'pr' | 'review' | 'merged' | 'closed' |  | 'done'
+  | 'shipped'
+  | 'blocked'
 
 /** The spine step a ticket's settings hold, while they hold one. */
 export type Hold = 'merge' | 'release'
@@ -14,6 +16,12 @@ export type TicketFile = {
   worktree?: string | null
   /** The step its settings hold; absent or null when none does. */
   hold?: Hold | null
+  /**
+   * `"deferred"` on a `merged` file: the PR merged into its Orchestrator run's branch, and the
+   * ticket waits on its repo's ship. The boards read it `DONE`; absent or null on any other file.
+   */
+  ship?: 'deferred' | null
+}| null
 }
 
 /**
@@ -195,7 +203,9 @@ export type View = { heading: string | null; counts: Count[]; hasLegend: boolean
 export type BoardTone = 'done' | 'move' | 'warn' | 'idle' | 'none'
 
 /**
- * A ticket's state on the panes: the six steps a ticket moves through, the
+ * A ticket's state on the panes: the six steps a ticket moves through (its two
+ * endings: `done`, merged into its run's branch and waiting on the ship, and
+ * `shipped`, its file `closed`), the
  * five a pane flags with an emoji: `blocked`, `held`, `running` (one call
  * has run 15 min with no other), `quiet` (no call for 15 min) and `slow` (no
  * stage change or commit for 45 min), and `terminated`: an open ticket whose
@@ -276,8 +286,10 @@ export type Board = {
   isOwn: boolean
   repos: string[]
   rows: BoardRow[]
-  /** Closed tickets, as the band counts them. */
+  /** Tickets at an ending: done (merged into the run's branch, waiting on the ship) or shipped. */
   done: number
+  /** Closed tickets, as the band counts them: the shipped ones among `done`. */
+  shipped: number
   /** The other tickets with a file: not done, not started and not terminated, blocked ones included. */
   inProgress: number
   notStarted: number

@@ -69,14 +69,17 @@ Keep `~/.cache/stark-factory/<ticket>.json` current at each stage change, on eac
 pane. Write it with this one command, which renames a temp file over the old one:
 
 ```
-mkdir -p ~/.cache/stark-factory && jq -n --arg title '<ticket title>' --arg stage '<stage>' --arg pr '<PR url, or empty>' --arg hold '<merge or release, or empty>' '{id: "<ticket>", title: $title, stage: $stage, pr: ($pr | select(. != "") // null), hold: ($hold | select(. != "") // null), updated: (now | todate), worktree: $ENV.PWD}' > ~/.cache/stark-factory/<ticket>.json.tmp && mv ~/.cache/stark-factory/<ticket>.json.tmp ~/.cache/stark-factory/<ticket>.json
+mkdir -p ~/.cache/stark-factory && jq -n --arg title '<ticket title>' --arg stage '<stage>' --arg pr '<PR url, or empty>' --arg hold '<merge or release, or empty>' --arg ship '<deferred, or empty>' '{id: "<ticket>", title: $title, stage: $stage, pr: ($pr | select(. != "") // null), hold: ($hold | select(. != "") // null), ship: ($ship | select(. != "") // null), updated: (now | todate), worktree: $ENV.PWD}' > ~/.cache/stark-factory/<ticket>.json.tmp && mv ~/.cache/stark-factory/<ticket>.json.tmp ~/.cache/stark-factory/<ticket>.json
 ```
 
 - Single-quote each value, write each `'` inside it as `'"'"'`, and drop any backslash: on Claude a worktree session's
   guard refuses a command with a backslash. Leave `pr` empty until you have one, and `hold` empty except during a
-  [hold](#holds). Run it from your worktree: the pane reads your commits in `worktree`.
+  [hold](#holds). Leave `ship` empty except on a `ship deferred` word: then write stage `merged` with `ship`
+  `deferred`. Run it from your worktree: the pane reads your commits in `worktree`.
 - **The stages**, in order: `ticket` (bound and read), `pr` (`pr-open` printed the draft), `review` (§4's review
-  starts), `merged`, `closed` (as your skill names it), and `blocked` (a stopping exit: the file stays). A relaunch or
+  starts), `merged`, `closed` (as your skill names it), and `blocked` (a stopping exit: the file stays). A ticket
+  has two endings on the boards: `DONE` is `merged` with `ship` `deferred` (in the run branch, it waits on its
+  repo's ship), and `SHIPPED` is `closed` (merged into the base and released). A relaunch or
   a resume writes the stage it picks up at, never `ticket` or a stale `blocked`. Write no other stage. A stop before
   the close, on your leader's or the operator's word, leaves the file as it is: the pane reads the ended session from
   your heartbeat.
@@ -250,7 +253,8 @@ time, by [the charter](charter.md#one-ship-for-each-repo).
 5. On `ship now`: ship by [the ship doc](ship.md), close the ticket, and report
    `done <PR url> merged <sha> shipped <run PR url> <merge sha> verified <the sweep you ran>`, with ` released <ref>`
    at its end when the ship released. The `<ref>` is the tag, or the sha the chain published when it makes no tag.
-6. On `ship deferred`: leave the ticket in `review`, and comment ⏸️ that its repo's ship ships it. Report
+6. On `ship deferred`: leave the ticket in `review`, and comment ⏸️ that its repo's ship ships it. Write the
+   [progress file](#progress-file) at stage `merged` with `ship` `deferred`. Report
    `done <PR url> merged <sha> ship deferred`. Your leader closes the ticket after the ship.
 
 **A need in another repo is a `blocked`.** Your git cannot leave your worktree, and that repo's merges and releases

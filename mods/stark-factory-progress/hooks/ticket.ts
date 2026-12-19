@@ -75,8 +75,10 @@ function stateWords(t: Pick<TicketBoard, 'state' | 'status' | 'attention'>): str
   const here = (time: string) => (time === '' ? null : `It has been at this step for ${time}.`)
   switch (t.state) {
     case 'todo':
-    case 'done':
+    case 'shipped':
       return null
+    case 'done':
+      return "It waits on its repo's ship."
     case 'blocked':
       return t.status === '' ? 'It is blocked.' : `It has been blocked for ${t.status}.`
     case 'held': {
@@ -118,7 +120,9 @@ export function ticketSummaryOf(
         : 'The ticket has no PR yet.'
       : t.at < 0
         ? 'The ticket is not started.'
-        : (STEPS[t.at] ?? 'The ticket is done.')
+        : t.state === 'shipped'
+          ? 'The ticket is shipped.'
+          : (STEPS[t.at] ?? 'The ticket is done.')
   const state = stateWords(t)
   // A slow ticket's own sentence says it has no stage change or commit; failed calls are a reason of their own.
   const saysWhy = SAYS_WHY.has(t.state) || (t.attention?.startsWith('no stage change') ?? false)
@@ -183,7 +187,8 @@ export function buildTicket(
     activity,
     cells: r.cells,
     hour: hourOf(id, files, git, now),
-    next: hold === null ? NEXT[r.stage] : `Wait for your ${hold} OK.`,
+    // A deferred ticket's next step is its repo's ship, which another worker runs.
+    next: hold !== null ? `Wait for your ${hold} OK.` : reading.state === 'done' ? "Wait for the repo's ship." : NEXT[r.stage],
     settings: ticketSettingsOf(files[ticketSettingsName(id)]),
     log: buildLog([{ who: null, text: files[logName(id)] }], now),
     stats: ticketStats(files, id, git),

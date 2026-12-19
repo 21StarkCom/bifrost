@@ -166,7 +166,7 @@ test('each verdict reads calmly, and the ones worth a look say why', () => {
   const board = buildBoard('orchestrator', '', T0, files, new Map(), {})
   if (board === null) throw new Error('no board')
   const by = (id: string) => board.rows.find(r => r.id === id)
-  expect(by('STARK-1')).toMatchObject({ tone: 'done', state: 'done', status: '', at: 5, attention: null })
+  expect(by('STARK-1')).toMatchObject({ tone: 'done', state: 'shipped', status: '', at: 5, attention: null })
   expect(by('STARK-2')).toMatchObject({ tone: 'move', state: 'review', status: '10m', at: 2, attention: null })
   // Stalled is slow that is worth a look.
   expect(by('STARK-3')).toMatchObject({ tone: 'warn', state: 'slow', status: '2h00m', attention: 'no stage change or commit for 2h00m' })
@@ -243,7 +243,7 @@ test("a ticket whose worker's session ended reads terminated at its station, hel
     'run-STARK-10.json': JSON.stringify({
       epic: 'STARK-10',
       session: 'orchestrator',
-      tickets: ['STARK-1', 'STARK-2', 'STARK-3', 'STARK-4', 'STARK-5', 'STARK-6', 'STARK-7'],
+      tickets: ['STARK-1', 'STARK-2', 'STARK-3', 'STARK-4', 'STARK-5', 'STARK-6', 'STARK-7', 'STARK-8', 'STARK-9'],
     }),
     // Stood down on the operator's word with its merge held, 28 min ago, inside its last call.
     'STARK-1.json': ticket('STARK-1', 'review', 40, { hold: 'merge', pr: 'https://github.com/acme/demo/pull/1' }),
@@ -263,6 +263,12 @@ test("a ticket whose worker's session ended reads terminated at its station, hel
     'STARK-6.json': ticket('STARK-6', 'pr', 8),
     'STARK-7.json': ticket('STARK-7', 'pr', 8),
     'STARK-7.beat.json': JSON.stringify({ lastActivity: iso(1), running: null, minutes: [], recent: [] }),
+    // Merged into the run's branch on a `ship deferred`: its worker stood down by design, inside its last call.
+    'STARK-8.json': ticket('STARK-8', 'merged', 30, { ship: 'deferred', pr: 'https://github.com/acme/demo/pull/8' }),
+    'STARK-8.beat.json': beat(20, { tool: 'Bash', since: iso(20) }),
+    // An older file at `merged` with no `ship` field reads as it did: its ended session is terminated.
+    'STARK-9.json': ticket('STARK-9', 'merged', 30),
+    'STARK-9.beat.json': beat(20),
   }
   const board = buildBoard('orchestrator', '', T0, files, new Map(), {})
   if (board === null) throw new Error('no board')
@@ -271,7 +277,9 @@ test("a ticket whose worker's session ended reads terminated at its station, hel
   expect(by('STARK-2')).toMatchObject({ state: 'terminated', status: '4m', at: 1, attention: null })
   expect(by('STARK-3')).toMatchObject({ state: 'pr', tone: 'move' })
   expect(by('STARK-4')).toMatchObject({ state: 'blocked' })
-  expect(by('STARK-5')).toMatchObject({ state: 'done' })
+  expect(by('STARK-5')).toMatchObject({ state: 'shipped', tone: 'done', status: '' })
+  expect(by('STARK-8')).toMatchObject({ state: 'done', tone: 'done', status: 'waits on the ship', at: 5, attention: null })
+  expect(by('STARK-9')).toMatchObject({ state: 'terminated', at: 3 })
   expect(by('STARK-6')).toMatchObject({ state: 'pr' })
   expect(by('STARK-7')).toMatchObject({ state: 'pr' })
   // Its detail says when the session ended; its last call never ends, so no line says it runs, and its hour draws no long call.
@@ -281,14 +289,15 @@ test("a ticket whose worker's session ended reads terminated at its station, hel
   expect(by('STARK-1')?.hour?.runningFrom).toBeNull()
   expect(by('STARK-4')?.detail.some(line => line.startsWith("Its worker's session ended"))).toBe(false)
   expect(by('STARK-5')?.detail.some(line => line.startsWith("Its worker's session ended"))).toBe(false)
+  expect(by('STARK-8')?.detail.some(line => line.startsWith("Its worker's session ended") || line.startsWith('Running'))).toBe(false)
   // Terminated tickets are not in progress; they still count at their station in the graph.
-  expect([board.done, board.inProgress, board.terminated, board.notStarted]).toEqual([1, 4, 2, 0])
-  expect(stepCounts(board.rows).map(s => s.count)).toEqual([0, 1, 4, 1, 0, 1])
+  expect([board.done, board.shipped, board.inProgress, board.terminated, board.notStarted]).toEqual([2, 1, 4, 3, 0])
+  expect(stepCounts(board.rows).map(s => s.count)).toEqual([0, 1, 4, 1, 1, 2])
 
   // A relaunch writes a fresh heartbeat: the ticket reads its live state again.
   const relaunched = buildBoard('orchestrator', '', T0, { ...files, 'STARK-1.beat.json': beat(0) }, new Map(), {})
   expect(relaunched?.rows[0]).toMatchObject({ state: 'held', status: 'merge · 40m' })
-  expect(relaunched?.terminated).toBe(1)
+  expect(relaunched?.terminated).toBe(2)
 })
 
 test("a ticket's tab is open while its heartbeat is under 3 minutes old and names a cmux surface", () => {
@@ -366,6 +375,7 @@ test("the Overview's summary says what the run works on and where it stands, in 
     repos: ['bragi'],
     rows: rows(over.looks ?? 0, over.total ?? 4),
     done: 1,
+    shipped: 0,
     inProgress: 2,
     notStarted: 1,
     terminated: 0,
@@ -399,6 +409,11 @@ test("the Overview's summary says what the run works on and where it stands, in 
   )
   expect(summaryOf(board({ done: 4, inProgress: 0, notStarted: 0 })).status).toBe('All 4 tickets are done.')
   expect(summaryOf(board({ total: 1, done: 1, inProgress: 0, notStarted: 0 })).status).toBe('The 1 ticket is done.')
+  // Of the done tickets, the shipped ones have a sentence of their own; all shipped is the run's whole ending.
+  expect(summaryOf(board({ done: 3, shipped: 1, inProgress: 1, notStarted: 0 })).status).toBe('3 of 4 tickets are done. 1 of them is shipped. 1 is in progress.')
+  expect(summaryOf(board({ done: 4, shipped: 2, inProgress: 0, notStarted: 0 })).status).toBe('All 4 tickets are done. 2 of them are shipped.')
+  expect(summaryOf(board({ done: 4, shipped: 4, inProgress: 0, notStarted: 0 })).status).toBe('All 4 tickets are shipped.')
+  expect(summaryOf(board({ total: 1, done: 1, shipped: 1, inProgress: 0, notStarted: 0 })).status).toBe('The 1 ticket is shipped.')
   expect(summaryOf(board({ total: 0, done: 0, inProgress: 0, notStarted: 0 }))).toMatchObject({ status: 'The run has no ticket yet.', where: 'STARK-1200 · 0 tickets in bragi' })
   // Counts only: nothing forecasts the time left.
   expect(summaryOf(board({})).status).not.toMatch(/left|ETA|~\d/)
@@ -419,7 +434,7 @@ test("the Overview's summary says what the run works on and where it stands, in 
 test("the summary's last step says its day when it is not from today", () => {
   const step = { at: T0, clock: '23:50', who: 'Orchestrator', id: null, isRun: true, text: 'Started 2 Executors.' }
   const latest = (label: string | null) =>
-    summaryOf({ launchId: 'STARK-1', epic: 'STARK-1', title: null, repos: [], rows: [], done: 0, inProgress: 0, notStarted: 0, terminated: 0, log: { days: [{ label, entries: [step] }], older: 0 } }).latest
+    summaryOf({ launchId: 'STARK-1', epic: 'STARK-1', title: null, repos: [], rows: [], done: 0, shipped: 0, inProgress: 0, notStarted: 0, terminated: 0, log: { days: [{ label, entries: [step] }], older: 0 } }).latest
   expect(latest(null)).toBe('Last step, 23:50: Orchestrator: Started 2 Executors.')
   expect(latest('Today')).toBe('Last step, 23:50: Orchestrator: Started 2 Executors.')
   expect(latest('Yesterday')).toBe('Last step, yesterday 23:50: Orchestrator: Started 2 Executors.')

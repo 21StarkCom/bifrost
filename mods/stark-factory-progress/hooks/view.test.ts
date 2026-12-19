@@ -32,7 +32,7 @@ test('the track is a station per stage, the current one in its tone', () => {
 })
 
 test('the verdict follows the milestone age, and idle wins over it', () => {
-  const t = { title: '', stage: 'ticket' as const, pr: null, updated: NOW - 10 * MIN, hold: null }
+  const t = { title: '', stage: 'ticket' as const, pr: null, updated: NOW - 10 * MIN, hold: null, deferred: false }
   const b = (lastMin: number, running: { tool: string; since: number } | null = null) => ({
     lastActivity: NOW - lastMin * MIN,
     running,
@@ -40,7 +40,9 @@ test('the verdict follows the milestone age, and idle wins over it', () => {
     recent: [],
   })
   expect(verdict(null, null, [], NOW).word).toBe('waiting')
-  expect(verdict({ ...t, stage: 'closed' }, null, [], NOW).text).toBe('done')
+  expect(verdict({ ...t, stage: 'closed' }, null, [], NOW).text).toBe('shipped')
+  // A deferred ticket waits on its repo's ship: an ending, so an old milestone and a quiet heartbeat are no stall.
+  expect(verdict({ ...t, stage: 'merged', deferred: true }, b(60), [NOW - 120 * MIN], NOW)).toMatchObject({ word: 'done', text: 'done · waits on the ship' })
   expect(verdict({ ...t, stage: 'blocked' }, null, [], NOW).text).toBe('blocked 10m')
   expect(verdict(t, null, [NOW - 44 * MIN], NOW).text).toBe('moving')
   expect(verdict(t, null, [NOW - 45 * MIN], NOW).text).toBe('slow 45m')
@@ -158,7 +160,7 @@ test("Orchestrator's tab shows its run with a legend, counting the rows that nee
     { label: '1 stalled', tone: 'bad' },
     { label: '1 blocked', tone: 'bad' },
   ])
-  expect(v?.rows.map(r => r.verdict.text)).toEqual(['done', 'stalled 2h00m', 'blocked 3m', 'no file yet'])
+  expect(v?.rows.map(r => r.verdict.text)).toEqual(['shipped', 'stalled 2h00m', 'blocked 3m', 'no file yet'])
   expect(buildView('/r', 'nobody', NOW, files, {})).toBe(null)
 })
 

@@ -277,7 +277,9 @@ left.
   `started 11:02, 1h51m ago`, or `started Sat 31 Oct 11:02, 26h05m ago` on
   an earlier day. `What is happening now?`: a sentence for each count in
   bold (`1 of 4 tickets is done. 2 are in progress. 1 is not started.`;
-  done means closed, as the band counts it; a ticket
+  done counts both endings, `DONE` and `SHIPPED` below, and `2 of them are shipped.`
+  follows it while some are only done; when each done ticket is shipped, the count says
+  `shipped` in place of `done`; a ticket
   terminated (A session that ended, below) is no ticket in progress, and has its own
   sentence, `1 is terminated.`), the tickets worth a look in
   amber when there is one, and the newest step of the run's logs after its
@@ -312,7 +314,10 @@ left.
   its state: a word in UPPERCASE on a badge of its own color, then the words
   after it. Six states move along the spine, with no emoji: `NOT STARTED`,
   `STARTING · <time in stage>`, `PR OPEN · <time>`, `IN REVIEW · <time>`,
-  `MERGED · <time>` and `DONE`. Five want a look, and only these have an
+  `MERGED · <time>`, then one of two endings: `DONE · waits on the ship` (lime,
+  the stage is `merged` with `ship: "deferred"`: the PR merged into its Orchestrator
+  run's branch, and the ticket waits on its repo's ship) or `SHIPPED` (green, the
+  stage is `closed`: the ship merged it into the base and released it). Five want a look, and only these have an
   emoji before the badge: `🚧 BLOCKED · <time>` (the stage is `blocked`), `✋ HELD ·
   <merge or release> · <time>`, `⏳ LONG RUNNING · <time>` (no call started or
   ended for 15 min while one call runs and the tab lives, the time that call
@@ -325,7 +330,7 @@ left.
   ticket whose worker's session ended (A session that ended, below).
   With `Done tickets last` On, the list draws four groups, each under a line
   with its name and count, with an empty row above and below the line:
-  `In progress`, `Terminated`, `To do`, then `Done`, each in run order; an
+  `In progress`, `Terminated`, `To do`, then `Done` (both endings), each in run order; an
   empty group draws no line, and a long to-do list never hides a terminated
   ticket. Off, the list keeps the run order with no line. Select a name to open its detail: the whole title, the slice, the PR, when the step began,
   when its worker's session ended, the diff size, the running or last tool call, the calls in the last 15
@@ -381,9 +386,10 @@ word, a closed tab or a crash), so no one works on it. It wins over `HELD`,
 `LONG RUNNING`, `QUIET`, `SLOW` and the step's own state, and stays at the
 station it stopped at, in the graph too. Its badge is the gray of `NOT
 STARTED`, with no emoji: Orchestrator relaunches a death or blocks it, so it
-is not worth a look. A ticket at `merged` whose Executor reported `done …
-ship deferred` stood down by design, and reads terminated too until
-Orchestrator closes it after its repo's ship. Its detail says `Its worker's session ended at <HH:MM>.`
+is not worth a look. A ticket at `merged` with `ship: "deferred"` is no open
+ticket here: its Executor stood down by design, and it reads `DONE` until
+Orchestrator closes it after its repo's ship. An older file at `merged` with no
+`ship` field reads terminated once its session ends. Its detail says `Its worker's session ended at <HH:MM>.`
 A relaunch writes a fresh heartbeat, and the row reads its live state again.
 A blocked or closed ticket keeps its state. A worker with no heartbeat (a
 Codex worker, or a session without the mod) never reads terminated. The
@@ -504,8 +510,8 @@ words, are 3.5:1. They suit a dark theme. Each state's word has its own; its bad
 | `STARTING` | `#8ecae6` blue | 8.5:1 | `ide` |
 | `PR OPEN` | `#a5b4fc` periwinkle | 7.6:1 | `planMode` |
 | `IN REVIEW` | `#f4a6cd` pink | 8.1:1 | `bashBorder` |
-| `MERGED` | `#c5e384` lime | 10.6:1 | `merged` |
-| `DONE` | `#95d5b2` green | 9.0:1 | `success` |
+| `MERGED`, `DONE` | `#c5e384` lime | 10.6:1 | `merged` |
+| `SHIPPED` | `#95d5b2` green | 9.0:1 | `success` |
 | `BLOCKED` | `#ff8f87` red | 6.9:1 | `error` |
 | `HELD`, `LONG RUNNING`, `QUIET`, `SLOW` | `#e9c46a` amber | 9.1:1 | `warning` |
 
@@ -1139,7 +1145,8 @@ A worker's band row:
   | Verdict | When | Colour |
   |---|---|---|
   | `no file yet` | Orchestrator's run names the ticket, and it has no file | dim |
-  | `done` | the stage is `closed` | green |
+  | `shipped` | the stage is `closed` | green |
+  | `done · waits on the ship` | the stage is `merged` and `ship` is `"deferred"` | green |
   | `blocked <time>` | the stage is `blocked` | red |
   | `held · <merge or release>` | the file's `hold` is set | yellow |
   | `idle <time>` | the heartbeat shows no call that started or ended for 15 min (`· in <tool>` when one still runs) | yellow |
@@ -1197,13 +1204,20 @@ stand-down, and Orchestrator deletes the run's log with the run file.
 `~/.cache/stark-factory/<ticket>.json`, one per ticket:
 
 ```json
-{ "id": "<ticket>", "title": "<ticket title>", "stage": "pr", "pr": "<PR url or null>", "hold": null, "updated": "<ISO 8601>", "worktree": "<absolute path or null>" }
+{ "id": "<ticket>", "title": "<ticket title>", "stage": "pr", "pr": "<PR url or null>", "hold": null, "ship": null, "updated": "<ISO 8601>", "worktree": "<absolute path or null>" }
 ```
 
 `stage` is one of `ticket`, `pr`, `review`, `merged`, `closed` (the track
 fills in that order) or `blocked`. `hold` is `"merge"` or `"release"` while
 the ticket's settings hold that step, else absent or `null`; the stage does
 not change during a hold, and a closed or blocked ticket reads no hold.
+`ship` is `"deferred"` on a `merged` file whose Executor reported `done …
+ship deferred`: its PR merged into the Orchestrator run's branch, and it waits on
+its repo's ship. Else it is absent or `null`, and on any other stage it is
+ignored. The two endings: `merged` with `ship: "deferred"` reads `DONE`, and
+`closed` (written once the ship merged the run PR into the base and released it,
+or once a ticket outside a run closed) reads `SHIPPED`. A file with no `ship`
+field reads as it did before the field.
 `updated` is when the stage was written, so
 it is the stage's milestone and the start of its time. `worktree` is the folder
 the spine's command ran in; git reads the folder named for the ticket that it

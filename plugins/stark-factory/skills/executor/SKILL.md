@@ -44,8 +44,8 @@ comments to confirm your `done`. Your launch is the operator's standing GO for a
   Your PR merges into the run branch, and the ship waits for your leader's word, `ship now` or `ship deferred`, by
   [§8](../../docs/worker-spine.md#8-releases-and-other-repos). On `ship now`, you ship the repo by [the ship
   doc](../../docs/ship.md): the full sweep, CI, the merge to the base, and the release or deploy.
-- **Your [progress file](../../docs/worker-spine.md#progress-file):** `closed` once the close lands, `merged` on a
-  `ship deferred`, `blocked` on a `blocked` or `follow-up … stopping` report. Log each big step, and move and
+- **Your [progress file](../../docs/worker-spine.md#progress-file):** `closed` once the close lands (`SHIPPED`),
+  `merged` with `ship` `deferred` on a `ship deferred` (`DONE`: it waits on the ship), `blocked` on a `blocked` or `follow-up … stopping` report. Log each big step, and move and
   comment the ticket by [the ticket section](../../docs/worker-spine.md#the-ticket). At the close or a
   `ship deferred`, leave the log and delete the settings file:
   `rm -f ~/.cache/stark-factory/<ticket>.settings.json ~/.cache/stark-factory/<ticket>.settings.json.tmp`.

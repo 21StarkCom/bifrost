@@ -119,7 +119,8 @@ export function worktreeOf(id: string, text: string | undefined, root: string): 
   return ticketOf(root) === id ? root : null
 }
 
-type Ticket = { title: string; stage: Stage; pr: string | null; updated: number | null; hold: Hold | null }
+/** `deferred`: a `merged` file with `ship: "deferred"`, which waits on its repo's ship, an ending. */
+type Ticket = { title: string; stage: Stage; pr: string | null; updated: number | null; hold: Hold | null; deferred: boolean }
 
 /** A ticket file's `hold`: the step its settings hold, or null. */
 export const holdOf = (v: unknown): Hold | null => (v === 'merge' || v === 'release' ? v : null)
@@ -135,14 +136,16 @@ type Beat = {
 /** A ticket's file; a field of the wrong type reads as absent, so drawing never throws. */
 function ticket(text: string): Ticket {
   const t = parse<Record<string, unknown>>(text)
-  const stage = str(t?.stage)
+  const word = str(t?.stage)
+  const stage = word !== null && ALL_STAGES.includes(word) ? (word as Stage) : 'ticket'
 
   return {
     title: str(t?.title) ?? '',
-    stage: stage !== null && ALL_STAGES.includes(stage) ? (stage as Stage) : 'ticket',
+    stage,
     pr: str(t?.pr),
     updated: time(t?.updated),
     hold: holdOf(t?.hold),
+    deferred: stage === 'merged' && t?.ship === 'deferred',
   }
 }
 
@@ -158,19 +161,25 @@ function beat(text: string | undefined): Beat | null {
 
 /**
  * A ticket's heartbeat with no call running when none can be: a worker stands
- * down inside its last call, which never ends, so a closed ticket's running
- * call is stale, and so is the call of a session that died (its heartbeat is
+ * down inside its last call, which never ends, so a closed or deferred ticket's
+ * running call is stale, and so is the call of a session that died (its heartbeat is
  * LIVE_MIN old or more). A heartbeat with no time tells no death.
  */
 function liveBeat(b: Beat | null, t: Ticket | null, now: number): Beat | null {
   const isDead = b?.updated != null && !isLiveAt(b.updated, now)
 
-  return b !== null && (t?.stage === 'closed' || isDead) ? { ...b, running: null } : b
+  return b !== null && (t?.stage === 'closed' || t?.deferred === true || isDead) ? { ...b, running: null } : b
 }
 
+/**
+ * A ticket's verdict. Its two endings both read `done`: a closed ticket is
+ * shipped, and a deferred one is merged into its run's branch and waits on
+ * its repo's ship, so neither is a stall or a death.
+ */
 export function verdict(t: Ticket | null, b: Beat | null, milestones: number[], now: number): Verdict {
   if (t === null) return { word: 'waiting', text: 'no file yet', tone: 'dim' }
-  if (t.stage === 'closed') return { word: 'done', text: 'done', tone: 'good' }
+  if (t.stage === 'closed') return { word: 'done', text: 'shipped', tone: 'good' }
+  if (t.deferred) return { word: 'done', text: 'done · waits on the ship', tone: 'good' }
   if (t.stage === 'blocked') {
     if (t.updated === null) return { word: 'blocked', text: 'blocked', tone: 'bad' }
     const age = now - t.updated

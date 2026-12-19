@@ -22,7 +22,9 @@ command](../../../docs/worker-spine.md#progress-file) does, and only append to a
 - **A ticket's file**, `<ticket>.json`, is its worker's. Your two stamps, by the spine's command with its title and PR
   url: `blocked` at step 4, and `closed` once step 5 confirms it (a deferred ship: once [Ship](../SKILL.md#ship)
   closes it). A stamp writes your folder as `worktree`, which the pane skips, and
-  leaves `hold` empty.
+  leaves `hold` and `ship` empty. The pane reads two endings: `DONE`, the Executor's own `merged` file with
+  `ship` `deferred`, which waits on its repo's ship, and `SHIPPED`, your `closed` stamp. Stamp nothing on a
+  `done … ship deferred`: its file already reads `DONE`.
 - **The run's log**, `run-<launch id>.log.jsonl`, by the spine's [log rules](../../../docs/worker-spine.md#log-file):
   the start, each launch, join, split, block and confirmed `done`, naming a ticket by what it does ("Sent a helper to
   make the board show each step."). Only the `wake: <event> <worker>` line names a worker.

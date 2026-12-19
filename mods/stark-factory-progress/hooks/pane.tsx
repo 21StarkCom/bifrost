@@ -232,7 +232,9 @@ const LOOK: Record<BoardState, { word: string; ink: keyof Palette; flag: string 
   pr: { word: 'PR OPEN', ink: 'pr', flag: null },
   review: { word: 'IN REVIEW', ink: 'review', flag: null },
   merged: { word: 'MERGED', ink: 'merged', flag: null },
-  done: { word: 'DONE', ink: 'green', flag: null },
+  // The two endings: done waits on its repo's ship in the run's branch; shipped is in the base and released.
+  done: { word: 'DONE', ink: 'merged', flag: null },
+  shipped: { word: 'SHIPPED', ink: 'green', flag: null },
   blocked: { word: 'BLOCKED', ink: 'blocked', flag: '🚧' },
   held: { word: 'HELD', ink: 'amber', flag: '✋' },
   running: { word: 'LONG RUNNING', ink: 'amber', flag: '⏳' },
