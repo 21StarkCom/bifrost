@@ -39,9 +39,13 @@ A seed is not frozen: its text changes as the data comes in, until the Go.
 
 - Use the issue type Objective under its parent Area. The title is
   `[Seed] <outcome as if true>`, 45 characters or fewer after the prefix,
-  with no “and”. Use the outcome the full Objective will have.
+  with no “and”. Use the outcome the full Objective will have. The
+  promotion may rename it, for example when the thing does not exist yet.
 - Search open Objectives for the same result. When one exists, the seed
   relates to it, and the promotion later updates that Objective.
+- Write each related ticket as a Jira link, never as a key in the text,
+  also where the Confluence template says “related tickets”.
+- A seed that is Done or Cancelled gets findings only, with no draft.
 - Set Owner, parent Area, Team and Classification. Leave Start date and
   End date empty. Keep Result status at Not started.
 - Add no Epics and no Tasks. Add no committed KRs, no dates table and no
@@ -65,7 +69,7 @@ A seed is not frozen: its text changes as the data comes in, until the Go.
 
 ## Propose the Key Results
 
-- Optional. Give 1 to 3 proposals under “Proposed key results (for the Go
+- Optional, before or after the Go: the process page allows both. Give 1 to 3 proposals under “Proposed key results (for the Go
   discussion, not committed)”. Each has a measure, a proposed target
   (≤ or ≥), a period, a baseline from the collected data and how it is
   measured.
@@ -93,7 +97,13 @@ Objective. Update an existing Objective for the same result in place of a
 new one. Carry over the numbers, the Go and its thread link, and the link
 to the private data page, with no customer names. Then move the seed to
 Done, link it to the Objective with “Relates”, and post nothing more on it.
-Split the Objective with [team-epic](../team-epic/SKILL.md).
+Split the Objective with [team-epic](../team-epic/SKILL.md), and follow
+the Epic steps of the process page:
+- New Epics and Tasks stay in Triage while the team reviews them in
+  #hummus-team. Record the end of the review in a “Reviewed:” comment, then
+  accept them to Backlog.
+- Record each team approval in an “Approved:” comment with the thread link.
+- Set the Objective's Start date to the day its Epics exist.
 
 ## Tests for the cold read
 
