@@ -59,6 +59,9 @@ const CROSS_REPO_PREFIXES: readonly string[] = [
   // The Evinced production repos are mounted at ~/Code/Evinced; if a
   // skill ever references them directly, it would also be cross-repo.
   "~/Code/Evinced/",
+  // stark-okf runs the validator of the OKF project from its URL. The match
+  // starts after `https:`.
+  "//raw.githubusercontent.com/open-knowledge-format/",
 ];
 
 // ---------------------------------------------------------------------------
@@ -428,6 +431,7 @@ const MODEL_INVOCABLE_SKILLS: Record<string, string> = {
   "stark-rich-text": "no agent about to write Slack, Jira or GitHub text would ever learn the frigg text verbs on its own (STARK-18203)",
   "stark-office": "no agent with an Office or PDF file would ever learn the plume tools on its own (STARK-18903)",
   "stark-design-bible": "no agent that builds a web page would ever load the design bible on its own (STARK-18916)",
+  "stark-okf": "no agent that writes a vault note by hand would ever learn the OKF form on its own (STARK-23385)",
 };
 
 const DISABLE_MODEL_INVOCATION_TRUE =

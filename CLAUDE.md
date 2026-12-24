@@ -34,7 +34,7 @@ Keep the two in agreement, in the same PR. Both hold only current structure, com
 
 ### Asset and state paths
 
-- Resolve shipped assets with `assetRoot()` and mutable state with `stateRoot()`, both in `tools/asset_root_lib.ts`. Skills under `skill/` use `${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/code-review}`; a plugin folder's skills use their base directory.
+- Resolve shipped assets with `assetRoot()` and mutable state with `stateRoot()`, both in `tools/asset_root_lib.ts`. Skills under `skill/` use `${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/code-review}`; a plugin folder's skills use their base directory. So does `stark-okf`: its script sits beside its `SKILL.md`, and no link reaches `skill/`.
 - **Never hardcode `~/.claude/code-review/{tools,prompts,scripts,standards}`** in a skill or tool.
 - `tools/asset_links.ts` (`--check` / `--install`) provisions the five `~/.claude/code-review` links from `MANAGED_LINKS` in `tools/asset_links_lib.ts`. Retire a link by moving its row to `RETIRED_LINKS`, never by deleting the row.
 - Machine assets (settings, machine hooks, the `.envrc` GCP scope block) belong to idavoll (`21StarkCom/idavoll`).
@@ -88,7 +88,7 @@ Read `docs/operations/branch-protection.md` before you touch CI or branch contro
 - **When you add, move or delete an entrypoint, edit the tables in `docs/operations/source-entrypoint-help-audit.md`** in the same PR. `tools/source_help.test.ts` checks them.
 - **One run-as-main guard:** `tools/main_module_lib.ts::isMainModule(import.meta.url)`. No other tool source may mention `process.argv[1]`.
 - **`tools/skill_smoke_test.test.ts`** checks each skill's frontmatter, `name:`, help link, in-repo links and `--help` runs. A cross-repo reference needs an entry in its `CROSS_REPO_PREFIXES`.
-  - Keep `stark-ticket`, stark-factory's `solo-agent`, `orchestrator`, `executor` and `stark-factory-ticket`, `stark-agent-docs`, `c4-design`, `stark-rich-text`, `stark-office` and `stark-design-bible` model-invocable: its `MODEL_INVOCABLE_SKILLS` pins them.
+  - Keep `stark-ticket`, stark-factory's `solo-agent`, `orchestrator`, `executor` and `stark-factory-ticket`, `stark-agent-docs`, `c4-design`, `stark-rich-text`, `stark-office`, `stark-design-bible` and `stark-okf` model-invocable: its `MODEL_INVOCABLE_SKILLS` pins them.
 - **Docs:** `/stark-init-docs` scaffolds `docs/adr/`, `docs/specs/` and `docs/retros/` into a target repo; `tools/doc_convention.test.ts` guards it. Never create a `docs/plans/`.
 - **Config is JSON; prompts are Markdown.** `tools/stark_config_lib.ts` reads each section from the global `config.json` only. The org → repo `.code-review/config.json` walk feeds preflight's `agents` and nothing else, so a per-repo override of another section is ignored.
 
@@ -104,7 +104,7 @@ Read `docs/operations/branch-protection.md` before you touch CI or branch contro
 Each tool's `--help` and file header give its use. The traps:
 
 - `findings_review_post.ts` puts a finding on a generated path in the review body. Keep the config entry `generated_paths.repos["21StarkCom/bifrost"] = {"paths": ["__none__/**"]}`: without it, a default demotes findings on `marketplace.json`.
-- `fact_routing_hook.ts` (stark-ops' PostToolUse hook) flags an auto-memory write whose fact may belong in the vault-ecosystem corpus, and asks the session to move it or keep it. It names no agent file, writes no file, and prints nothing when no fact matches.
+- `fact_routing_hook.ts` (stark-ops' PostToolUse hook) flags an auto-memory write whose fact may belong in the vault-ecosystem corpus, and asks the session to move it or keep it. It writes no file.
 - `ask_guard_metric.ts` measures the root rules' "Act, don't ask". `tools/ask_guard_metric.test.ts` holds the `needs-you` mod's tags to the metric's.
 - `rules_audit.ts` audits one repo's instruction files against `LOAD_MODEL` in `tools/rules_load_lib.ts`. It walks the disk, since gitignored instruction files load too; `--fleet` reads `origin/HEAD`.
 - When you change a loader cap in `tools/memory_tidy_lib.ts` or `tools/rules_load_lib.ts`, change `skill/stark-agent-docs/references/load-facts.md` too; `tools/agent_docs_facts.test.ts` pins them.
