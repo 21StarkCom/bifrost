@@ -1,6 +1,6 @@
 # Bifröst
 
-Forty-one skills and the TypeScript tools they call, served straight from this tree as a nine-plugin Claude Code marketplace, beside four Claude Code mods. There is no build step: `skill/<name>/SKILL.md` is the artifact, and it ships when its PR merges.
+Forty-three skills and the TypeScript tools they call, served straight from this tree as a nine-plugin Claude Code marketplace, beside four Claude Code mods. There is no build step: `skill/<name>/SKILL.md` is the artifact, and it ships when its PR merges.
 
 **Status:** a public repo and a one-user personal playground. It is not production, and nothing here promises support to anyone but its author.
 
@@ -150,7 +150,7 @@ Codex reads the same skills from a clone: idavoll links them in at session start
 
 ## Skills
 
-41 skills in nine plugins. Each skill's `SKILL.md` is its own documentation.
+43 skills in nine plugins. Each skill's `SKILL.md` is its own documentation.
 
 ### stark-plan: spec and ticket authoring
 
@@ -204,6 +204,7 @@ The pipeline has two stages: you gate the spec at `/stark-author`, and checks ga
 | [`/stark-memory`](skill/stark-memory/SKILL.md) | Audits and tidies Claude Code auto-memory under its load and recall caps. Dry-run by default; `--apply` writes. |
 | [`/stark-rich-text`](skill/stark-rich-text/SKILL.md) | Names the command for rich text: Markdown through `slackctl send` for Slack, `frigg atlassian issue` or `ticketctl` (with its Jira directives) for Jira, and Markdown as it is for GitHub. No code that builds Block Kit or ADF. Loads on its own before an agent writes such text. |
 | [`/stark-office`](skill/stark-office/SKILL.md) | Sends Office and PDF work to the plume tools: the `plume-xlsx` recipes to read, edit, prove and make a workbook, and `--help` for `plume-docx`, `plume-pptx`, `plume-pdf` and `plume-font`. No Python. Loads on its own when a task has such a file. |
+| [`/stark-okf`](skill/stark-okf/SKILL.md) | The form and the steps for a note that a session writes by hand in the main vault, and for a bundle: a folder of notes with an index, in the Open Knowledge Format (OKF). Its `okf-index.ts` writes the index. Loads on its own before such a write. |
 
 stark-ops also ships three hooks, all declared on the stark-ops entry of the manifest, so they install and update with that plugin:
 
@@ -330,7 +331,8 @@ Repos can override the enabled agents and nothing else: the walk above lives onl
   - `ghx` (`ghx pr-open`, `pr-merge`): /stark-bury, /stark-rules-optimizer; for /orchestrator, /executor and /solo-agent only when stark-factory's `code_host_cli` option is `ghx`, and for the cleanup at the end of an /orchestrator run
   - `frigg`: /stark-rich-text, to send Jira text (0.80.0 or later, for the Jira Markdown flags)
   - `plume` 0.10.0 or later (`plume-xlsx read --cells`, `set`, `diff`, `check`): /stark-office
-  - atlas's `brain`: /stark-adr
+  - atlas's `brain`: /stark-adr, /stark-okf
+- `bun` for /stark-okf's index script, and `uv` for its check of a bundle
 - stark-factory's CLIs come from the GetEvinced tap: see [stark-factory](#stark-factory), whose doctor checks them.
 
 ## Fleet Fit
@@ -344,7 +346,7 @@ bifrost is the skills layer of the 21StarkCom fleet. The rest of the fleet, by n
 - **ghx**: opens and merges PRs.
 - **slackctl**: the Slack CLI that /stark-rich-text sends Slack text with, and that /stark-factory-run-list writes the List of a run with.
 - **frigg**: the vendor CLI that /stark-rich-text sends Jira text with, beside ticketctl for the Jira directives.
-- **brain** (in atlas): the second-brain engine /stark-adr writes through.
+- **brain** (in atlas): the second-brain engine /stark-adr writes through, and /stark-okf searches, syncs and validates with.
 - **goldfinger**: the desktop-automation CLI. Its skill ships with goldfinger, in `Goldfinger.app`, and installs with `goldfinger skill install`.
 - **nastrond**: the graveyard /stark-bury writes to.
 - **idavoll**: owns machine setup (settings, machine hooks, launchers) and links these skills into Codex.

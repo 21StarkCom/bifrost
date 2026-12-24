@@ -122,8 +122,8 @@
     {
       "name": "stark-ops",
       "source": "./",
-      "description": "Repository operations beyond the spec-driven pipeline — cut releases, run session start/end, hand off work across sessions, send rich text to Slack, Jira and GitHub with the fleet commands, with no code that builds Block Kit or ADF, and send each task on an Office or PDF file to the plume tools, with no Python.",
-      "version": "0.76.0",
+      "description": "Repository operations beyond the spec-driven pipeline — cut releases, run session start/end, hand off work across sessions, send rich text to Slack, Jira and GitHub with the fleet commands, with no code that builds Block Kit or ADF, send each task on an Office or PDF file to the plume tools, with no Python, and write a vault note or a bundle by hand in the Open Knowledge Format (OKF) with stark-okf.",
+      "version": "0.77.0",
       "author": {
         "name": "21 Stark AI",
         "email": "engineering@21stark.com"
@@ -143,7 +143,8 @@
         "./skill/stark-bury",
         "./skill/stark-memory",
         "./skill/stark-rich-text",
-        "./skill/stark-office"
+        "./skill/stark-office",
+        "./skill/stark-okf"
       ],
       "hooks": {
         "PreToolUse": [
