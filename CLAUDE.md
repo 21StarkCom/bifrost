@@ -34,8 +34,7 @@ Keep the two in agreement, in the same PR. Both hold only current structure, com
 
 ### Asset and state paths
 
-- Resolve shipped assets with `assetRoot()` and mutable state with `stateRoot()`, both in `tools/asset_root_lib.ts`. Skills under `skill/` use `${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/code-review}`; a plugin folder's skills use their base directory.
-  - Exception: `stark-okf` names its `okf-index.ts` by the skill's base directory. The script sits beside its `SKILL.md`, and no `~/.claude/code-review` link reaches `skill/`.
+- Resolve shipped assets with `assetRoot()` and mutable state with `stateRoot()`, both in `tools/asset_root_lib.ts`. Skills under `skill/` use `${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/code-review}`; a plugin folder's skills use their base directory. So does `stark-okf`: its script sits beside its `SKILL.md`, and no link reaches `skill/`.
 - **Never hardcode `~/.claude/code-review/{tools,prompts,scripts,standards}`** in a skill or tool.
 - `tools/asset_links.ts` (`--check` / `--install`) provisions the five `~/.claude/code-review` links from `MANAGED_LINKS` in `tools/asset_links_lib.ts`. Retire a link by moving its row to `RETIRED_LINKS`, never by deleting the row.
 - Machine assets (settings, machine hooks, the `.envrc` GCP scope block) belong to idavoll (`21StarkCom/idavoll`).
@@ -105,7 +104,7 @@ Read `docs/operations/branch-protection.md` before you touch CI or branch contro
 Each tool's `--help` and file header give its use. The traps:
 
 - `findings_review_post.ts` puts a finding on a generated path in the review body. Keep the config entry `generated_paths.repos["21StarkCom/bifrost"] = {"paths": ["__none__/**"]}`: without it, a default demotes findings on `marketplace.json`.
-- `fact_routing_hook.ts` (stark-ops' PostToolUse hook) flags an auto-memory write whose fact may belong in the vault-ecosystem corpus, and asks the session to move it or keep it. It names no agent file, writes no file, and prints nothing when no fact matches.
+- `fact_routing_hook.ts` (stark-ops' PostToolUse hook) flags an auto-memory write whose fact may belong in the vault-ecosystem corpus, and asks the session to move it or keep it. It writes no file.
 - `ask_guard_metric.ts` measures the root rules' "Act, don't ask". `tools/ask_guard_metric.test.ts` holds the `needs-you` mod's tags to the metric's.
 - `rules_audit.ts` audits one repo's instruction files against `LOAD_MODEL` in `tools/rules_load_lib.ts`. It walks the disk, since gitignored instruction files load too; `--fleet` reads `origin/HEAD`.
 - When you change a loader cap in `tools/memory_tidy_lib.ts` or `tools/rules_load_lib.ts`, change `skill/stark-agent-docs/references/load-facts.md` too; `tools/agent_docs_facts.test.ts` pins them.

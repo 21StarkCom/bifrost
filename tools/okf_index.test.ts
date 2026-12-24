@@ -88,6 +88,36 @@ describe("okf-index", { skip }, () => {
     assert.equal(run("--write"), "replaced: * [Water](water.md) - how much, by hand\nreplaced: * [Pots](pots.md) - Which pots to buy.\n2 notes, 0 new entries, written\n");
   });
 
+  it("keeps a link to another site in each form", () => {
+    note("water.md", { title: "Water", description: "How much." });
+    const stays = "* [Site](<https://example.com/a.md>) - in brackets\n* [Host](//example.com/a.md) - no scheme\n* [App](vscode-insiders://file/a.md) - an odd scheme\n";
+    writeFileSync(join(bundle, "index.md"), `# A\n\n${stays}* [Water](<water.md>) - old\n`);
+    assert.equal(run("--write"), "replaced: * [Water](<water.md>) - old\n1 notes, 0 new entries, written\n");
+    assert.equal(index(), `# A\n\n${stays}* [Water](water.md) - How much.\n`);
+  });
+
+  it("takes the wrapped lines of an entry with it, and no other line", () => {
+    note("water.md", { title: "Water", description: "How much." });
+    note("pots.md", { title: "Pots" });
+    writeFileSync(join(bundle, "index.md"), "# A\n\n* [Pots](pots.md) - by hand,\n  on two lines\n* [Water](water.md) - old,\n  on two lines\n  * a point by hand\n* [Gone](gone.md) - old,\n  on two lines\n\n  By hand.\n");
+    run("--write");
+    assert.equal(index(), "# A\n\n* [Pots](pots.md) - by hand,\n  on two lines\n* [Water](water.md) - How much.\n  * a point by hand\n\n  By hand.\n");
+  });
+
+  it("finds the entries after a fence in a list and a comment mark in code, and refuses a fence with no end", () => {
+    note("water.md", { title: "Water", description: "How much." });
+    for (const sample of ["* ```sh\n  x\n  ```", "1. ~~~ a`b\n   x\n   ~~~", "```md\n```sh\nx\n```", "Use `<!--` for a comment."]) {
+      writeFileSync(join(bundle, "index.md"), `# A\n\n${sample}\n\n* [Water](water.md) - old\n`);
+      run("--write");
+      assert.equal(index(), `# A\n\n${sample}\n\n* [Water](water.md) - How much.\n`);
+    }
+    for (const open of ["```sh\nx\n", "<!-- x\n"]) {
+      writeFileSync(join(bundle, "index.md"), `# A\n\n${open}`);
+      has(bun(bundle, "--write").stderr, "is not closed");
+      assert.equal(index(), `# A\n\n${open}`);
+    }
+  });
+
   it("keeps an entry one line of at most 300 plain characters, and takes no word from the text of a note", () => {
     note("a.md", { title: "A `code` [x](https://example.com) <b>", description: `![i](x.png)\n# H\u200b\u202e\ufe0f\u{e0041} \`and\` ${"é".repeat(400)}` });
     note("b.md", { title: "B".repeat(400), description: "gone" });

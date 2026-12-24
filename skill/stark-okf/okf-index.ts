@@ -62,22 +62,38 @@ const named = (target: string): string => {
 };
 const files = notesIn("").sort(), left = new Set(files), keys = new Map(files.map((f) => [f, keysOf(f)]));
 const bare = (f: string): boolean => oneLine(keys.get(f)!["description"], 300) === "";
-/** A code fence or a comment, to its end or to the end of the text: a line in it is no entry. */
-const SAMPLE = /^[ \t]*(`{3,}|~{3,})(?!.*`)[^]*?(?:\n[ \t]*\1|$(?![^]))|<!--[^]*?(?:-->|$(?![^]))/gm;
-const shown = old.replace(SAMPLE, (part) => part.replace(/./g, "")).split("\n");
+/** A code fence or a comment, to its end or to the end of the text: a line in it is no entry. A code span stays. */
+const SAMPLE =
+  /^[ \t]*(?:(?:[*+-]|\d+[.)])[ \t]+)*(`{3,}(?!.*`)|~{3,})[^]*?(?:\n[ \t]*\1[`~]*[ \t]*$|$(?![^]))|`[^`\n]+`|<!--[^]*?(?:-->|$(?![^]))/gm;
+const show = (text: string): string =>
+  text.replace(SAMPLE, (part) => (/^`[^`]/.test(part) ? part : part.replace(/./g, "")));
+/** The next line of an entry that a person wrapped: indented, and the start of nothing else. */
+const MORE = /^[ \t]+(?![*+-]\s|\d+[.)]\s|#{1,6}\s|>|\||`{3}|~{3}|<!--)\S/;
+const shown = show(old).split("\n");
+let cut = false;
 const lines = old.split("\n").flatMap((line, i) => {
+  if (cut && MORE.test(line)) {
+    console.log(`replaced: ${line.trim()}`);
+    return [];
+  }
+  cut = false;
   const [, start = "", target = ""] =
-    /^(\s*[*+-]\s+)\[(?:\\.|[^\]\\])*\]\(<?(?![a-z]+:)([^)>]+\.md)>?\)/i.exec(shown[i]!) ?? [];
+    /^(\s*[*+-]\s+)\[(?:\\.|[^\]\\])*\]\(<?(?![a-z][a-z\d+.-]*:|\/\/)([^<>)]+\.md)>?\)/i.exec(shown[i]!) ?? [];
   const f = named(target);
   if (f === "" || (!files.includes(f) && existsSync(join(dir, f)))) return [line];
   const next = !files.includes(f) ? [] : [bare(f) ? line : start + entry(f)];
   left.delete(f);
-  if (next[0] !== line) console.log(`replaced: ${line.trim()}`);
+  cut = next[0] !== line;
+  if (cut) console.log(`replaced: ${line.trim()}`);
   return next;
 });
 const heading = lines.findLast((l) => l.startsWith("# ")) === "# Not grouped" ? "\n" : "\n\n# Not grouped\n\n";
 const entries = [...left].map((f) => `* ${entry(f)}`).join("\n");
 const text = `${lines.join("\n").trimEnd()}${left.size > 0 ? heading : ""}${entries}\n`;
+// Else each run would add the same entries again.
+if (!show(text).includes(entries)) {
+  throw new Error(`${path} ends in a code fence or a comment that is not closed: close it`);
+}
 const done = text === old ? "no change" : flag === "--write" ? "written" : "not written";
 console.log(`${files.length} notes, ${left.size} new entries, ${done}`);
 for (const f of files) if (bare(f)) console.log(`no description: ${oneLine(f, 300)}`);

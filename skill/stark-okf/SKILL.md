@@ -22,7 +22,7 @@ None.
 
 A note of the main vault has OKF keys. `brain` writes its own notes in this form. These steps are for a note by hand.
 
-1. Search: `brain search "<words>" --json`. When a note has the subject, correct that note. Else write a new one.
+1. Search: `brain search "<words>" --vaults main --json`. When a note has the subject, correct that note. Else write a new one.
 2. Write the fact, and add its source to `sources` when no entry has that place yet. To cite it at the fact, write all three: `[^x]`, a line `[^x]: <words>`, and `id: x` in its entry.
 3. Correct each other note and each `description` that your change makes false.
 4. In a bundle, write the index again (below).
