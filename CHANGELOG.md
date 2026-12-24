@@ -5,6 +5,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 ## [Unreleased]
 
 ### Added
+<!-- idun:pr-merge pr=649 runId=649 sha=195b805f -->
+- Add the `stark-okf` skill, with an index script, for hand-written vault notes and Open Knowledge Format (OKF) bundles.
 <!-- idun:pr-merge pr=646 runId=646 sha=5d13e727 -->
 - stark-factory boards show Done (merged, waits on the repo's ship) and Shipped (closed) as a ticket's two endings; Done no longer reads TERMINATED (progress mod 0.6.0, stark-factory 0.16.0)
 <!-- idun:pr-merge pr=645 runId=645 sha=4eb0cc6b -->
