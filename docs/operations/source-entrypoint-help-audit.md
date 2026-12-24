@@ -184,6 +184,9 @@ These Markdown skills use [standard help](../../standards/help.md).
 
 ### Explicit exclusions
 
+- `skill/stark-okf/okf-index.ts` runs on Bun, so the probes of `source_help.test.ts`,
+  which run on Node, leave it out. `tools/okf_index.test.ts` checks its help and
+  its refusals.
 - Imported libraries (including `agent_claude.ts`, `agent_codex.ts`,
   `agent_gemini.ts`, jury dispatch/store/panel/verify and refactor components)
   expose no argv route. Their caller CLIs are covered. `main_module_lib.ts`
