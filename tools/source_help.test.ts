@@ -18,6 +18,7 @@ const routes: Record<string, string[]> = {
   "plugins/stark-factory/tools/factory_doctor": [""],
   "plugins/stark-factory/tools/factory_options": ["", "get"],
   "plugins/stark-factory/tools/factory_run_list": ["", "start", "sync", "watch", "stop"],
+  "plugins/stark-product/tools/product_docs": ["", "context", "check", "lint", "agents", "migrate"],
   findings_review_post: [""],
   github_projects: ["", "find-project", "add-issue", "get-field-ids", "get-items", "get-item-fields", "set-field", "set-fields", "find-item", "get-issue-node-id", "transition-status", "is-legal-transition", "check-spec-completeness", "load-config"],
   healer_canary: ["", "--status", "--check", "--promote audit", "--demote audit", "--explain audit", "--close-circuit audit"],

@@ -17,7 +17,7 @@ Keep both files consistent, in the same PR, and limited to current structure, co
 | `global/` | Default JSON configuration, configuration reference, and dispatcher prompts. |
 | `standards/` | Shared protocols (help, preflight), document templates, and workflow guidance. |
 | `mods/` | Claude Code mods, one folder each; each mod's `README.md` holds its behavior. |
-| `plugins/` | Self-contained skill plugins, one folder each (today `stark-factory`), each with its own `.claude-plugin/plugin.json`, `skills/`, `docs/` and `tools/`. |
+| `plugins/` | Self-contained skill plugins, one folder each (`stark-factory`, `stark-product`), each with its own `.claude-plugin/plugin.json`, `skills/`, `docs/` and `tools/`. |
 | `docs/operations/` | Branch protection and the source entrypoint help audit. |
 | `docs/specs/` | This repo's own specs, each with its plan and a plain-English `.human.md` brief. |
 | `.claude-plugin/marketplace.json` | Hand-maintained marketplace manifest. |

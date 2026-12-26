@@ -5,6 +5,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 ## [Unreleased]
 
 ### Added
+<!-- idun:pr-merge pr=650 runId=650 sha=91b6b938 -->
+- Add the `stark-product` plugin: 18 skills that keep product context and docs in `.product/`, with a checker and a `migrate` command for the old Acumen layout.
 <!-- idun:pr-merge pr=649 runId=649 sha=195b805f -->
 - Add the `stark-okf` skill, with an index script, for hand-written vault notes and Open Knowledge Format (OKF) bundles.
 <!-- idun:pr-merge pr=646 runId=646 sha=5d13e727 -->

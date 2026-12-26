@@ -1,6 +1,6 @@
 # Bifröst
 
-Forty-three skills and the TypeScript tools they call, served straight from this tree as a nine-plugin Claude Code marketplace, beside four Claude Code mods. There is no build step: `skill/<name>/SKILL.md` is the artifact, and it ships when its PR merges.
+Sixty-one skills and the TypeScript tools they call, served straight from this tree as a ten-plugin Claude Code marketplace, beside four Claude Code mods. There is no build step: `skill/<name>/SKILL.md` is the artifact, and it ships when its PR merges.
 
 **Status:** a public repo and a one-user personal playground. It is not production, and nothing here promises support to anyone but its author.
 
@@ -14,7 +14,7 @@ It absorbed the stark-skills repo, which is archived.
 
 **The name.** Bifröst (Bilröst in Grímnismál) is the burning, three-coloured rainbow bridge that joins Midgard, the world of humans, to Asgard. Heimdall guards it from Himinbjörg, the gods ride over it daily to hold court at the Well of Urðr, and it is fated to shatter at Ragnarök when the sons of Muspell ride across (Gylfaginning).
 
-The rainbow bridge is how the gods reach the world, and bifrost is how the operator's craft reaches every agent. One public source tree holds the skills and the tools they call, served straight from the tree as a nine-plugin Claude Code marketplace, with no build step. Cross the bridge and you meet the stark-factory crew. `/orchestrator` takes an epic and drives it with one Executor per ticket. `/executor` owns a single ticket through the whole spine. `/solo-agent` carries a ticket alone, with no Orchestrator at all, and `/supervisor` rides ahead of a column of epics, one Orchestrator for each. Their tickets wait in Jira or ClickUp behind ticketctl, their horses are [mux-control](https://github.com/21StarkCom/mux-control)'s tabs, valkyrie, from [idun](https://github.com/21StarkCom/idun), launches them, and their PRs pass through gh or ghx. Beyond them wait a spec-to-code pipeline, a jury of Claude, Codex and Gemini, and a review poster that never posts the same review twice. When code must die, `/stark-bury` carries it down to [nastrond](https://github.com/21StarkCom/nastrond). The quest stepped onto the bridge. The Orchestrator called an Executor, and valkyrie saddled up.
+The rainbow bridge is how the gods reach the world, and bifrost is how the operator's craft reaches every agent. One public source tree holds the skills and the tools they call, served straight from the tree as a ten-plugin Claude Code marketplace, with no build step. Cross the bridge and you meet the stark-factory crew. `/orchestrator` takes an epic and drives it with one Executor per ticket. `/executor` owns a single ticket through the whole spine. `/solo-agent` carries a ticket alone, with no Orchestrator at all, and `/supervisor` rides ahead of a column of epics, one Orchestrator for each. Their tickets wait in Jira or ClickUp behind ticketctl, their horses are [mux-control](https://github.com/21StarkCom/mux-control)'s tabs, valkyrie, from [idun](https://github.com/21StarkCom/idun), launches them, and their PRs pass through gh or ghx. Beyond them wait a spec-to-code pipeline, a jury of Claude, Codex and Gemini, and a review poster that never posts the same review twice. When code must die, `/stark-bury` carries it down to [nastrond](https://github.com/21StarkCom/nastrond). The quest stepped onto the bridge. The Orchestrator called an Executor, and valkyrie saddled up.
 
 **Supporting cast.** Every crossing passes a sentry: [.github](https://github.com/21StarkCom/.github), the org's public front door and home of this saga, hosts the one reusable gitleaks workflow that more than forty fleet repos pin by SHA, scanning only the commits a change brings.
 
@@ -49,7 +49,7 @@ Every skill answers `--help` (`/stark-session --help`): it prints its purpose, u
 
 ### From the marketplace
 
-Every skill entry in `.claude-plugin/marketplace.json` but stark-factory points at `./`, so an installed plugin is this repo's own tree, with its skills restricted to that plugin's `skills:` list. stark-factory has its own folder and its own install: see [stark-factory](#stark-factory). A protocol-only skill needs nothing beside it. A skill that calls a tool resolves it through `${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/code-review}`, and Claude Code (measured at 2.1.284) neither sets `CLAUDE_PLUGIN_ROOT` in a skill's shell nor substitutes that fallback form. So those skills find their tools through the checkout links in [From a checkout](#from-a-checkout), and a marketplace install still needs them.
+Every skill entry in `.claude-plugin/marketplace.json` but stark-factory and stark-product points at `./`, so an installed plugin is this repo's own tree, with its skills restricted to that plugin's `skills:` list. Those two have their own folder and find their tools in it, so `/plugin install stark-product@bifrost` needs nothing else, and stark-factory has its own install: see [stark-factory](#stark-factory). A protocol-only skill needs nothing beside it. A skill that calls a tool resolves it through `${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/code-review}`, and Claude Code (measured at 2.1.284) neither sets `CLAUDE_PLUGIN_ROOT` in a skill's shell nor substitutes that fallback form. So those skills find their tools through the checkout links in [From a checkout](#from-a-checkout), and a marketplace install still needs them.
 
 ```
 /plugin marketplace add 21StarkCom/bifrost
@@ -150,7 +150,7 @@ Codex reads the same skills from a clone: idavoll links them in at session start
 
 ## Skills
 
-43 skills in nine plugins. Each skill's `SKILL.md` is its own documentation.
+61 skills in ten plugins. Each skill's `SKILL.md` is its own documentation.
 
 ### stark-plan: spec and ticket authoring
 
@@ -173,6 +173,31 @@ Use `/team-plan:team-task` in Claude Code or `$team-task` in Codex.
 | [`/team-epic`](skill/team-epic/SKILL.md) | Link one result to a Key Result. Give 3 to 5 checks, a weekly signal and a stop rule. |
 | [`/team-task`](skill/team-task/SKILL.md) | Give the first action and a check for each result. |
 | [`/team-bug`](skill/team-bug/SKILL.md) | Show the failure, the expected result and a test that detects the defect. |
+
+### stark-product: product context and docs
+
+These skills keep what you know about a product, and the docs that you write about it, in one folder of its repo: `.product/`. They come from the open-source [Acumen](https://github.com/VGrss/Acumen) by Victor Gross ([notice](plugins/stark-product/NOTICE.md)). A repo with the old `.acumen.md` moves with `product_docs.ts migrate --write`.
+
+| Skill | What it does |
+|---|---|
+| [`/stark-product:teach`](plugins/stark-product/skills/teach/SKILL.md) | Sets up `.product/` once, from the code and your answers. Start here. |
+| [`/stark-product:persona`](plugins/stark-product/skills/persona/SKILL.md) | Personas by behavior, at most five. |
+| [`/stark-product:scout`](plugins/stark-product/skills/scout/SKILL.md) | A map of the competitors, spreadsheets and doing nothing included. |
+| [`/stark-product:features`](plugins/stark-product/skills/features/SKILL.md) | One file for each feature and each state machine, checked against the code. |
+| [`/stark-product:value`](plugins/stark-product/skills/value/SKILL.md) | The metric that proves the value for each persona. |
+| [`/stark-product:brand`](plugins/stark-product/skills/brand/SKILL.md) | `DESIGN.md`, the visual identity for coding agents. |
+| [`/stark-product:orientation`](plugins/stark-product/skills/orientation/SKILL.md) | Does the product match its thesis? Do the context files agree? |
+| [`/stark-product:diagnose`](plugins/stark-product/skills/diagnose/SKILL.md) | What is broken, and what deserves more, from data. |
+| [`/stark-product:defensibility`](plugins/stark-product/skills/defensibility/SKILL.md) | What is hard to copy, with a hard challenge of each moat. |
+| [`/stark-product:workshop`](plugins/stark-product/skills/workshop/SKILL.md) | Many different shapes for one problem, before a choice. |
+| [`/stark-product:roadmap`](plugins/stark-product/skills/roadmap/SKILL.md) | A sequence of bets, or the triage of a backlog. |
+| [`/stark-product:increment`](plugins/stark-product/skills/increment/SKILL.md) | One spec that is ready to build, with its proof. |
+| [`/stark-product:critique`](plugins/stark-product/skills/critique/SKILL.md) | A score, the riskiest assumptions and a verdict for a spec or a roadmap. |
+| [`/stark-product:narrate`](plugins/stark-product/skills/narrate/SKILL.md) | One topic, written for one audience. |
+| [`/stark-product:changelog`](plugins/stark-product/skills/changelog/SKILL.md) | What changed, in the words of the users. |
+| [`/stark-product:catchup`](plugins/stark-product/skills/catchup/SKILL.md) | Pulls `main`, says what shipped, and shows the health of `.product/`. |
+| [`/stark-product:thinking`](plugins/stark-product/skills/thinking/SKILL.md) | The method and the checker that the other skills use. |
+| [`/stark-product:cheatsheet`](plugins/stark-product/skills/cheatsheet/SKILL.md) | A one-screen card of these skills. |
 
 ### stark-implement: autonomous build
 
@@ -292,9 +317,10 @@ bifrost/
 │                                   tools/source_help.test.ts checks)
 ├── docs/specs/                   ← this repo's own specs (each with its plan) and their .human.md briefs
 ├── plugins/stark-factory/        ← the stark-factory plugin: plugin.json, skills/, docs/, tools/
+├── plugins/stark-product/        ← the stark-product plugin: plugin.json, LICENSE, NOTICE.md, skills/, docs/, tools/, fixtures/
 ├── mods/                         ← the Claude Code mods: decision-deck, interview, needs-you, stark-factory-progress
 ├── .claude-plugin/               ← marketplace.json: eight skill entries on ./ with disjoint skills: lists,
-│                                   stark-factory on ./plugins/stark-factory, and the mods
+│                                   stark-factory and stark-product on ./plugins/<name>, and the mods
 └── .github/workflows/            ← ci.yml (test, typecheck, secret scan (tree), actionlint) + secret-scan.yml
 ```
 

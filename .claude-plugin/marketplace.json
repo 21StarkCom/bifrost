@@ -212,6 +212,25 @@
       "strict": true
     },
     {
+      "name": "stark-product",
+      "source": "./plugins/stark-product",
+      "description": "Product work for a repo: the context (product, personas, competitors, features, metrics, value chain) and the docs (roadmap, increments, reports) in one folder, .product/, with a checker that proves the feature map against the code. Skills set the context up, audit it, diverge on a problem, write a spec or a roadmap, critique it and tell people about it. From the open-source Acumen (Apache-2.0).",
+      "version": "0.1.0",
+      "author": {
+        "name": "21 Stark AI",
+        "email": "engineering@21stark.com"
+      },
+      "category": "planning",
+      "tags": [
+        "product",
+        "spec",
+        "roadmap",
+        "personas",
+        "features"
+      ],
+      "strict": true
+    },
+    {
       "name": "team-plan",
       "source": "./",
       "description": "Write, rewrite or review a Jira Area, seed Objective, Objective, Epic, Task or Bug with plain language and checks a teammate can repeat.",

@@ -11,7 +11,7 @@ Keep the two in agreement, in the same PR. Both hold only current structure, com
 ## How the repo works
 
 - **A skill ships when its PR merges.** `skill/<name>/SKILL.md` is the artifact: there is no build step, catalog, registry or signing.
-- **The repo is its own marketplace.** `.claude-plugin/marketplace.json` at the root lists eight root skill plugins, each with `"source": "./"` and a `skills:` list of `./skill/<name>` paths, and one self-contained plugin. The lists partition `skill/`. `tools/repo_contracts.test.ts` pins the entries and the partition; `claude plugin validate --strict .` checks the file.
+- **The repo is its own marketplace.** `.claude-plugin/marketplace.json` at the root lists eight root skill plugins, each with `"source": "./"` and a `skills:` list of `./skill/<name>` paths, and two self-contained plugins. The lists partition `skill/`. `tools/repo_contracts.test.ts` pins the entries and the partition; `claude plugin validate --strict .` checks the file.
 - **Never rename `skill/` to `skills/`.** A `skills:` list restricts what a plugin loads only while there is no `skills/` folder for Claude Code to discover; with one, every skill can load into every plugin, with no error.
 - **A hook that serves a skill** is an inline `hooks` object on its one plugin entry, run as `node "${CLAUDE_PLUGIN_ROOT}/tools/<tool>.ts"`. Today that is stark-ops' PostToolUse `tools/fact_routing_hook.ts`, PreToolUse `tools/rules_gate_hook.ts` and Stop `tools/tell_on_stop_hook.ts`.
   - Filter a tool hook with `if`. An `Edit(...)` filter does not match a Write, so give each tool its own handler.
@@ -21,7 +21,7 @@ Keep the two in agreement, in the same PR. Both hold only current structure, com
   - `MOD_SOURCES` in `tools/repo_contracts.test.ts` names each mod. A non-`./` entry that is neither a mod nor a self-contained plugin fails.
   - A mod edit bumps its entry's `version` and its `plugin.json`'s together.
   - Check a mod with `claude plugin validate mods/<name>` and `claude plugin test mods/<name>`.
-- **A self-contained plugin** (stark-factory) is a skill plugin in `plugins/<name>/`, with its own `.claude-plugin/plugin.json` (`dependencies`, `userConfig`), `skills/`, `docs/` and `tools/`. Its entry: `"source": "./plugins/<name>"`, no `skills:`, no inline `hooks`. `PLUGIN_SOURCES` names each; bump both versions together.
+- **A self-contained plugin** (stark-factory, stark-product) is a skill plugin in `plugins/<name>/`, with its own `.claude-plugin/plugin.json` (`dependencies`, `userConfig`), `skills/`, `docs/` and `tools/`. Its entry: `"source": "./plugins/<name>"`, no `skills:`, no inline `hooks`. `PLUGIN_SOURCES` names each; bump both versions together.
   - An install copies only its folder: its files link and import only inside it. A lib or doc shared with the root is a copy that `PLUGIN_COPIES` holds byte for byte: change the source, then copy it.
   - Its skills find their tools at `realpath "<base directory>/../../tools"` (on Codex the folder is a link), never through `${CLAUDE_PLUGIN_ROOT}` or `~/.claude/code-review`.
 - **Read a mod's `README.md` before you change the mod.** It holds the mod's behavior. `mods/stark-factory-progress/README.md` also holds the `~/.cache/stark-factory/` state contract that the worker skills write.
@@ -47,6 +47,7 @@ Keep the two in agreement, in the same PR. Both hold only current structure, com
 - `global/` — the default `config.json` and the dispatcher rubrics.
 - `standards/` — shared docs: `help.md` (every skill), `preflight.md`, `templates/` and `workflows/`.
 - `plugins/stark-factory/` — the stark-factory plugin. `skills/` holds its seven skills. `docs/` holds its worker docs (`worker-spine.md`, `stand-down.md` and `launch.md`, the `--new-tab` launcher block), its own `help.md`, and `charter.md`, the factory's own policy: a factory file cites it, never a rule file outside the factory. Change a shared worker rule there, never in one skill. `tools/` holds its tools and their copied libs; `evals/`, its eval cases.
+- `plugins/stark-product/` — the stark-product plugin, from the open-source Acumen (Apache-2.0). Keep its `LICENSE`, and keep the origin line in each file that came from there; `NOTICE.md` lists what we changed. `tools/product_docs.ts` is the one checker of its skills: a rule that a program can check goes there, not in a skill. `fixtures/` holds the clean project of its tests.
 - `docs/operations/` — `branch-protection.md` and `source-entrypoint-help-audit.md`. `docs/specs/` — this repo's specs, each with its plan and a `.human.md` brief.
 - `.github/workflows/` — `ci.yml` and `secret-scan.yml`, both `permissions: contents: read`. Give no workflow here a write permission or an App credential.
 - `.stark-gh.json` — ghx config: a PR title carries a `STARK-n` scope, except a `--no-ticket` PR, whose title carries none.

@@ -94,6 +94,7 @@ const MOD_SOURCES: Record<string, string> = {
 };
 const PLUGIN_SOURCES: Record<string, string> = {
   "stark-factory": "./plugins/stark-factory",
+  "stark-product": "./plugins/stark-product",
 };
 
 /** Each skill folder of each self-contained plugin, as `{ plugin, name, rel }`. */
@@ -363,6 +364,9 @@ const PLUGIN_COPIES: [source: string, copy: string][] = [
   ["tools/cli_args_lib.ts", "plugins/stark-factory/tools/cli_args_lib.ts"],
   ["tools/main_module_lib.ts", "plugins/stark-factory/tools/main_module_lib.ts"],
   ["tools/asset_root_lib.ts", "plugins/stark-factory/tools/asset_root_lib.ts"],
+  ["tools/cli_args_lib.ts", "plugins/stark-product/tools/cli_args_lib.ts"],
+  ["tools/main_module_lib.ts", "plugins/stark-product/tools/main_module_lib.ts"],
+  ["plugins/stark-factory/docs/help.md", "plugins/stark-product/docs/help.md"],
 ];
 
 test("each copy in a plugin folder is byte for byte its source", () => {
