@@ -34,8 +34,16 @@ export function readText(root: string, rel: string): string | null {
     throw err;
   }
 }
-export const isDir = (file: string): boolean => fs.statSync(file, { throwIfNoEntry: false })?.isDirectory() ?? false;
-export const isFile = (file: string): boolean => fs.statSync(file, { throwIfNoEntry: false })?.isFile() ?? false;
+/** null for a path that cannot be read, such as prose that is too long for a file name. */
+function statOf(file: string): fs.Stats | null {
+  try {
+    return fs.statSync(file);
+  } catch {
+    return null;
+  }
+}
+export const isDir = (file: string): boolean => statOf(file)?.isDirectory() ?? false;
+export const isFile = (file: string): boolean => statOf(file)?.isFile() ?? false;
 /** The Markdown files of a folder but its README, in order; none when there is no folder. */
 export const docsIn = (dir: string): string[] =>
   isDir(dir) ? fs.readdirSync(dir).filter((n) => n.endsWith(".md") && n !== "README.md").sort(compare) : [];

@@ -103,6 +103,10 @@ The README block between `<!-- product:feature-index:start -->` and `<!-- produc
 
 ## Behavior
 
+### With a legacy `.product/features.md` and no `.product/features/`
+
+Create one file per table row and carry persona, owner and status over. Set every proof to `none` unless you find it in the code. Move Areas, Gaps and Decay watch into the README. Run `product_docs.ts check --write` until no layout error is left, then delete `features.md` and tell the user. Report drift; don't hide it.
+
 ### With `<entity> states`: map one state machine
 
 Follow `references/states.md`.

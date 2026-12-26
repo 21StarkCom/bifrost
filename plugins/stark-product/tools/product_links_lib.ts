@@ -49,15 +49,33 @@ function linkEnd(text: string, start: number) {
   return text.length;
 }
 
-const OPEN = /(\]\(\s*|^ {0,3}\[[^\]\r\n]+\]:\s*)/;
+// A reference definition is a destination and at most a title. A footnote or a "[Note]: text" line is prose.
+const OPEN = /(\]\(\s*|^ {0,3}\[(?!\^)[^\]\r\n]+\]:\s*(?=(?:<[^>\r\n]*>|\S+)(?!\S)[ \t]*(?:$|["'(])))/;
 const ABSOLUTE = /(?:\b[a-zA-Z][\w+.-]*:\/\/|(?<![\p{L}\p{N}_./-])\/(?=\.acumen\b|[^\s`<>]*\/))[^\s`<>]*/u;
 
+/** The H2 sections that hold literals of the product: a route `/value` there is not a skill. */
+function literalSections(from: string) {
+  if (/^\.acumen\/features\/states\/[^/]+\.md$/i.test(from)) return /^(States|Transitions|Rules|Chart)\s*(?:\n|$)/;
+  if (/^\.acumen\/features\/[^/]+\.md$/i.test(from)) return /^(How users reach it|What proves it works)\s*(?:\n|$)/;
+  return from === `${OLD_DIR}/value.md` ? /^Metrics\s*(?:\n|$)/ : null;
+}
+
 export function rewriteMarkdown(root: string, from: string, to: string, text: string) {
-  const feature = /^\.acumen\/features\/[^/]+\.md$/i.test(from);
-  const tokens = new RegExp(`${OPEN.source}|${ABSOLUTE.source}|^## `, "gmu");
-  let result = "", offset = 0, routes = false;
+  const literals = literalSections(from);
+  const tokens = new RegExp(`${OPEN.source}|${ABSOLUTE.source}|^## |^[ \\t]*\`\`\`[^\\r\\n]*`, "gmu");
+  let result = "", offset = 0, routes = false, fence = false;
   for (let m = tokens.exec(text); m; m = tokens.exec(text)) {
-    result += prose(text.slice(offset, m.index), routes) + m[0];
+    result += prose(text.slice(offset, m.index), routes);
+    offset = tokens.lastIndex;
+    if (m[0].trimStart().startsWith("```")) {
+      fence = !fence;
+      result += prose(m[0], routes);
+      continue;
+    }
+    result += m[0];
+    // `list[0](item)` in code is a call, not a link. An odd count of backticks before it opens a code span.
+    const before = text.slice(text.lastIndexOf("\n", m.index) + 1, m.index);
+    if (m[1] && (fence || before.split("`").length % 2 === 0)) continue;
     if (m[1]) {
       const start = tokens.lastIndex;
       const end = text[start] === "<" ? text.indexOf(">", start + 1) : -1;
@@ -66,8 +84,8 @@ export function rewriteMarkdown(root: string, from: string, to: string, text: st
       const next = rebase(root, from, to, url);
       result += angle ? `<${next}>` : next;
       tokens.lastIndex = angle ? end + 1 : start + url.length;
-    } else if (feature && m[0] === "## ") {
-      routes = /^(How users reach it|What proves it works)\s*(?:\n|$)/.test(text.slice(tokens.lastIndex));
+    } else if (literals && m[0] === "## ") {
+      routes = literals.test(text.slice(tokens.lastIndex));
     }
     offset = tokens.lastIndex;
   }

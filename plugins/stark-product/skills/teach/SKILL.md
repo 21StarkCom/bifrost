@@ -18,6 +18,10 @@ No arguments.
 
 Gather product context for this project, then persist it for all future sessions.
 
+## Before you start: look for the old layout
+
+Run `product_docs.ts context` (see /stark-product:thinking). When it says that the repo has the old layout, write no file yet: run `migrate`, show the plan, and run it with `--write`. A `.product/product.md` written first makes `migrate` refuse. Then go on, and update the moved files in place.
+
 ## Step 1: Explore the Codebase
 
 Before asking questions, thoroughly scan the project to discover what you can:

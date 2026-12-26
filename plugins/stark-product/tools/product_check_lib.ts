@@ -3,7 +3,7 @@
 import path from "node:path";
 import { Corpus } from "./product_corpus_lib.ts";
 import { checkFeature, type Feature } from "./product_features_lib.ts";
-import { docsIn, isDir, metricRegistry, personaSlugs, product, readText } from "./product_layout_lib.ts";
+import { docsIn, isDir, isFile, metricRegistry, personaSlugs, product, readText } from "./product_layout_lib.ts";
 import { checkMachine, type Machine } from "./product_machines_lib.ts";
 import { pad } from "./product_markdown_lib.ts";
 import { summary, syncChart, syncIndex } from "./product_render_lib.ts";
@@ -52,6 +52,8 @@ export function check(root: string, write: boolean) {
     index = syncIndex(dir, features, parsed, write);
     if (index === "stale" || index === "missing") errors.push(`features: README index is ${index}; run \`product_docs.ts check --write\``);
     if (!personas && features.length) warnings.push("personas.md missing: persona references not checked");
+  } else if (isFile(path.join(root, product("features.md")))) {
+    warnings.push("legacy .product/features.md: run /stark-product:features to split it into .product/features/");
   }
   const ok = !errors.length && !files.some((f) => f.errors.length)
     && !features?.some((f) => f.errors.length || f.flags.includes("drift")) && !machines.some(machineFailed);

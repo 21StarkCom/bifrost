@@ -40,6 +40,20 @@ function collect(root: string, tracked: Set<string>) {
   return { moves, dirs };
 }
 
+/** The new target of each moved symlink whose relative target changes with the move. */
+function retarget(root: string, moves: Move[]) {
+  const links = new Map<string, string>();
+  for (const { from, to } of moves) {
+    if (!stat(path.join(root, from))?.isSymbolicLink()) continue;
+    const old = fs.readlinkSync(path.join(root, from));
+    if (path.isAbsolute(old)) continue;
+    const target = destination(path.join(path.dirname(from), old));
+    const next = path.relative(path.dirname(to), target) || ".";
+    if (next !== path.normalize(old)) links.set(to, next);
+  }
+  return links;
+}
+
 /** Validate the entire destination tree before the first directory creation or git mv. */
 function conflict(root: string, moves: Move[], dirs: string[], tracked: Set<string>) {
   const files = new Set<string>();
@@ -60,8 +74,9 @@ function remaining(root: string, tracked: Set<string>, moves: Move[], edits: Map
   const moved = new Set(moves.map((m) => m.from)), left: string[] = [];
   for (const file of tracked) {
     if (!file || moved.has(file)) continue;
-    const full = path.join(root, file);
-    if (!stat(full)?.isFile()) continue;
+    const full = path.join(root, file), info = stat(full);
+    if (info?.isSymbolicLink() && fs.readlinkSync(full).includes(OLD_DIR)) left.push(`${file} (symlink)`);
+    if (!info?.isFile()) continue;
     const text = edits.get(file) ?? fs.readFileSync(full, "utf8");
     if (!text.includes(OLD_DIR)) continue;
     splitLines(text).forEach((line, i) => {
@@ -94,7 +109,8 @@ export function migrate(root: string, write: boolean): { code: number; report: M
     const text = fs.readFileSync(ignore, "utf8"), next = rewriteIgnore(text);
     if (next !== text) edits.set(".gitignore", next);
   }
-  report.edits = [...edits.keys()];
+  const links = retarget(root, moves);
+  report.edits = [...edits.keys(), ...links.keys()];
   report.left = remaining(root, tracked, moves, edits);
 
   if (write) {
@@ -103,6 +119,14 @@ export function migrate(root: string, write: boolean): { code: number; report: M
     for (const { from, to, tracked } of moves) {
       if (tracked) git(root, "mv", "--", from, to);
       else fs.renameSync(path.join(root, from), path.join(root, to));
+      // Finish each file before the next move: a run after a failed `git mv` sees only the files that are left.
+      const text = edits.get(to), link = links.get(to);
+      if (text !== undefined) fs.writeFileSync(path.join(root, to), text);
+      edits.delete(to);
+      if (link !== undefined) {
+        fs.unlinkSync(path.join(root, to));
+        fs.symlinkSync(link, path.join(root, to));
+      }
     }
     for (const [file, text] of edits) fs.writeFileSync(path.join(root, file), text);
     for (const dir of dirs) fs.rmdirSync(path.join(root, dir));

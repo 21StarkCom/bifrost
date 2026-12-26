@@ -86,6 +86,7 @@ From code changes:
 - Competitive-relevant change → `/stark-product:scout` to update positioning
 
 From context health:
+- The old layout → `product_docs.ts migrate --write`, and not `/stark-product:teach`
 - No `.product/product.md` → `/stark-product:teach` to set up
 - Missing core file (personas/features/value) → the corresponding skill
 - No `sources.md` → "Data-dependent skills (`/stark-product:diagnose`) need this"
@@ -123,4 +124,4 @@ Flags: <only if health is FAIL>
 - ...
 ```
 
-If `product_docs.ts context` exits 2 (no context), the Context health block is one line: "No product context yet — run `/stark-product:teach` to set up." Keep the whole summary scannable in 30 seconds.
+If `product_docs.ts context` exits 2, the Context health block is one line. When it says that the repo has the old layout, print that line as it is. Otherwise: "No product context yet — run `/stark-product:teach` to set up." Keep the whole summary scannable in 30 seconds.

@@ -39,11 +39,18 @@ export class Corpus {
   #list(): string[] {
     const git = spawnSync("git", ["ls-files", "-z", "-co", "--exclude-standard"], { cwd: this.root, encoding: "utf8", maxBuffer: 1 << 28 });
     if (git.status === 0) return git.stdout.split("\0").filter(Boolean);
-    const walk = (dir: string): string[] =>
-      fs.readdirSync(path.join(this.root, dir), { withFileTypes: true }).flatMap((e) => {
+    const walk = (dir: string): string[] => {
+      let entries: fs.Dirent[];
+      try {
+        entries = fs.readdirSync(path.join(this.root, dir), { withFileTypes: true });
+      } catch {
+        return []; // a folder that cannot be read
+      }
+      return entries.flatMap((e) => {
         const rel = dir ? `${dir}/${e.name}` : e.name;
         return e.isDirectory() ? (SKIP_DIRS.has(e.name) ? [] : walk(rel)) : [rel];
       });
+    };
     return walk("");
   }
 

@@ -23,7 +23,7 @@ test("the plugin holds its 18 skills, each inside the word budget and with its o
 });
 
 test("each .product/ path that a skill names is a known place, and only `migrate` names the old layout", () => {
-  const docs = [".product/roadmap.md", ".product/increments", ".product/reports"];
+  const docs = [".product/roadmap.md", ".product/features.md", ".product/increments", ".product/reports"];
   const known = [...CONTEXT_FILES.map(([rel]) => rel), ...docs].filter((rel) => rel.startsWith(".product/"));
   let seen = 0;
   for (const file of files) for (const [i, line] of read("skills", file).split("\n").entries()) {
