@@ -25,7 +25,7 @@ one repo: when they name more than one, stop and say so.
 - `start EPIC-a,EPIC-b,...`: the epics, in order. The launch id is `SUPERVISOR-<n>`, `<n>` the first epic's number.
 - `--max-workers N` limits Executors per Orchestrator (1 to 8, default 4).
 - `--parallel N` limits live Orchestrators (1 to 5, default 1).
-- `--executor-agent claude|codex|agy` selects Executors independently (default claude).
+- `--executor-agent claude|codex|agy` overrides the Orchestrator's default (Codex on Codex, Claude otherwise).
 - On Codex, keep each explicit `--model <id>` and `--effort <level>` for every Codex child and retry.
   Omit absent flags. Never switch a pinned model or pass Codex options to other runtimes.
 
