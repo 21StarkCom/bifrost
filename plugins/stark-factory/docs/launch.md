@@ -63,7 +63,9 @@ workers). valkyrie writes `--max-workers N` into the kickoff only when N is not 
   first and pass `--leader <peer>`. An inherited session stamp can otherwise select the wrong leader.
 - **A Solo agent:** only the operator's words go after `--`, on one line, one single-quoted word, each `'` as `'\''`.
 - **An Orchestrator:** your `--agent` argument is the Executors' agent, so it goes on the line as `--executor-agent`;
-  the line's `--agent` is your own runtime. Leave `--new-tab` off.
+  the line's `--agent` is your own runtime. Default `--executor-agent` to `codex` on Codex and `claude` otherwise.
+  Leave `--new-tab` off. Valkyrie can omit Claude from the kickoff. For a Codex Orchestrator with an explicit
+  Claude Executor choice, check the dry-run prompt for `--agent claude`. If missing, run in this tab with that flag.
   For explicit Codex model or effort flags, require both agents to be Codex. Pass each supplied flag through.
   [Check the pins](#check-the-pins) before launch. For other pairs, run the skill in this tab to pin only Codex Executors.
 - **A Solo agent and an Orchestrator** leave the tab focused: the operator asked to see it.

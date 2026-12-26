@@ -26,9 +26,10 @@ later (its watch takes `--stall`); else stop and say so.
 
 - `start <epic>`: work each open child of the epic. `start --tickets <ticket>,...`: work these.
 - `--max-workers N`: Executors alive at once (default: the `max_workers` [option](../../docs/options.md), else 3).
-- `--agent claude|codex|agy`: each Executor's agent (default claude).
-- `--model <id>` and `--effort <level>` pin Codex Executors. Keep each explicit flag on retries and resume.
-  Omit absent flags and never pass Codex pins to another runtime.
+- `--agent claude|codex|agy` overrides the Executor runtime. Default to your own runtime on Codex and Claude.
+  On Agy, keep the Claude default.
+- `--model <id>` and `--effort <level>` override individual Codex Executor defaults. Save only explicit pins.
+  Keep them on retries and resume. Never pass them to another runtime.
 - `--new-tab [--repo <name>]`: launch an Orchestrator in a new tab, in `<name>` or this repo. See [New tab](#new-tab).
 
 A rerun of `start` on the same input resumes: done tickets are skipped, owned ones left alone, and the rest launch.
@@ -73,7 +74,7 @@ it lands, by [the spine's ticket section](../../docs/worker-spine.md#the-ticket)
    are ready once each dependency is confirmed.
 3. **Launch.** Read [references/launch.md](references/launch.md) before your first launch, and run
    [references/preflight.md](references/preflight.md) and make [the run branch](#ship) before a repo's first. Read the
-   settings before each launch. For
+   settings before each launch. Apply the [Executor defaults](references/launch.md#executor-defaults) to each launch and retry. For
    each ready ticket while live Executors < N:
    `valkyrie launch executor <ticket> --repo <ticket's repo> --agent <agent> --leader <peer> [--model <id>] [--effort <level>] --no-focus`. Only exit **0** with
    `verified: true` is a launch: log it and comment 🚀. Any other exit makes the ticket blocked or owned, never a

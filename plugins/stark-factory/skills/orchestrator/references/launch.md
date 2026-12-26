@@ -2,6 +2,22 @@
 
 Read from [the Orchestrator skill](../SKILL.md#protocol), before your first launch.
 
+## Executor defaults
+
+Use the ticket's effective agent after settings and overrides. Fill each missing flag at launch, including on resume
+and catch-up. Pass the alias to Valkyrie each time so a new release needs no skill edit.
+
+| Executor | Launch flags |
+|---|---|
+| Codex | `--agent codex --model newest:astra --effort xhigh` |
+| Claude | `--agent claude --model opus --effort xhigh` |
+| Agy | `--agent agy` only |
+
+Run the same command with `--dry-run --json` first. For Claude, check for `--model opus` and `--effort xhigh`
+in `argv`. For Codex, [check the pins](../../../docs/launch.md#check-the-pins) for both flags.
+Valkyrie resolves `newest:astra` to a concrete `gpt-<version>-astra` in `argv`. If resolution fails or a check
+fails, block the ticket and report the mismatch. Never substitute another model or effort.
+
 ## A repo that does not resolve by name
 
 valkyrie resolves `--repo <name>` to the one checkout under its `repos.roots` (default `~/Code`) whose origin is that
@@ -13,8 +29,7 @@ blocked: escalate it, and keep the others moving.
 ## Your peer id and the first contact
 
 Use the explicit `--leader <peer>` from [Your peer](../../../docs/launch.md#your-peer) on each launch.
-Check the ack's `prompt` against that peer. For a pinned Codex Executor,
-[check the pins](../../../docs/launch.md#check-the-pins) before launch.
+Check the ack's `prompt` against that peer.
 
 When the ack is verified and its `coordination` is `SendMessage`, send one line to the launch `name` that names the
 ticket and says you are its leader; do not restate the assignment. The Executor takes your `from` only when your
