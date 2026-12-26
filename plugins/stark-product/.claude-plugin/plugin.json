@@ -1,0 +1,10 @@
+{
+  "name": "stark-product",
+  "version": "0.1.0",
+  "description": "Product work for a repo: the context (product, personas, competitors, features, metrics, value chain) and the docs (roadmap, increments, reports) in one folder, .product/, with a checker that proves the feature map against the code. Skills set the context up, audit it, diverge on a problem, write a spec or a roadmap, critique it and tell people about it. From the open-source Acumen (Apache-2.0).",
+  "author": {
+    "name": "21 Stark AI",
+    "email": "engineering@21stark.com"
+  },
+  "license": "Apache-2.0"
+}

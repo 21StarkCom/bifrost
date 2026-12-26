@@ -124,6 +124,7 @@ argument: …" — wording alone cannot tell a working help from a broken one.
 | `plugins/stark-factory/tools/factory_doctor.ts` | default; help before any check runs a tool |
 | `plugins/stark-factory/tools/factory_options.ts` | default, get; help before plugin.json or the settings file |
 | `plugins/stark-factory/tools/factory_run_list.ts` | start, sync, watch, stop; help before the run file, the state, slackctl or ticketctl |
+| `plugins/stark-product/tools/product_docs.ts` | context, check, lint, agents, migrate; help before any file of the repo or git |
 
 | Shell / other executable | Boundary |
 | --- | --- |
