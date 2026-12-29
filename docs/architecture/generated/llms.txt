@@ -9,7 +9,6 @@ element ticketctl | externalSystem | ticketctl |  | The ticket CLI of stark-fact
 element slackctl | externalSystem | slackctl |  | Makes, fills and shares the Slack Lists of the fleet tools, over the Slack package of tyr.
 element frigg | externalSystem | frigg |  | The vendor CLI of the fleet: reads and writes the EI tickets in the Jira of Evinced, and sends rich text to Slack and Jira.
 element atlas | externalSystem | Atlas |  | The second-brain engine. Its brain adr commands record and supersede the ADRs of a repo.
-element heimdall | externalSystem | Heimdall |  | Sends a push from the Mac to the iPhone, the iPad and the Watch of the operator.
 element nastrond | externalSystem | Náströnd |  | The code graveyard of the fleet: a git repo that keeps the retired code, one row for each burial in its index.
 element floorplan | externalSystem | floorplan |  | Keeps the C4 model of each product as LikeC4 text, builds its views, and shows the proposals in its studio.
 element sleipnir | externalSystem | Sleipnir |  | Drives Chrome for agents. Its Huginn route draws boxes with questions on a page of the operator.

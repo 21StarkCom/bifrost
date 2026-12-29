@@ -390,9 +390,10 @@ test("--playbook --fleet: a repo that fails its fetch, or has no origin/HEAD, is
     assert.equal(staleOf["~/Code/21Stark/alpha/CLAUDE.md"], undefined);
     assert.deepEqual(json.stale.map((s) => s.repo), ["~/Code/21Stark/delta", "~/Code/21Stark/gamma"]);
 
+    slackOwner(h.dir);
     const notify = run(["--playbook", "--fleet", "--notify"], "/", bin.env({ HOME: h.dir, PATH: h.env.PATH }));
     assert.equal(notify.status, 3, notify.stderr);
-    const body = bin.calls().at(-1)![3].split("\n");
+    const body = bin.calls().at(-1)!.at(-1)!.split("\n");
     assert.deepEqual(body.slice(1, 3), ["Stale, read from the checkout, not origin/HEAD (2):", "- ~/Code/21Stark/delta: origin/HEAD is not set"]);
     assert.match(body[3], /^- ~\/Code\/21Stark\/gamma: git fetch failed: /);
   } finally {
@@ -617,12 +618,12 @@ test("--playbook --files: repo and memory files by name; a non-agent or missing 
   }
 });
 
-/** Stand-ins for `heimdall` and `launchctl`, first on PATH: each records its
+/** Stand-ins for `alfred` and `launchctl`, first on PATH: each records its
  *  name and argv as one JSON line, and exits with its code. */
-function fakeBin(codes: { heimdall?: number; launchctl?: number } = {}) {
+function fakeBin(codes: { alfred?: number; launchctl?: number } = {}) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "rules-audit-bin-")));
   const log = path.join(dir, "calls.jsonl");
-  for (const name of ["heimdall", "launchctl"] as const) {
+  for (const name of ["alfred", "launchctl"] as const) {
     fs.writeFileSync(path.join(dir, name), [
       `#!${process.execPath}`,
       `require("node:fs").appendFileSync(${JSON.stringify(log)}, JSON.stringify([${JSON.stringify(name)}, ...process.argv.slice(2)]) + "\\n");`,
@@ -636,32 +637,47 @@ function fakeBin(codes: { heimdall?: number; launchctl?: number } = {}) {
   };
 }
 
-test("--playbook --notify: one heimdall send with the summary; the exit stays the triage's; a failed send exits 1", () => {
+/** alfred's config with the Slack user that `--notify` sends to. */
+function slackOwner(home: string) {
+  fs.mkdirSync(path.join(home, ".config", "alfred"), { recursive: true });
+  fs.writeFileSync(path.join(home, ".config", "alfred", "config.toml"), '[conversation]\nowner_user_id = "U0TEST"\n');
+}
+
+test("--playbook --notify: one Slack DM with the summary; the exit stays the triage's; a failed send exits 1", () => {
   const red = repo({ "CLAUDE.md": "# Rules\n\n- This is the operator's call.\n" });
   const ok = fakeBin();
-  const bad = fakeBin({ heimdall: 4 });
+  const bad = fakeBin({ alfred: 4 });
   // A bare home: no root rules of the machine change the triage.
   const bare = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "rules-audit-home-")));
+  slackOwner(bare);
+  const dm = (t: string, body: string) => ["alfred", "slack", "send", "--as", "alfred", "--to", "U0TEST", "--title", t, "--", body];
   const title = "Agent-doc sweep: RED 1 · YELLOW 0 · GREEN 0";
   try {
     const r = run(["--playbook", "--notify"], red, ok.env({ HOME: bare }));
     assert.equal(r.status, 3, r.stderr);
     assert.match(r.stdout, /^RED {5}CLAUDE\.md /m);
     assert.ok(r.stdout.endsWith(`notified: ${title}\n`), r.stdout);
-    assert.deepEqual(ok.calls(), [["heimdall", "send", "--body", "1 agent file.\nRED files (1):\n- CLAUDE.md: 1 RED (GATE 1)", "--", title]]);
+    assert.deepEqual(ok.calls(), [dm(title, "1 agent file.\nRED files (1):\n- CLAUDE.md: 1 RED (GATE 1)")]);
     // With --json, stdout stays the JSON report alone.
     const json = run(["--playbook", "--notify", "--json"], red, ok.env({ HOME: bare }));
     assert.equal(json.status, 3, json.stderr);
     assert.deepEqual(JSON.parse(json.stdout).totals, { GREEN: 0, YELLOW: 0, RED: 1 });
     assert.match(json.stderr, /^notified: /m);
     assert.equal(ok.calls().length, 2);
-    // A triage that fails still sends a push, so the weekly job does not fail in silence.
+    // A triage that fails still sends a DM, so the weekly job does not fail in silence.
     const broken = run(["--playbook", "--fleet", "--notify"], red, ok.env({ HOME: bare }));
     assert.equal(broken.status, 2, broken.stderr);
-    assert.deepEqual(ok.calls().at(-1), ["heimdall", "send", "--body", `no fleet folder at ${path.join(bare, "Code", "21Stark")}`, "--", "Agent-doc sweep failed"]);
+    assert.deepEqual(ok.calls().at(-1), dm("Agent-doc sweep failed", `no fleet folder at ${path.join(bare, "Code", "21Stark")}`));
     const failed = run(["--playbook", "--notify"], red, bad.env({ HOME: bare }));
     assert.equal(failed.status, 1);
-    assert.match(failed.stderr, /heimdall send failed \(exit 4\)/);
+    assert.match(failed.stderr, /alfred slack send failed \(exit 4\)/);
+    // With no Slack user in alfred's config, nothing goes out and the run says so.
+    const sent = ok.calls().length;
+    fs.rmSync(path.join(bare, ".config"), { recursive: true });
+    const nobody = run(["--playbook", "--notify"], red, ok.env({ HOME: bare }));
+    assert.equal(nobody.status, 1);
+    assert.match(nobody.stderr, /names no owner_user_id/);
+    assert.equal(ok.calls().length, sent);
   } finally {
     for (const d of [red, ok.dir, bad.dir, bare]) fs.rmSync(d, { recursive: true, force: true });
   }
@@ -683,7 +699,7 @@ test("--notify, --settings, --save, --since, --self-update and --brief need --pl
       assert.equal(r.status, 2, `${args.join(" ")}: ${r.stderr}`);
       assert.match(r.stderr, re);
     }
-    assert.deepEqual(bin.calls(), [], "a refused run calls no heimdall");
+    assert.deepEqual(bin.calls(), [], "a refused run calls no alfred");
   } finally {
     fs.rmSync(bin.dir, { recursive: true, force: true });
   }

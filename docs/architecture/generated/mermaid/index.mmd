@@ -13,7 +13,6 @@ graph TB
   Slackctl@{ shape: rectangle, label: "slackctl" }
   Frigg@{ shape: rectangle, label: "frigg" }
   Atlas@{ shape: rectangle, label: "Atlas" }
-  Heimdall@{ shape: rectangle, label: "Heimdall" }
   Nastrond@{ shape: rectangle, label: "Náströnd" }
   Floorplan@{ shape: rectangle, label: "floorplan" }
   Sleipnir@{ shape: rectangle, label: "Sleipnir" }
@@ -30,7 +29,6 @@ graph TB
   Bifrost -- "`mirrors a run in a Slack List with`" --> Slackctl
   Bifrost -- "`files and reads the EI tickets, and sends Slack and Jira text, with`" --> Frigg
   Bifrost -- "`records and supersedes the ADRs with`" --> Atlas
-  Bifrost -- "`sends the summary of an audit with`" --> Heimdall
   Bifrost -- "`buries retired code in`" --> Nastrond
   Bifrost -- "`proposes, checks and accepts the C4 models with`" --> Floorplan
   Bifrost -- "`asks the operator questions on the diagram with`" --> Sleipnir
@@ -40,5 +38,5 @@ graph TB
   classDef c4_system fill:#0D74CE,stroke:#0052a6,color:#e0ffff
   class Bifrost c4_system
   classDef c4_external fill:#F1F0EF,stroke:#c8c7c6,color:#504f4e
-  class Alfred,MuxControl,Idun,Ghx,Ticketctl,Slackctl,Frigg,Atlas,Heimdall,Nastrond,Floorplan,Sleipnir,Github,AiClis,EcosystemVault c4_external
-  linkStyle 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16 stroke:#8D8D8D
+  class Alfred,MuxControl,Idun,Ghx,Ticketctl,Slackctl,Frigg,Atlas,Nastrond,Floorplan,Sleipnir,Github,AiClis,EcosystemVault c4_external
+  linkStyle 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 stroke:#8D8D8D

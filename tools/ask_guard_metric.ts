@@ -19,7 +19,7 @@
  *   ask_guard_metric.ts --install-schedule | --uninstall-schedule
  *
  * The week starts at local midnight of `--week`; by default it is the 7 days
- * before today. `--notify` also sends the result as a heimdall push.
+ * before today. `--notify` also sends the result as a Slack DM.
  * `--install-schedule` writes and loads a launchd job that runs
  * `--notify` each Thursday at 09:00, so each report covers Thursday to
  * Wednesday, the same days as the baseline week; its output goes to
@@ -32,7 +32,7 @@ import { fileURLToPath } from "node:url";
 import { precheckCli } from "./cli_args_lib.ts";
 import { isMainModule } from "./main_module_lib.ts";
 import { stateRoot } from "./asset_root_lib.ts";
-import { heimdallSend, installWeeklyJob, uninstallJob, weeklyPlist } from "./launchd_lib.ts";
+import { slackSend, installWeeklyJob, uninstallJob, weeklyPlist } from "./launchd_lib.ts";
 
 export const USAGE = `usage: ask_guard_metric.ts [--week YYYY-MM-DD] [--json] [--notify]
        ask_guard_metric.ts --install-schedule | --uninstall-schedule
@@ -44,7 +44,7 @@ calls, in the transcripts ~/.claude/projects/*/*.jsonl.
 
   --week YYYY-MM-DD     first day of the week (default: the 7 days before today)
   --json                print the result as JSON
-  --notify              also send the result with heimdall send
+  --notify              also send the result as a Slack DM from alfred
   --install-schedule    write and load the launchd job com.21stark.ask-guard-metric
                         (--notify each Thursday 09:00 local)
   --uninstall-schedule  unload and remove that job
@@ -511,12 +511,12 @@ function installSchedule(): number {
     toolName: "ask_guard_metric.ts",
     fallback: fileURLToPath(import.meta.url),
     log: path.join(stateRoot(), "ask-guard", "weekly.log"),
-    bins: ["node", "heimdall"],
+    bins: ["node", "alfred"],
     when: "Thursdays 09:00 local",
   });
 }
 
-/** The push body: the week, the baseline, the question counts with the `AskUserQuestion` calls,
+/** The message body: the week, the baseline, the question counts with the `AskUserQuestion` calls,
  * and the 5 newest untagged questions. */
 export function notifyBody(r: Result): string {
   const q = r.questions;
@@ -530,7 +530,7 @@ export function notifyBody(r: Result): string {
 }
 
 function notify(r: Result): number {
-  const failed = heimdallSend(title(r), notifyBody(r));
+  const failed = slackSend(title(r), notifyBody(r));
   if (failed) {
     process.stderr.write(`${failed}\n`);
     return 1;

@@ -4,6 +4,9 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+### Changed
+- `rules_audit.ts --notify` and `ask_guard_metric.ts --notify` send their result as a Slack DM through alfred, since heimdall is retired (STARK-23880).
+
 ### Added
 <!-- idun:pr-merge pr=650 runId=650 sha=91b6b938 -->
 - Add the `stark-product` plugin: 18 skills that keep product context and docs in `.product/`, with a checker and a `migrate` command for the old Acumen layout.

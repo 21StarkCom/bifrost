@@ -360,21 +360,6 @@
       "kind": "externalSystem",
       "id": "atlas"
     },
-    "heimdall": {
-      "metadata": {
-        "fleetRepo": "heimdall"
-      },
-      "notation": "Software System (external)",
-      "style": {
-        "color": "c4-external"
-      },
-      "description": {
-        "txt": "Sends a push from the Mac to the iPhone, the iPad and the Watch of the operator."
-      },
-      "title": "Heimdall",
-      "kind": "externalSystem",
-      "id": "heimdall"
-    },
     "nastrond": {
       "metadata": {
         "fleetRepo": "nastrond"
@@ -1013,7 +998,7 @@
     }
   },
   "relations": {
-    "1jgl3rr": {
+    "1nb7wrc": {
       "line": "solid",
       "title": "starts skills by slash command from",
       "source": {
@@ -1023,9 +1008,9 @@
         "model": "bifrost.skills"
       },
       "kind": "sync",
-      "id": "1jgl3rr"
+      "id": "1nb7wrc"
     },
-    "try874": {
+    "1h6wv5": {
       "line": "solid",
       "title": "starts the ticket workers by slash command from",
       "source": {
@@ -1035,9 +1020,9 @@
         "model": "bifrost.factory"
       },
       "kind": "sync",
-      "id": "try874"
+      "id": "1h6wv5"
     },
-    "178rs85": {
+    "4rikpb": {
       "line": "solid",
       "title": "watches the worker runs and sets the ticket settings in",
       "source": {
@@ -1047,9 +1032,9 @@
         "model": "bifrost.progressMod"
       },
       "kind": "sync",
-      "id": "178rs85"
+      "id": "4rikpb"
     },
-    "1cay404": {
+    "1l02ked": {
       "line": "solid",
       "title": "answers the questions of the agent in",
       "source": {
@@ -1059,9 +1044,9 @@
         "model": "bifrost.questionMods"
       },
       "kind": "sync",
-      "id": "1cay404"
+      "id": "1l02ked"
     },
-    "1szvstj": {
+    "1uf1i6c": {
       "line": "solid",
       "title": "loads and follows the skills of",
       "source": {
@@ -1071,9 +1056,9 @@
         "model": "bifrost.skills"
       },
       "kind": "sync",
-      "id": "1szvstj"
+      "id": "1uf1i6c"
     },
-    "1kfbyc0": {
+    "bhv15d": {
       "line": "solid",
       "title": "loads and follows the worker skills of",
       "source": {
@@ -1083,9 +1068,9 @@
         "model": "bifrost.factory"
       },
       "kind": "sync",
-      "id": "1kfbyc0"
+      "id": "bhv15d"
     },
-    "10psi0m": {
+    "1dd83yp": {
       "line": "solid",
       "title": "posts the findings of a code review with",
       "source": {
@@ -1095,9 +1080,9 @@
         "model": "bifrost.reviewPoster"
       },
       "kind": "sync",
-      "id": "10psi0m"
+      "id": "1dd83yp"
     },
-    "10dseux": {
+    "1dtxxw8": {
       "line": "solid",
       "title": "asks the operator questions with",
       "source": {
@@ -1107,9 +1092,9 @@
         "model": "bifrost.questionMods"
       },
       "kind": "sync",
-      "id": "10dseux"
+      "id": "1dtxxw8"
     },
-    "ev6kut": {
+    "1lophyu": {
       "line": "solid",
       "title": "is checked before each ghx pr-merge call by",
       "source": {
@@ -1119,9 +1104,9 @@
         "model": "bifrost.gateHook"
       },
       "kind": "sync",
-      "id": "ev6kut"
+      "id": "1lophyu"
     },
-    "dffv1v": {
+    "mef5w2": {
       "line": "solid",
       "title": "is told where a memory fact belongs by",
       "source": {
@@ -1131,9 +1116,9 @@
         "model": "bifrost.factHook"
       },
       "kind": "sync",
-      "id": "dffv1v"
+      "id": "mef5w2"
     },
-    "192f3xw": {
+    "196f02j": {
       "line": "solid",
       "title": "is asked to tell the librarian its lasting facts by",
       "source": {
@@ -1143,9 +1128,9 @@
         "model": "bifrost.stopHook"
       },
       "kind": "sync",
-      "id": "192f3xw"
+      "id": "196f02j"
     },
-    "ovbhfc": {
+    "atmo2h": {
       "line": "solid",
       "technology": "Shell command",
       "title": "runs the multi-agent reviews, the refactor plans and the jury with",
@@ -1156,9 +1141,9 @@
         "model": "bifrost.dispatchers"
       },
       "kind": "sync",
-      "id": "ovbhfc"
+      "id": "atmo2h"
     },
-    "1oa90zd": {
+    "1l583ip": {
       "line": "solid",
       "technology": "Shell command",
       "title": "lands the PR of a build with",
@@ -1169,9 +1154,9 @@
         "model": "bifrost.buildTools"
       },
       "kind": "sync",
-      "id": "1oa90zd"
+      "id": "1l583ip"
     },
-    "cxxje8": {
+    "n8dnsh": {
       "line": "solid",
       "technology": "Shell command",
       "title": "opens, closes and hands over the sessions with",
@@ -1182,9 +1167,9 @@
         "model": "bifrost.sessionTools"
       },
       "kind": "sync",
-      "id": "cxxje8"
+      "id": "n8dnsh"
     },
-    "8kpn6t": {
+    "1txn3l2": {
       "line": "solid",
       "technology": "Shell command",
       "title": "audits the agent docs and tidies the memory with",
@@ -1195,9 +1180,9 @@
         "model": "bifrost.docTools"
       },
       "kind": "sync",
-      "id": "8kpn6t"
+      "id": "1txn3l2"
     },
-    "11002x1": {
+    "r1oo90": {
       "line": "solid",
       "technology": "Shell command",
       "title": "drafts the changelog and the version of a release with",
@@ -1208,9 +1193,9 @@
         "model": "bifrost.releaseTools"
       },
       "kind": "sync",
-      "id": "11002x1"
+      "id": "r1oo90"
     },
-    "yhbt0h": {
+    "to3i92": {
       "line": "solid",
       "technology": "Shell command",
       "title": "binds, files, moves and closes the tickets with",
@@ -1221,9 +1206,9 @@
         "model": "alfred"
       },
       "kind": "sync",
-      "id": "yhbt0h"
+      "id": "to3i92"
     },
-    "llh18v": {
+    "4tg2um": {
       "line": "solid",
       "technology": "Shell command",
       "title": "opens, watches and merges the PRs with",
@@ -1234,9 +1219,9 @@
         "model": "ghx"
       },
       "kind": "sync",
-      "id": "llh18v"
+      "id": "4tg2um"
     },
-    "1i3i2di": {
+    "7cjndx": {
       "line": "solid",
       "technology": "Shell command",
       "title": "files and reads the EI tickets, and sends Slack and Jira text, with",
@@ -1247,9 +1232,9 @@
         "model": "frigg"
       },
       "kind": "sync",
-      "id": "1i3i2di"
+      "id": "7cjndx"
     },
-    "1rwkj5d": {
+    "1hzywsw": {
       "line": "solid",
       "technology": "Shell command",
       "title": "records and supersedes the ADRs with",
@@ -1260,9 +1245,9 @@
         "model": "atlas"
       },
       "kind": "sync",
-      "id": "1rwkj5d"
+      "id": "1hzywsw"
     },
-    "tz1yyy": {
+    "cwjbet": {
       "line": "solid",
       "technology": "Git, PR",
       "title": "buries retired code in",
@@ -1273,9 +1258,9 @@
         "model": "nastrond"
       },
       "kind": "sync",
-      "id": "tz1yyy"
+      "id": "cwjbet"
     },
-    "1vt4jbz": {
+    "ssq5z2": {
       "line": "solid",
       "technology": "Shell command, MCP",
       "title": "proposes, checks and accepts the C4 models with",
@@ -1286,9 +1271,9 @@
         "model": "floorplan"
       },
       "kind": "sync",
-      "id": "1vt4jbz"
+      "id": "ssq5z2"
     },
-    "zul564": {
+    "1cjxyde": {
       "line": "solid",
       "technology": "Shell command, MCP",
       "title": "asks the operator questions on the diagram with",
@@ -1299,9 +1284,9 @@
         "model": "sleipnir"
       },
       "kind": "sync",
-      "id": "zul564"
+      "id": "1cjxyde"
     },
-    "1wgpx26": {
+    "1hqtjz": {
       "line": "solid",
       "technology": "HTTPS (gh CLI)",
       "title": "reads the Actions costs and publishes the releases on",
@@ -1312,9 +1297,9 @@
         "model": "github"
       },
       "kind": "sync",
-      "id": "1wgpx26"
+      "id": "1hqtjz"
     },
-    "147bh1b": {
+    "wo7xbw": {
       "line": "solid",
       "technology": "File write",
       "title": "writes the ticket, run and log files to",
@@ -1325,9 +1310,9 @@
         "model": "bifrost.progressFiles"
       },
       "kind": "sync",
-      "id": "147bh1b"
+      "id": "wo7xbw"
     },
-    "1r30w34": {
+    "1enarox": {
       "line": "solid",
       "technology": "Shell command",
       "title": "binds, reads, moves and comments the tickets with",
@@ -1338,9 +1323,9 @@
         "model": "ticketctl"
       },
       "kind": "sync",
-      "id": "1r30w34"
+      "id": "1enarox"
     },
-    "1n414ke": {
+    "clfkxl": {
       "line": "solid",
       "technology": "Shell command",
       "title": "launches, watches, messages and stops the workers with",
@@ -1351,9 +1336,9 @@
         "model": "idun"
       },
       "kind": "sync",
-      "id": "1n414ke"
+      "id": "clfkxl"
     },
-    "5ch9ac": {
+    "rqamsl": {
       "line": "solid",
       "technology": "Child process",
       "title": "mirrors a run in a Slack List with",
@@ -1364,9 +1349,9 @@
         "model": "slackctl"
       },
       "kind": "sync",
-      "id": "5ch9ac"
+      "id": "rqamsl"
     },
-    "gqpken": {
+    "1s81wq4": {
       "line": "solid",
       "technology": "HTTPS (gh or ghx CLI)",
       "title": "opens, watches and merges the PRs on",
@@ -1377,9 +1362,9 @@
         "model": "github"
       },
       "kind": "sync",
-      "id": "gqpken"
+      "id": "1s81wq4"
     },
-    "1cxu9i": {
+    "zy3yqf": {
       "line": "solid",
       "technology": "Child process",
       "title": "runs the review panels and the jury on",
@@ -1390,9 +1375,9 @@
         "model": "aiClis"
       },
       "kind": "sync",
-      "id": "1cxu9i"
+      "id": "zy3yqf"
     },
-    "1bmlio1": {
+    "4snqm": {
       "line": "solid",
       "technology": "HTTPS (gh CLI)",
       "title": "posts the IaC review of a PR to",
@@ -1403,9 +1388,9 @@
         "model": "github"
       },
       "kind": "sync",
-      "id": "1bmlio1"
+      "id": "4snqm"
     },
-    "15bg38z": {
+    "l6qvw2": {
       "line": "solid",
       "technology": "File write",
       "title": "keeps the jury runs in",
@@ -1416,9 +1401,9 @@
         "model": "bifrost.toolState"
       },
       "kind": "sync",
-      "id": "15bg38z"
+      "id": "l6qvw2"
     },
-    "1o7gw95": {
+    "1owtba9": {
       "line": "solid",
       "technology": "HTTPS (gh CLI)",
       "title": "posts one anchored review of the findings to",
@@ -1429,9 +1414,9 @@
         "model": "github"
       },
       "kind": "sync",
-      "id": "1o7gw95"
+      "id": "1owtba9"
     },
-    "1x3k02o": {
+    "w166ap": {
       "line": "solid",
       "technology": "Git, HTTPS (gh CLI)",
       "title": "pushes the branch and opens the PR on",
@@ -1442,9 +1427,9 @@
         "model": "github"
       },
       "kind": "sync",
-      "id": "1x3k02o"
+      "id": "w166ap"
     },
-    "nvt7zy": {
+    "1vtbykd": {
       "line": "solid",
       "technology": "Child process",
       "title": "stamps the PR on the ticket with",
@@ -1455,9 +1440,9 @@
         "model": "alfred"
       },
       "kind": "sync",
-      "id": "nvt7zy"
+      "id": "1vtbykd"
     },
-    "m5ef5l": {
+    "1v9avh4": {
       "line": "solid",
       "technology": "File read and write",
       "title": "keeps the sessions, the handovers and the healer log in",
@@ -1468,9 +1453,9 @@
         "model": "bifrost.toolState"
       },
       "kind": "sync",
-      "id": "m5ef5l"
+      "id": "1v9avh4"
     },
-    "gtj7jh": {
+    "1r3tj6y": {
       "line": "solid",
       "technology": "HTTPS (gh CLI)",
       "title": "reads the PR of the branch from",
@@ -1481,9 +1466,9 @@
         "model": "github"
       },
       "kind": "sync",
-      "id": "gtj7jh"
+      "id": "1r3tj6y"
     },
-    "c7uo0j": {
+    "1ct20o6": {
       "line": "solid",
       "technology": "Child process",
       "title": "sends the summary of an audit with",
@@ -1491,12 +1476,12 @@
         "model": "bifrost.docTools"
       },
       "target": {
-        "model": "heimdall"
+        "model": "alfred"
       },
       "kind": "sync",
-      "id": "c7uo0j"
+      "id": "1ct20o6"
     },
-    "hcjg81": {
+    "r3y2qq": {
       "line": "solid",
       "technology": "Child process",
       "title": "tests the descriptions of the skills on",
@@ -1507,9 +1492,9 @@
         "model": "aiClis"
       },
       "kind": "sync",
-      "id": "hcjg81"
+      "id": "r3y2qq"
     },
-    "betsq3": {
+    "12mwvgq": {
       "line": "solid",
       "technology": "File write",
       "title": "keeps the ask-guard log in",
@@ -1520,9 +1505,9 @@
         "model": "bifrost.toolState"
       },
       "kind": "sync",
-      "id": "betsq3"
+      "id": "12mwvgq"
     },
-    "1pmysv3": {
+    "1jm4ms0": {
       "line": "solid",
       "technology": "Child process",
       "title": "triages the agent files of the PR with",
@@ -1533,9 +1518,9 @@
         "model": "bifrost.docTools"
       },
       "kind": "sync",
-      "id": "1pmysv3"
+      "id": "1jm4ms0"
     },
-    "w5rse9": {
+    "1f77se8": {
       "line": "solid",
       "technology": "HTTPS (gh CLI)",
       "title": "reads the head and the base of the PR from",
@@ -1546,9 +1531,9 @@
         "model": "github"
       },
       "kind": "sync",
-      "id": "w5rse9"
+      "id": "1f77se8"
     },
-    "1b5xxsv": {
+    "vc3jn9": {
       "line": "solid",
       "technology": "File read",
       "title": "reads the names of the fleet repos from",
@@ -1559,9 +1544,9 @@
         "model": "ecosystemVault"
       },
       "kind": "sync",
-      "id": "1b5xxsv"
+      "id": "vc3jn9"
     },
-    "lm3qmu": {
+    "1g5ah2v": {
       "line": "solid",
       "technology": "File read and write",
       "title": "keeps the turn count of the last ask of each session in",
@@ -1572,9 +1557,9 @@
         "model": "bifrost.toolState"
       },
       "kind": "sync",
-      "id": "lm3qmu"
+      "id": "1g5ah2v"
     },
-    "xwt0y": {
+    "cjykdt": {
       "line": "solid",
       "technology": "File read and write",
       "title": "reads each run and ticket from, and writes the settings to",
@@ -1585,9 +1570,9 @@
         "model": "bifrost.progressFiles"
       },
       "kind": "sync",
-      "id": "xwt0y"
+      "id": "cjykdt"
     },
-    "9c4uyv": {
+    "1vcn02u": {
       "line": "solid",
       "technology": "HTTPS (gh GraphQL)",
       "title": "reads the PRs, the Actions runs and the commits of a run from",
@@ -1598,9 +1583,9 @@
         "model": "github"
       },
       "kind": "sync",
-      "id": "9c4uyv"
+      "id": "1vcn02u"
     },
-    "1rkrvcq": {
+    "py4i2l": {
       "line": "solid",
       "technology": "Child process",
       "title": "reads the title of the epic from",
@@ -1611,9 +1596,9 @@
         "model": "ticketctl"
       },
       "kind": "sync",
-      "id": "1rkrvcq"
+      "id": "py4i2l"
     },
-    "1c65goz": {
+    "4che02": {
       "line": "solid",
       "technology": "Child process",
       "title": "brings a worker tab to the front with",
@@ -1624,7 +1609,7 @@
         "model": "muxControl"
       },
       "kind": "sync",
-      "id": "1c65goz"
+      "id": "4che02"
     }
   },
   "globals": {
@@ -2530,7 +2515,7 @@
           },
           "parent": "@gr1",
           "relations": [
-            "1pmysv3"
+            "1jm4ms0"
           ],
           "color": "gray",
           "line": "solid",
@@ -2582,11 +2567,11 @@
           }
         ]
       },
-      "hash": "dpRSfETLjj_jE35CHnkvY9gOMfPKpI6lLwVFpWAV7Wk",
+      "hash": "hZ8zp98-fb0MMxb-aKkeybaANFEauwHb02B0pXqYPdU",
       "bounds": {
         "x": 0,
         "y": 0,
-        "width": 6340,
+        "width": 5910,
         "height": 864
       },
       "nodes": [
@@ -2613,7 +2598,7 @@
           "tags": [],
           "notation": "Person",
           "kind": "person",
-          "x": 2795,
+          "x": 2580,
           "y": 0,
           "width": 320,
           "height": 180,
@@ -2647,7 +2632,7 @@
           "tags": [],
           "notation": "Person",
           "kind": "person",
-          "x": 3225,
+          "x": 3010,
           "y": 0,
           "width": 320,
           "height": 180,
@@ -2676,7 +2661,6 @@
             "1b62agg",
             "17ox128",
             "17oamd2",
-            "bysdip",
             "1jt5882",
             "17d1xjq",
             "1e14fjf",
@@ -2699,7 +2683,7 @@
           "notation": "Software System",
           "kind": "softwareSystem",
           "navigateTo": "containers",
-          "x": 3010,
+          "x": 2795,
           "y": 342,
           "width": 320,
           "height": 180,
@@ -3007,43 +2991,6 @@
           }
         },
         {
-          "id": "heimdall",
-          "parent": null,
-          "level": 0,
-          "children": [],
-          "inEdges": [
-            "bysdip"
-          ],
-          "outEdges": [],
-          "title": "Heimdall",
-          "modelRef": "heimdall",
-          "shape": "rectangle",
-          "color": "c4-external",
-          "style": {
-            "opacity": 15,
-            "size": "md"
-          },
-          "description": {
-            "txt": "Sends a push from the Mac to the iPhone, the iPad and the Watch of the operator."
-          },
-          "tags": [],
-          "metadata": {
-            "fleetRepo": "heimdall"
-          },
-          "notation": "Software System (external)",
-          "kind": "externalSystem",
-          "x": 3440,
-          "y": 684,
-          "width": 320,
-          "height": 180,
-          "labelBBox": {
-            "x": 18,
-            "y": 56,
-            "width": 284,
-            "height": 65
-          }
-        },
-        {
           "id": "nastrond",
           "parent": null,
           "level": 0,
@@ -3069,7 +3016,7 @@
           },
           "notation": "Software System (external)",
           "kind": "externalSystem",
-          "x": 3870,
+          "x": 3440,
           "y": 684,
           "width": 320,
           "height": 180,
@@ -3106,7 +3053,7 @@
           },
           "notation": "Software System (external)",
           "kind": "externalSystem",
-          "x": 4300,
+          "x": 3870,
           "y": 684,
           "width": 320,
           "height": 180,
@@ -3143,7 +3090,7 @@
           },
           "notation": "Software System (external)",
           "kind": "externalSystem",
-          "x": 4730,
+          "x": 4300,
           "y": 684,
           "width": 320,
           "height": 180,
@@ -3178,7 +3125,7 @@
           "tags": [],
           "notation": "Software System (external)",
           "kind": "externalSystem",
-          "x": 5160,
+          "x": 4730,
           "y": 684,
           "width": 320,
           "height": 180,
@@ -3212,7 +3159,7 @@
           "tags": [],
           "notation": "Software System (external)",
           "kind": "externalSystem",
-          "x": 5590,
+          "x": 5160,
           "y": 684,
           "width": 320,
           "height": 180,
@@ -3246,7 +3193,7 @@
           "tags": [],
           "notation": "Software System (external)",
           "kind": "externalSystem",
-          "x": 6020,
+          "x": 5590,
           "y": 684,
           "width": 320,
           "height": 180,
@@ -3266,46 +3213,46 @@
           "label": "starts skills, watches the runs\nand answers questions with",
           "points": [
             [
-              2994,
+              2779,
               180
             ],
             [
-              3010,
+              2795,
               213
             ],
             [
-              3029,
+              2814,
               250
             ],
             [
-              3050,
+              2835,
               282
             ],
             [
-              3061,
+              2846,
               299
             ],
             [
-              3074,
+              2859,
               317
             ],
             [
-              3087,
+              2872,
               334
             ]
           ],
           "labelBBox": {
-            "x": 3050,
+            "x": 2835,
             "y": 240,
             "width": 198,
             "height": 42
           },
           "parent": null,
           "relations": [
-            "1jgl3rr",
-            "try874",
-            "178rs85",
-            "1cay404"
+            "1nb7wrc",
+            "1h6wv5",
+            "4rikpb",
+            "1l02ked"
           ],
           "color": "gray",
           "line": "solid",
@@ -3320,49 +3267,49 @@
           "label": "follows the skills\nand runs the tools of",
           "points": [
             [
-              3334,
+              3119,
               180
             ],
             [
-              3314,
+              3099,
               212
             ],
             [
-              3292,
+              3077,
               249
             ],
             [
-              3271,
+              3056,
               282
             ],
             [
-              3260,
+              3045,
               299
             ],
             [
-              3249,
+              3034,
               317
             ],
             [
-              3237,
+              3022,
               334
             ]
           ],
           "labelBBox": {
-            "x": 3297,
+            "x": 3082,
             "y": 240,
             "width": 141,
             "height": 42
           },
           "parent": null,
           "relations": [
-            "1szvstj",
-            "1kfbyc0",
-            "10psi0m",
-            "10dseux",
-            "ev6kut",
-            "dffv1v",
-            "192f3xw"
+            "1uf1i6c",
+            "bhv15d",
+            "1dd83yp",
+            "1dtxxw8",
+            "1lophyu",
+            "mef5w2",
+            "196f02j"
           ],
           "color": "gray",
           "line": "solid",
@@ -3377,19 +3324,19 @@
           "label": "binds, files and closes\nthe tickets with",
           "points": [
             [
-              3010,
-              435
+              2795,
+              437
             ],
             [
-              2633,
-              442
+              2442,
+              446
             ],
             [
-              1657,
-              470
+              1571,
+              479
             ],
             [
-              850,
+              849,
               582
             ],
             [
@@ -3418,15 +3365,16 @@
             ]
           ],
           "labelBBox": {
-            "x": 850,
+            "x": 849,
             "y": 582,
             "width": 150,
             "height": 42
           },
           "parent": null,
           "relations": [
-            "yhbt0h",
-            "nvt7zy"
+            "to3i92",
+            "1vtbykd",
+            "1ct20o6"
           ],
           "color": "gray",
           "line": "solid",
@@ -3442,28 +3390,28 @@
           "label": "brings a worker tab\nto the front with",
           "points": [
             [
-              3010,
-              439
+              2795,
+              440
             ],
             [
-              2685,
-              452
+              2494,
+              455
             ],
             [
-              1921,
-              490
+              1825,
+              496
             ],
             [
-              1287,
+              1267,
               582
             ],
             [
-              1070,
-              613
+              1059,
+              614
             ],
             [
-              1014,
-              619
+              1006,
+              621
             ],
             [
               805,
@@ -3478,19 +3426,19 @@
               694
             ],
             [
-              759,
+              760,
               700
             ]
           ],
           "labelBBox": {
-            "x": 1288,
+            "x": 1268,
             "y": 582,
             "width": 133,
             "height": 42
           },
           "parent": null,
           "relations": [
-            "1c65goz"
+            "4che02"
           ],
           "color": "gray",
           "line": "solid",
@@ -3506,28 +3454,28 @@
           "label": "launches, watches, messages\nand stops the workers with",
           "points": [
             [
-              3010,
-              442
+              2795,
+              443
             ],
             [
-              2736,
-              460
+              2544,
+              461
             ],
             [
-              2160,
-              503
+              2042,
+              504
             ],
             [
-              1679,
+              1623,
               582
             ],
             [
-              1479,
+              1448,
               615
             ],
             [
-              1428,
-              622
+              1404,
+              627
             ],
             [
               1235,
@@ -3539,7 +3487,7 @@
             ],
             [
               1205,
-              694
+              695
             ],
             [
               1189,
@@ -3547,14 +3495,14 @@
             ]
           ],
           "labelBBox": {
-            "x": 1679,
+            "x": 1623,
             "y": 582,
             "width": 198,
             "height": 42
           },
           "parent": null,
           "relations": [
-            "1n414ke"
+            "clfkxl"
           ],
           "color": "gray",
           "line": "solid",
@@ -3570,16 +3518,28 @@
           "label": "opens, watches and\nmerges the PRs with",
           "points": [
             [
-              3010,
-              443
+              2795,
+              452
             ],
             [
-              2731,
-              465
+              2607,
+              476
             ],
             [
-              2139,
-              526
+              2284,
+              521
+            ],
+            [
+              2012,
+              582
+            ],
+            [
+              1855,
+              617
+            ],
+            [
+              1817,
+              631
             ],
             [
               1665,
@@ -3591,22 +3551,22 @@
             ],
             [
               1635,
-              694
+              695
             ],
             [
               1619,
-              700
+              701
             ]
           ],
           "labelBBox": {
-            "x": 2028,
+            "x": 2013,
             "y": 582,
             "width": 141,
             "height": 42
           },
           "parent": null,
           "relations": [
-            "llh18v"
+            "4tg2um"
           ],
           "color": "gray",
           "line": "solid",
@@ -3622,56 +3582,44 @@
           "label": "binds, reads, moves and\ncomments the tickets with",
           "points": [
             [
-              3010,
-              452
+              2795,
+              458
             ],
             [
-              2843,
-              475
+              2657,
+              482
             ],
             [
-              2574,
-              517
+              2453,
+              523
             ],
             [
-              2349,
+              2282,
               582
             ],
             [
-              2232,
-              616
+              2203,
+              609
             ],
             [
-              2208,
-              638
-            ],
-            [
-              2095,
-              684
-            ],
-            [
-              2080,
-              690
-            ],
-            [
-              2065,
-              696
+              2120,
+              647
             ],
             [
               2049,
-              703
+              682
             ]
           ],
           "labelBBox": {
-            "x": 2350,
+            "x": 2283,
             "y": 582,
             "width": 179,
             "height": 42
           },
           "parent": null,
           "relations": [
-            "1r30w34",
-            "1rkrvcq"
+            "1enarox",
+            "py4i2l"
           ],
           "color": "gray",
           "line": "solid",
@@ -3687,43 +3635,43 @@
           "label": "mirrors a run in a Slack List with",
           "points": [
             [
-              3010,
-              467
+              2795,
+              479
             ],
             [
-              2903,
-              492
+              2719,
+              504
             ],
             [
-              2760,
-              531
+              2628,
+              539
             ],
             [
-              2640,
+              2552,
               582
             ],
             [
-              2577,
+              2505,
               609
             ],
             [
-              2511,
-              645
+              2457,
+              644
             ],
             [
-              2455,
-              679
+              2416,
+              678
             ]
           ],
           "labelBBox": {
-            "x": 2640,
+            "x": 2552,
             "y": 591,
             "width": 212,
             "height": 25
           },
           "parent": null,
           "relations": [
-            "5ch9ac"
+            "rqamsl"
           ],
           "color": "gray",
           "line": "solid",
@@ -3739,43 +3687,43 @@
           "label": "files and reads the EI tickets, and\nsends Slack and Jira text, with",
           "points": [
             [
-              3010,
-              520
+              2859,
+              522
             ],
             [
-              2980,
-              539
+              2842,
+              541
             ],
             [
-              2949,
-              560
+              2825,
+              561
             ],
             [
-              2922,
+              2812,
               582
             ],
             [
-              2887,
+              2794,
               610
             ],
             [
-              2852,
-              645
+              2780,
+              644
             ],
             [
-              2822,
-              677
+              2769,
+              674
             ]
           ],
           "labelBBox": {
-            "x": 2923,
+            "x": 2813,
             "y": 582,
             "width": 221,
             "height": 42
           },
           "parent": null,
           "relations": [
-            "1i3i2di"
+            "7cjndx"
           ],
           "color": "gray",
           "line": "solid",
@@ -3791,83 +3739,43 @@
           "label": "records and supersedes\nthe ADRs with",
           "points": [
             [
-              3170,
+              3016,
               522
             ],
             [
-              3170,
-              568
+              3030,
+              542
             ],
             [
-              3170,
-              626
+              3044,
+              562
             ],
             [
-              3170,
-              674
+              3056,
+              582
+            ],
+            [
+              3075,
+              612
+            ],
+            [
+              3095,
+              645
+            ],
+            [
+              3113,
+              676
             ]
           ],
           "labelBBox": {
-            "x": 3171,
+            "x": 3082,
             "y": 582,
             "width": 163,
             "height": 42
           },
           "parent": null,
           "relations": [
-            "1rwkj5d"
-          ],
-          "color": "gray",
-          "line": "solid",
-          "head": "normal",
-          "technology": "",
-          "kind": "sync",
-          "isCustomized": true
-        },
-        {
-          "id": "bysdip",
-          "source": "bifrost",
-          "target": "heimdall",
-          "label": "sends the summary\nof an audit with",
-          "points": [
-            [
-              3284,
-              522
-            ],
-            [
-              3309,
-              542
-            ],
-            [
-              3335,
-              563
-            ],
-            [
-              3360,
-              582
-            ],
-            [
-              3399,
-              613
-            ],
-            [
-              3442,
-              647
-            ],
-            [
-              3481,
-              678
-            ]
-          ],
-          "labelBBox": {
-            "x": 3413,
-            "y": 582,
-            "width": 136,
-            "height": 42
-          },
-          "parent": null,
-          "relations": [
-            "c7uo0j"
+            "1hzywsw"
           ],
           "color": "gray",
           "line": "solid",
@@ -3883,43 +3791,43 @@
           "label": "buries retired code in",
           "points": [
             [
-              3330,
-              490
+              3115,
+              505
             ],
             [
-              3405,
-              517
+              3166,
+              528
             ],
             [
-              3495,
-              550
+              3222,
+              556
             ],
             [
-              3576,
+              3272,
               582
             ],
             [
-              3671,
-              619
+              3329,
+              612
             ],
             [
-              3776,
-              663
+              3391,
+              647
             ],
             [
-              3861,
-              700
+              3445,
+              679
             ]
           ],
           "labelBBox": {
-            "x": 3676,
+            "x": 3345,
             "y": 591,
             "width": 146,
             "height": 25
           },
           "parent": null,
           "relations": [
-            "tz1yyy"
+            "cwjbet"
           ],
           "color": "gray",
           "line": "solid",
@@ -3935,16 +3843,80 @@
           "label": "proposes, checks and\naccepts the C4 models with",
           "points": [
             [
-              3330,
-              461
+              3115,
+              472
             ],
             [
-              3542,
+              3228,
               500
             ],
             [
-              3927,
-              578
+              3383,
+              541
+            ],
+            [
+              3518,
+              582
+            ],
+            [
+              3652,
+              623
+            ],
+            [
+              3684,
+              635
+            ],
+            [
+              3815,
+              684
+            ],
+            [
+              3830,
+              690
+            ],
+            [
+              3845,
+              696
+            ],
+            [
+              3861,
+              702
+            ]
+          ],
+          "labelBBox": {
+            "x": 3648,
+            "y": 582,
+            "width": 186,
+            "height": 42
+          },
+          "parent": null,
+          "relations": [
+            "ssq5z2"
+          ],
+          "color": "gray",
+          "line": "solid",
+          "head": "normal",
+          "technology": "",
+          "kind": "sync",
+          "isCustomized": true
+        },
+        {
+          "id": "1e14fjf",
+          "source": "bifrost",
+          "target": "sleipnir",
+          "label": "asks the operator questions\non the diagram with",
+          "points": [
+            [
+              3115,
+              450
+            ],
+            [
+              3362,
+              480
+            ],
+            [
+              3850,
+              551
             ],
             [
               4245,
@@ -3964,14 +3936,14 @@
             ]
           ],
           "labelBBox": {
-            "x": 4043,
+            "x": 4040,
             "y": 582,
-            "width": 186,
+            "width": 187,
             "height": 42
           },
           "parent": null,
           "relations": [
-            "1vt4jbz"
+            "1cjxyde"
           ],
           "color": "gray",
           "line": "solid",
@@ -3981,22 +3953,22 @@
           "isCustomized": true
         },
         {
-          "id": "1e14fjf",
+          "id": "m2zguw",
           "source": "bifrost",
-          "target": "sleipnir",
-          "label": "asks the operator questions\non the diagram with",
+          "target": "github",
+          "label": "opens, reviews and reads the\nPRs, runs and releases on",
           "points": [
             [
-              3330,
-              444
+              3115,
+              438
             ],
             [
-              3609,
-              466
+              3424,
+              453
             ],
             [
-              4201,
-              529
+              4121,
+              504
             ],
             [
               4675,
@@ -4016,51 +3988,58 @@
             ]
           ],
           "labelBBox": {
-            "x": 4436,
+            "x": 4449,
             "y": 582,
-            "width": 187,
+            "width": 195,
             "height": 42
           },
           "parent": null,
           "relations": [
-            "zul564"
+            "1hqtjz",
+            "1s81wq4",
+            "4snqm",
+            "1owtba9",
+            "w166ap",
+            "1r3tj6y",
+            "1f77se8",
+            "1vcn02u"
           ],
           "color": "gray",
           "line": "solid",
           "head": "normal",
-          "technology": "",
           "kind": "sync",
+          "technology": "",
           "isCustomized": true
         },
         {
-          "id": "m2zguw",
+          "id": "kupr40",
           "source": "bifrost",
-          "target": "github",
-          "label": "opens, reviews and reads the\nPRs, runs and releases on",
+          "target": "aiClis",
+          "label": "runs the reviews and the jury on",
           "points": [
             [
-              3330,
-              443
+              3115,
+              439
             ],
             [
-              3602,
-              461
+              3419,
+              453
             ],
             [
-              4172,
-              505
+              4102,
+              491
             ],
             [
-              4649,
+              4670,
               582
             ],
             [
-              4854,
-              615
+              4866,
+              613
             ],
             [
-              4907,
-              621
+              4916,
+              623
             ],
             [
               5105,
@@ -4080,58 +4059,52 @@
             ]
           ],
           "labelBBox": {
-            "x": 4888,
-            "y": 582,
-            "width": 195,
-            "height": 42
+            "x": 4898,
+            "y": 591,
+            "width": 213,
+            "height": 25
           },
           "parent": null,
           "relations": [
-            "1wgpx26",
-            "gqpken",
-            "1bmlio1",
-            "1o7gw95",
-            "1x3k02o",
-            "gtj7jh",
-            "w5rse9",
-            "9c4uyv"
+            "zy3yqf",
+            "r3y2qq"
           ],
           "color": "gray",
           "line": "solid",
           "head": "normal",
-          "kind": "sync",
           "technology": "",
+          "kind": "sync",
           "isCustomized": true
         },
         {
-          "id": "kupr40",
+          "id": "dp3w0b",
           "source": "bifrost",
-          "target": "aiClis",
-          "label": "runs the reviews and the jury on",
+          "target": "ecosystemVault",
+          "label": "reads the names of\nthe fleet repos from",
           "points": [
             [
-              3330,
-              437
+              3115,
+              434
             ],
             [
-              3663,
-              446
+              3477,
+              438
             ],
             [
-              4454,
-              479
+              4387,
+              461
             ],
             [
-              5109,
+              5137,
               582
             ],
             [
-              5301,
-              612
+              5317,
+              611
             ],
             [
-              5350,
-              624
+              5362,
+              626
             ],
             [
               5535,
@@ -4151,79 +4124,14 @@
             ]
           ],
           "labelBBox": {
-            "x": 5332,
-            "y": 591,
-            "width": 213,
-            "height": 25
-          },
-          "parent": null,
-          "relations": [
-            "1cxu9i",
-            "hcjg81"
-          ],
-          "color": "gray",
-          "line": "solid",
-          "head": "normal",
-          "technology": "",
-          "kind": "sync",
-          "isCustomized": true
-        },
-        {
-          "id": "dp3w0b",
-          "source": "bifrost",
-          "target": "ecosystemVault",
-          "label": "reads the names of\nthe fleet repos from",
-          "points": [
-            [
-              3330,
-              432
-            ],
-            [
-              3717,
-              433
-            ],
-            [
-              4735,
-              449
-            ],
-            [
-              5572,
-              582
-            ],
-            [
-              5750,
-              610
-            ],
-            [
-              5794,
-              627
-            ],
-            [
-              5965,
-              684
-            ],
-            [
-              5980,
-              689
-            ],
-            [
-              5995,
-              695
-            ],
-            [
-              6011,
-              700
-            ]
-          ],
-          "labelBBox": {
-            "x": 5778,
+            "x": 5339,
             "y": 582,
             "width": 137,
             "height": 42
           },
           "parent": null,
           "relations": [
-            "1b5xxsv"
+            "vc3jn9"
           ],
           "color": "gray",
           "line": "solid",
@@ -5125,7 +5033,7 @@
           },
           "parent": null,
           "relations": [
-            "1jgl3rr"
+            "1nb7wrc"
           ],
           "color": "gray",
           "line": "solid",
@@ -5163,7 +5071,7 @@
           },
           "parent": null,
           "relations": [
-            "1szvstj"
+            "1uf1i6c"
           ],
           "color": "gray",
           "line": "solid",
@@ -5213,7 +5121,7 @@
           },
           "parent": null,
           "relations": [
-            "try874"
+            "1h6wv5"
           ],
           "color": "gray",
           "line": "solid",
@@ -5263,7 +5171,7 @@
           },
           "parent": null,
           "relations": [
-            "1kfbyc0"
+            "bhv15d"
           ],
           "color": "gray",
           "line": "solid",
@@ -5301,7 +5209,7 @@
           },
           "parent": null,
           "relations": [
-            "178rs85"
+            "4rikpb"
           ],
           "color": "gray",
           "line": "solid",
@@ -5351,7 +5259,7 @@
           },
           "parent": null,
           "relations": [
-            "1cay404"
+            "1l02ked"
           ],
           "color": "gray",
           "line": "solid",
@@ -5425,7 +5333,7 @@
           },
           "parent": null,
           "relations": [
-            "10dseux"
+            "1dtxxw8"
           ],
           "color": "gray",
           "line": "solid",
@@ -5487,7 +5395,7 @@
           },
           "parent": null,
           "relations": [
-            "147bh1b"
+            "wo7xbw"
           ],
           "color": "gray",
           "line": "solid",
@@ -5538,7 +5446,7 @@
           },
           "parent": null,
           "relations": [
-            "xwt0y"
+            "cjykdt"
           ],
           "color": "gray",
           "line": "solid",
@@ -5589,7 +5497,7 @@
           },
           "parent": null,
           "relations": [
-            "yhbt0h"
+            "to3i92"
           ],
           "color": "gray",
           "line": "solid",
@@ -5652,7 +5560,7 @@
           },
           "parent": null,
           "relations": [
-            "1r30w34"
+            "1enarox"
           ],
           "color": "gray",
           "line": "solid",
@@ -5703,7 +5611,7 @@
           },
           "parent": null,
           "relations": [
-            "1rkrvcq"
+            "py4i2l"
           ],
           "color": "gray",
           "line": "solid",
@@ -5754,7 +5662,7 @@
           },
           "parent": null,
           "relations": [
-            "5ch9ac"
+            "rqamsl"
           ],
           "color": "gray",
           "line": "solid",
@@ -5805,7 +5713,7 @@
           },
           "parent": null,
           "relations": [
-            "1c65goz"
+            "4che02"
           ],
           "color": "gray",
           "line": "solid",
@@ -5856,7 +5764,7 @@
           },
           "parent": null,
           "relations": [
-            "1n414ke"
+            "clfkxl"
           ],
           "color": "gray",
           "line": "solid",
@@ -5907,7 +5815,7 @@
           },
           "parent": null,
           "relations": [
-            "llh18v"
+            "4tg2um"
           ],
           "color": "gray",
           "line": "solid",
@@ -5970,7 +5878,7 @@
           },
           "parent": null,
           "relations": [
-            "1i3i2di"
+            "7cjndx"
           ],
           "color": "gray",
           "line": "solid",
@@ -6021,7 +5929,7 @@
           },
           "parent": null,
           "relations": [
-            "1rwkj5d"
+            "1hzywsw"
           ],
           "color": "gray",
           "line": "solid",
@@ -6072,7 +5980,7 @@
           },
           "parent": null,
           "relations": [
-            "tz1yyy"
+            "cwjbet"
           ],
           "color": "gray",
           "line": "solid",
@@ -6123,7 +6031,7 @@
           },
           "parent": null,
           "relations": [
-            "1vt4jbz"
+            "ssq5z2"
           ],
           "color": "gray",
           "line": "solid",
@@ -6162,7 +6070,7 @@
           },
           "parent": null,
           "relations": [
-            "zul564"
+            "1cjxyde"
           ],
           "color": "gray",
           "line": "solid",
@@ -6225,7 +6133,7 @@
           },
           "parent": null,
           "relations": [
-            "1wgpx26"
+            "1hqtjz"
           ],
           "color": "gray",
           "line": "solid",
@@ -6276,7 +6184,7 @@
           },
           "parent": null,
           "relations": [
-            "gqpken"
+            "1s81wq4"
           ],
           "color": "gray",
           "line": "solid",
@@ -6351,7 +6259,7 @@
           },
           "parent": null,
           "relations": [
-            "9c4uyv"
+            "1vcn02u"
           ],
           "color": "gray",
           "line": "solid",
@@ -6412,11 +6320,11 @@
           }
         ]
       },
-      "hash": "C4M_Ll2QVXDXeOqW8D7n9Q1RoTFfBp0oNKfYpj4wJSU",
+      "hash": "xhHTkk5WZymuU1kIq1UyrNNw4F8D4KGl0pmy-80w3CY",
       "bounds": {
         "x": 0,
         "y": 0,
-        "width": 4409,
+        "width": 4151,
         "height": 1236
       },
       "nodes": [
@@ -6447,7 +6355,7 @@
           "tags": [],
           "notation": "Person",
           "kind": "person",
-          "x": 3100,
+          "x": 1895,
           "y": 0,
           "width": 320,
           "height": 180,
@@ -6506,7 +6414,7 @@
               "title": "code: standards/"
             }
           ],
-          "x": 1736,
+          "x": 1895,
           "y": 342,
           "width": 320,
           "height": 180,
@@ -6561,7 +6469,7 @@
               "title": "code: tools/review_post_lib.ts"
             }
           ],
-          "x": 549,
+          "x": 0,
           "y": 342,
           "width": 320,
           "height": 180,
@@ -6610,7 +6518,7 @@
               "title": "code: tools/rules_gate_hook.ts"
             }
           ],
-          "x": 3100,
+          "x": 768,
           "y": 342,
           "width": 320,
           "height": 180,
@@ -6665,7 +6573,7 @@
               "title": "code: tools/fact_routing_hook_lib.ts"
             }
           ],
-          "x": 4049,
+          "x": 3118,
           "y": 342,
           "width": 320,
           "height": 180,
@@ -6720,7 +6628,7 @@
               "title": "code: tools/tell_on_stop_hook_lib.ts"
             }
           ],
-          "x": 3659,
+          "x": 3831,
           "y": 697,
           "width": 320,
           "height": 180,
@@ -6792,7 +6700,7 @@
               "title": "code: tools/refactor_planner.ts"
             }
           ],
-          "x": 2670,
+          "x": 2971,
           "y": 697,
           "width": 320,
           "height": 180,
@@ -6863,7 +6771,7 @@
               "title": "code: tools/validation_gate.ts"
             }
           ],
-          "x": 598,
+          "x": 876,
           "y": 697,
           "width": 320,
           "height": 180,
@@ -6969,7 +6877,7 @@
               "title": "code: tools/stark_session.ts"
             }
           ],
-          "x": 1863,
+          "x": 2111,
           "y": 697,
           "width": 320,
           "height": 180,
@@ -7022,7 +6930,7 @@
               "title": "code: tools/release_version_bump.ts"
             }
           ],
-          "x": 1433,
+          "x": 2541,
           "y": 697,
           "width": 320,
           "height": 180,
@@ -7045,7 +6953,7 @@
           "outEdges": [
             "11veaw6",
             "1i2t85p",
-            "1ve7zng"
+            "1i9ke6g"
           ],
           "title": "Agent-doc tools",
           "modelRef": "bifrost.docTools",
@@ -7110,7 +7018,7 @@
               "title": "code: tools/skill_optimize.ts"
             }
           ],
-          "x": 3100,
+          "x": 1681,
           "y": 697,
           "width": 320,
           "height": 180,
@@ -7144,7 +7052,7 @@
           "tags": [],
           "notation": "Software System (external)",
           "kind": "externalSystem",
-          "x": 4089,
+          "x": 3401,
           "y": 697,
           "width": 320,
           "height": 180,
@@ -7152,44 +7060,6 @@
             "x": 22,
             "y": 47,
             "width": 277,
-            "height": 83
-          }
-        },
-        {
-          "id": "alfred",
-          "parent": null,
-          "level": 0,
-          "children": [],
-          "inEdges": [
-            "1dp5349",
-            "dfek5y"
-          ],
-          "outEdges": [],
-          "title": "alfred",
-          "modelRef": "alfred",
-          "shape": "rectangle",
-          "color": "c4-external",
-          "style": {
-            "opacity": 15,
-            "size": "md"
-          },
-          "description": {
-            "txt": "The ticket CLI of the fleet: binds a ticket to a session, and reads, files and moves the ClickUp tickets."
-          },
-          "tags": [],
-          "metadata": {
-            "fleetRepo": "odin"
-          },
-          "notation": "Software System (external)",
-          "kind": "externalSystem",
-          "x": 272,
-          "y": 1054,
-          "width": 320,
-          "height": 180,
-          "labelBBox": {
-            "x": 18,
-            "y": 47,
-            "width": 283,
             "height": 83
           }
         },
@@ -7222,14 +7092,14 @@
           "tags": [],
           "notation": "Software System (external)",
           "kind": "externalSystem",
-          "x": 1131,
+          "x": 522,
           "y": 1054,
           "width": 320,
           "height": 180,
           "labelBBox": {
-            "x": 45,
+            "x": 44,
             "y": 38,
-            "width": 261,
+            "width": 262,
             "height": 101
           }
         },
@@ -7260,7 +7130,7 @@
           "notation": "Container: Database",
           "technology": "JSON and JSON Lines files",
           "kind": "database",
-          "x": 3052,
+          "x": 3226,
           "y": 1052,
           "width": 320,
           "height": 184,
@@ -7295,7 +7165,7 @@
           "tags": [],
           "notation": "Software System (external)",
           "kind": "externalSystem",
-          "x": 2566,
+          "x": 2215,
           "y": 1054,
           "width": 320,
           "height": 180,
@@ -7307,16 +7177,18 @@
           }
         },
         {
-          "id": "heimdall",
+          "id": "alfred",
           "parent": null,
           "level": 0,
           "children": [],
           "inEdges": [
-            "1ve7zng"
+            "1dp5349",
+            "dfek5y",
+            "1i9ke6g"
           ],
           "outEdges": [],
-          "title": "Heimdall",
-          "modelRef": "heimdall",
+          "title": "alfred",
+          "modelRef": "alfred",
           "shape": "rectangle",
           "color": "c4-external",
           "style": {
@@ -7324,23 +7196,23 @@
             "size": "md"
           },
           "description": {
-            "txt": "Sends a push from the Mac to the iPhone, the iPad and the Watch of the operator."
+            "txt": "The ticket CLI of the fleet: binds a ticket to a session, and reads, files and moves the ClickUp tickets."
           },
           "tags": [],
           "metadata": {
-            "fleetRepo": "heimdall"
+            "fleetRepo": "odin"
           },
           "notation": "Software System (external)",
           "kind": "externalSystem",
-          "x": 3538,
+          "x": 1175,
           "y": 1054,
           "width": 320,
           "height": 180,
           "labelBBox": {
             "x": 18,
-            "y": 56,
-            "width": 284,
-            "height": 65
+            "y": 47,
+            "width": 283,
+            "height": 83
           }
         }
       ],
@@ -7352,31 +7224,31 @@
           "label": "loads and follows the skills of",
           "points": [
             [
-              3100,
-              131
+              2055,
+              180
             ],
             [
-              2841,
-              195
+              2055,
+              226
             ],
             [
-              2332,
-              322
+              2055,
+              284
             ],
             [
-              2066,
-              389
+              2055,
+              332
             ]
           ],
           "labelBBox": {
-            "x": 2660,
+            "x": 2056,
             "y": 249,
             "width": 197,
             "height": 25
           },
           "parent": null,
           "relations": [
-            "1szvstj"
+            "1uf1i6c"
           ],
           "color": "gray",
           "line": "solid",
@@ -7390,55 +7262,43 @@
           "label": "runs the multi-agent reviews, the\nrefactor plans and the jury with",
           "points": [
             [
-              1997,
-              522
+              2215,
+              463
             ],
             [
-              2054,
-              570
+              2342,
+              488
             ],
             [
-              2121,
-              622
+              2523,
+              530
             ],
             [
-              2155,
-              637
+              2677,
+              582
             ],
             [
-              2333,
-              713
+              2774,
+              615
             ],
             [
-              2399,
-              650
+              2878,
+              661
             ],
             [
-              2587,
-              697
-            ],
-            [
-              2611,
-              703
-            ],
-            [
-              2636,
-              711
-            ],
-            [
-              2661,
-              719
+              2962,
+              701
             ]
           ],
           "labelBBox": {
-            "x": 2155,
+            "x": 2817,
             "y": 583,
             "width": 220,
             "height": 55
           },
           "parent": null,
           "relations": [
-            "ovbhfc"
+            "atmo2h"
           ],
           "color": "gray",
           "line": "solid",
@@ -7453,31 +7313,31 @@
           "label": "posts the findings of\na code review with",
           "points": [
             [
-              3101,
-              112
+              1895,
+              120
             ],
             [
-              2646,
-              173
+              1541,
+              183
             ],
             [
-              1347,
-              346
+              694,
+              335
             ],
             [
-              879,
-              408
+              330,
+              400
             ]
           ],
           "labelBBox": {
-            "x": 2138,
+            "x": 1222,
             "y": 240,
             "width": 139,
             "height": 42
           },
           "parent": null,
           "relations": [
-            "10psi0m"
+            "1dd83yp"
           ],
           "color": "gray",
           "line": "solid",
@@ -7491,43 +7351,43 @@
           "label": "lands the PR of a build with",
           "points": [
             [
-              1736,
-              439
+              1895,
+              443
             ],
             [
-              1484,
-              452
+              1668,
+              459
             ],
             [
-              1009,
-              488
+              1267,
+              500
             ],
             [
-              872,
+              1150,
               582
             ],
             [
-              835,
-              607
+              1113,
+              608
             ],
             [
-              809,
+              1087,
               649
             ],
             [
-              791,
+              1069,
               688
             ]
           ],
           "labelBBox": {
-            "x": 873,
+            "x": 1151,
             "y": 591,
             "width": 183,
             "height": 38
           },
           "parent": null,
           "relations": [
-            "1oa90zd"
+            "1l583ip"
           ],
           "color": "gray",
           "line": "solid",
@@ -7542,43 +7402,31 @@
           "label": "opens, closes and hands\nover the sessions with",
           "points": [
             [
-              1868,
+              2109,
               522
             ],
             [
-              1861,
-              559
+              2140,
+              572
             ],
             [
-              1859,
-              601
+              2179,
+              636
             ],
             [
-              1874,
-              637
-            ],
-            [
-              1882,
-              656
-            ],
-            [
-              1893,
-              673
-            ],
-            [
-              1906,
-              689
+              2211,
+              688
             ]
           ],
           "labelBBox": {
-            "x": 1874,
+            "x": 2176,
             "y": 583,
             "width": 166,
             "height": 55
           },
           "parent": null,
           "relations": [
-            "cxxje8"
+            "n8dnsh"
           ],
           "color": "gray",
           "line": "solid",
@@ -7593,43 +7441,43 @@
           "label": "audits the agent docs and\ntidies the memory with",
           "points": [
             [
-              2056,
-              461
+              1968,
+              522
             ],
             [
-              2280,
-              502
+              1952,
+              541
             ],
             [
-              2699,
-              586
+              1937,
+              561
             ],
             [
-              3045,
-              697
+              1924,
+              582
             ],
             [
-              3060,
-              702
+              1904,
+              615
             ],
             [
-              3076,
-              707
+              1887,
+              653
             ],
             [
-              3091,
-              713
+              1873,
+              687
             ]
           ],
           "labelBBox": {
-            "x": 2829,
+            "x": 1924,
             "y": 583,
             "width": 174,
             "height": 55
           },
           "parent": null,
           "relations": [
-            "8kpn6t"
+            "1txn3l2"
           ],
           "color": "gray",
           "line": "solid",
@@ -7644,43 +7492,43 @@
           "label": "drafts the changelog and\nthe version of a release with",
           "points": [
             [
-              1736,
-              504
+              2215,
+              505
             ],
             [
-              1703,
-              525
+              2265,
+              528
             ],
             [
-              1671,
-              551
+              2320,
+              555
             ],
             [
-              1648,
+              2369,
               582
             ],
             [
-              1625,
-              612
+              2431,
+              616
             ],
             [
-              1612,
-              651
+              2498,
+              656
             ],
             [
-              1604,
-              687
+              2555,
+              692
             ]
           ],
           "labelBBox": {
-            "x": 1648,
+            "x": 2462,
             "y": 583,
             "width": 188,
             "height": 55
           },
           "parent": null,
           "relations": [
-            "11002x1"
+            "r1oo90"
           ],
           "color": "gray",
           "line": "solid",
@@ -7695,31 +7543,31 @@
           "label": "is checked before each\nghx pr-merge call by",
           "points": [
             [
-              3260,
-              180
+              1895,
+              139
             ],
             [
-              3260,
-              226
+              1684,
+              203
             ],
             [
-              3260,
-              284
+              1314,
+              315
             ],
             [
-              3260,
-              332
+              1098,
+              380
             ]
           ],
           "labelBBox": {
-            "x": 3260,
+            "x": 1559,
             "y": 240,
             "width": 156,
             "height": 42
           },
           "parent": null,
           "relations": [
-            "ev6kut"
+            "1lophyu"
           ],
           "color": "gray",
           "line": "solid",
@@ -7733,31 +7581,55 @@
           "label": "triages the agent\nfiles of the PR with",
           "points": [
             [
-              3260,
+              890,
               522
             ],
             [
-              3260,
-              572
+              880,
+              562
             ],
             [
-              3260,
-              635
+              878,
+              607
             ],
             [
-              3260,
-              687
+              906,
+              637
+            ],
+            [
+              958,
+              694
+            ],
+            [
+              1523,
+              680
+            ],
+            [
+              1598,
+              697
+            ],
+            [
+              1622,
+              702
+            ],
+            [
+              1647,
+              709
+            ],
+            [
+              1671,
+              717
             ]
           ],
           "labelBBox": {
-            "x": 3261,
+            "x": 907,
             "y": 583,
             "width": 129,
             "height": 55
           },
           "parent": null,
           "relations": [
-            "1pmysv3"
+            "1jm4ms0"
           ],
           "color": "gray",
           "line": "solid",
@@ -7772,43 +7644,31 @@
           "label": "is told where a memory\nfact belongs by",
           "points": [
             [
-              3420,
-              127
+              2215,
+              135
             ],
             [
-              3529,
-              154
+              2446,
+              200
             ],
             [
-              3676,
-              194
+              2871,
+              318
             ],
             [
-              3802,
-              240
-            ],
-            [
-              3882,
-              270
-            ],
-            [
-              3968,
-              309
-            ],
-            [
-              4040,
-              344
+              3108,
+              384
             ]
           ],
           "labelBBox": {
-            "x": 3905,
+            "x": 2740,
             "y": 240,
             "width": 160,
             "height": 42
           },
           "parent": null,
           "relations": [
-            "dffv1v"
+            "mef5w2"
           ],
           "color": "gray",
           "line": "solid",
@@ -7822,43 +7682,43 @@
           "label": "is asked to tell the\nlibrarian its lasting facts by",
           "points": [
             [
-              3379,
-              180
+              2215,
+              108
             ],
             [
-              3402,
-              199
+              2540,
+              143
             ],
             [
-              3424,
-              219
+              3269,
+              233
             ],
             [
-              3443,
-              240
+              3493,
+              342
             ],
             [
-              3575,
-              383
+              3665,
+              426
             ],
             [
-              3696,
-              574
+              3822,
+              586
             ],
             [
-              3764,
-              688
+              3912,
+              690
             ]
           ],
           "labelBBox": {
-            "x": 3657,
+            "x": 3749,
             "y": 411,
             "width": 181,
             "height": 42
           },
           "parent": null,
           "relations": [
-            "192f3xw"
+            "196f02j"
           ],
           "color": "gray",
           "line": "solid",
@@ -7872,43 +7732,43 @@
           "label": "keeps the jury runs in",
           "points": [
             [
-              2824,
-              877
+              3291,
+              858
             ],
             [
-              2826,
-              916
+              3359,
+              889
             ],
             [
-              2834,
-              960
+              3425,
+              922
             ],
             [
-              2859,
-              992
+              3434,
+              937
             ],
             [
-              2884,
-              1024
+              3453,
+              968
             ],
             [
-              2964,
-              1060
+              3450,
+              1006
             ],
             [
-              3042,
-              1088
+              3439,
+              1041
             ]
           ],
           "labelBBox": {
-            "x": 2860,
+            "x": 3449,
             "y": 946,
             "width": 147,
             "height": 38
           },
           "parent": null,
           "relations": [
-            "15bg38z"
+            "l6qvw2"
           ],
           "color": "gray",
           "line": "solid",
@@ -7923,55 +7783,55 @@
           "label": "keeps the sessions, the\nhandovers and the healer log in",
           "points": [
             [
-              1954,
+              2431,
+              860
+            ],
+            [
+              2449,
+              867
+            ],
+            [
+              2468,
+              872
+            ],
+            [
+              2486,
               877
             ],
             [
-              1932,
-              916
+              2756,
+              944
             ],
             [
-              1920,
-              961
+              2850,
+              837
             ],
             [
-              1950,
-              992
+              3110,
+              937
             ],
             [
-              2026,
-              1072
+              3128,
+              944
             ],
             [
-              2833,
-              1031
+              3199,
+              997
             ],
             [
-              2941,
-              1052
-            ],
-            [
-              2974,
-              1058
-            ],
-            [
-              3009,
-              1068
-            ],
-            [
-              3042,
-              1078
+              3265,
+              1048
             ]
           ],
           "labelBBox": {
-            "x": 1951,
+            "x": 3186,
             "y": 938,
             "width": 209,
             "height": 55
           },
           "parent": null,
           "relations": [
-            "m5ef5l"
+            "1v9avh4"
           ],
           "color": "gray",
           "line": "solid",
@@ -7986,43 +7846,67 @@
           "label": "keeps the ask-guard log in",
           "points": [
             [
-              3289,
+              2001,
+              861
+            ],
+            [
+              2019,
+              867
+            ],
+            [
+              2038,
+              873
+            ],
+            [
+              2056,
               877
             ],
             [
-              3297,
-              913
+              2386,
+              956
             ],
             [
-              3301,
-              955
+              2495,
+              831
             ],
             [
-              3292,
+              2818,
+              937
+            ],
+            [
+              2862,
+              951
+            ],
+            [
+              2864,
+              973
+            ],
+            [
+              2906,
               992
             ],
             [
-              3288,
-              1009
+              3005,
+              1038
             ],
             [
-              3282,
-              1026
+              3122,
+              1075
             ],
             [
-              3274,
-              1042
+              3215,
+              1101
             ]
           ],
           "labelBBox": {
-            "x": 3298,
+            "x": 2907,
             "y": 946,
             "width": 177,
             "height": 38
           },
           "parent": null,
           "relations": [
-            "betsq3"
+            "12mwvgq"
           ],
           "color": "gray",
           "line": "solid",
@@ -8037,55 +7921,31 @@
           "label": "keeps the turn count of the\nlast ask of each session in",
           "points": [
             [
-              3796,
+              3840,
               877
             ],
             [
-              3781,
-              917
+              3749,
+              930
             ],
             [
-              3758,
-              963
+              3633,
+              998
             ],
             [
-              3722,
-              992
-            ],
-            [
-              3637,
-              1061
-            ],
-            [
-              3588,
-              1021
-            ],
-            [
-              3483,
+              3541,
               1052
-            ],
-            [
-              3451,
-              1062
-            ],
-            [
-              3416,
-              1073
-            ],
-            [
-              3383,
-              1083
             ]
           ],
           "labelBBox": {
-            "x": 3766,
+            "x": 3725,
             "y": 938,
             "width": 181,
             "height": 55
           },
           "parent": null,
           "relations": [
-            "lm3qmu"
+            "1g5ah2v"
           ],
           "color": "gray",
           "line": "solid",
@@ -8100,43 +7960,55 @@
           "label": "reads the Actions costs and\npublishes the releases on",
           "points": [
             [
-              1736,
-              443
+              1895,
+              446
             ],
             [
-              1569,
-              462
+              1615,
+              469
             ],
             [
-              1315,
-              521
+              1047,
+              523
             ],
             [
-              1193,
+              857,
+              582
+            ],
+            [
+              751,
+              615
+            ],
+            [
+              693,
+              602
+            ],
+            [
+              636,
               697
             ],
             [
-              1121,
-              801
+              572,
+              803
             ],
             [
-              1177,
+              605,
               949
             ],
             [
-              1229,
+              639,
               1045
             ]
           ],
           "labelBBox": {
-            "x": 1194,
+            "x": 637,
             "y": 760,
             "width": 185,
             "height": 55
           },
           "parent": null,
           "relations": [
-            "1wgpx26"
+            "1hqtjz"
           ],
           "color": "gray",
           "line": "solid",
@@ -8151,67 +8023,79 @@
           "label": "posts the IaC review of a PR to",
           "points": [
             [
-              2670,
-              849
+              2971,
+              860
             ],
             [
-              2643,
-              859
+              2953,
+              867
             ],
             [
-              2614,
-              869
+              2934,
+              872
             ],
             [
-              2587,
+              2916,
               877
             ],
             [
-              2485,
-              909
+              2663,
+              941
             ],
             [
-              2456,
-              907
+              2581,
+              859
             ],
             [
-              2353,
+              2332,
               937
             ],
             [
-              2276,
-              959
+              2284,
+              952
             ],
             [
-              2260,
-              973
+              2281,
+              978
             ],
             [
-              2182,
+              2233,
               992
             ],
             [
-              1934,
-              1053
+              1995,
+              1061
             ],
             [
-              1642,
-              1097
+              1366,
+              1020
             ],
             [
-              1461,
-              1122
+              1120,
+              1052
+            ],
+            [
+              1031,
+              1064
+            ],
+            [
+              933,
+              1083
+            ],
+            [
+              852,
+              1101
             ]
           ],
           "labelBBox": {
-            "x": 2353,
+            "x": 2332,
             "y": 946,
             "width": 204,
             "height": 38
           },
           "parent": null,
           "relations": [
-            "1bmlio1"
+            "4snqm"
           ],
           "color": "gray",
           "line": "solid",
@@ -8226,55 +8110,43 @@
           "label": "posts one anchored\nreview of the findings to",
           "points": [
             [
-              549,
-              443
+              107,
+              522
             ],
             [
-              385,
-              462
+              57,
+              617
             ],
             [
-              140,
-              521
+              1,
+              768
             ],
             [
-              34,
-              697
-            ],
-            [
-              -7,
-              766
-            ],
-            [
-              -15,
-              814
-            ],
-            [
-              34,
+              69,
               877
             ],
             [
-              101,
-              963
+              164,
+              1028
             ],
             [
-              793,
-              1072
+              366,
+              1094
             ],
             [
-              1121,
-              1119
+              512,
+              1122
             ]
           ],
           "labelBBox": {
-            "x": 34,
+            "x": 69,
             "y": 760,
             "width": 162,
             "height": 55
           },
           "parent": null,
           "relations": [
-            "1o7gw95"
+            "1owtba9"
           ],
           "color": "gray",
           "line": "solid",
@@ -8289,43 +8161,43 @@
           "label": "pushes the branch\nand opens the PR on",
           "points": [
             [
-              810,
+              918,
               877
             ],
             [
-              837,
+              895,
+              896
+            ],
+            [
+              872,
               916
             ],
             [
-              873,
-              961
+              851,
+              937
             ],
             [
-              914,
-              992
+              817,
+              971
             ],
             [
-              975,
-              1039
+              783,
+              1010
             ],
             [
-              1053,
-              1073
-            ],
-            [
-              1122,
-              1097
+              755,
+              1046
             ]
           ],
           "labelBBox": {
-            "x": 915,
+            "x": 852,
             "y": 938,
             "width": 141,
             "height": 55
           },
           "parent": null,
           "relations": [
-            "1x3k02o"
+            "w166ap"
           ],
           "color": "gray",
           "line": "solid",
@@ -8340,55 +8212,67 @@
           "label": "reads the PR of the branch from",
           "points": [
             [
-              1863,
-              858
+              2111,
+              860
             ],
             [
-              1845,
-              865
+              2093,
+              867
             ],
             [
-              1826,
+              2074,
               872
             ],
             [
-              1808,
+              2056,
               877
             ],
             [
-              1677,
-              917
+              1807,
+              940
             ],
             [
-              1628,
-              874
+              1733,
+              890
             ],
             [
-              1506,
+              1480,
               937
             ],
             [
-              1455,
-              964
-            ],
-            [
-              1407,
-              1007
+              1389,
+              954
             ],
             [
               1369,
-              1047
+              968
+            ],
+            [
+              1279,
+              992
+            ],
+            [
+              1135,
+              1030
+            ],
+            [
+              971,
+              1071
+            ],
+            [
+              852,
+              1101
             ]
           ],
           "labelBBox": {
-            "x": 1506,
+            "x": 1480,
             "y": 946,
             "width": 212,
             "height": 38
           },
           "parent": null,
           "relations": [
-            "gtj7jh"
+            "1r3tj6y"
           ],
           "color": "gray",
           "line": "solid",
@@ -8403,79 +8287,55 @@
           "label": "reads the head and the\nbase of the PR from",
           "points": [
             [
-              3100,
-              494
+              768,
+              446
             ],
             [
-              2986,
-              537
+              613,
+              469
             ],
             [
-              2828,
-              594
+              386,
+              531
             ],
             [
-              2687,
-              637
-            ],
-            [
-              2587,
-              668
-            ],
-            [
-              2552,
-              649
-            ],
-            [
-              2458,
+              287,
               697
             ],
             [
-              2346,
-              754
+              246,
+              766
             ],
             [
-              2353,
-              824
+              249,
+              806
             ],
             [
-              2238,
+              287,
               877
             ],
             [
-              2102,
-              940
+              335,
+              967
             ],
             [
-              2051,
-              900
+              429,
+              1032
             ],
             [
-              1905,
-              937
-            ],
-            [
-              1905,
-              937
-            ],
-            [
-              1643,
-              1025
-            ],
-            [
-              1461,
-              1086
+              513,
+              1076
             ]
           ],
           "labelBBox": {
-            "x": 2459,
+            "x": 288,
             "y": 760,
             "width": 157,
             "height": 55
           },
           "parent": null,
           "relations": [
-            "w5rse9"
+            "1f77se8"
           ],
           "color": "gray",
           "line": "solid",
@@ -8490,43 +8350,55 @@
           "label": "runs the review\npanels and the jury on",
           "points": [
             [
-              2670,
-              857
+              2971,
+              858
             ],
             [
-              2639,
-              878
+              2953,
+              865
             ],
             [
-              2611,
-              905
+              2934,
+              871
             ],
             [
-              2593,
+              2916,
+              877
+            ],
+            [
+              2798,
+              914
+            ],
+            [
+              2756,
+              885
+            ],
+            [
+              2644,
               937
             ],
             [
-              2573,
-              973
+              2611,
+              952
             ],
             [
-              2588,
-              1012
+              2547,
+              1001
             ],
             [
-              2614,
-              1046
+              2489,
+              1048
             ]
           ],
           "labelBBox": {
-            "x": 2594,
+            "x": 2645,
             "y": 938,
             "width": 151,
             "height": 55
           },
           "parent": null,
           "relations": [
-            "1cxu9i"
+            "zy3yqf"
           ],
           "color": "gray",
           "line": "solid",
@@ -8541,43 +8413,43 @@
           "label": "tests the descriptions\nof the skills on",
           "points": [
             [
-              3171,
+              1925,
               877
             ],
             [
-              3129,
+              1964,
               915
             ],
             [
-              3079,
-              958
+              2013,
+              959
             ],
             [
-              3029,
+              2062,
               992
             ],
             [
-              2988,
-              1020
+              2106,
+              1022
             ],
             [
-              2940,
-              1046
+              2158,
+              1050
             ],
             [
-              2895,
-              1069
+              2206,
+              1073
             ]
           ],
           "labelBBox": {
-            "x": 3097,
+            "x": 2062,
             "y": 938,
             "width": 148,
             "height": 55
           },
           "parent": null,
           "relations": [
-            "hcjg81"
+            "r3y2qq"
           ],
           "color": "gray",
           "line": "solid",
@@ -8592,43 +8464,43 @@
           "label": "binds, files, moves and\ncloses the tickets with",
           "points": [
             [
-              1736,
-              449
+              1895,
+              467
             ],
             [
-              1365,
-              487
+              1764,
+              503
             ],
             [
-              469,
-              590
+              1582,
+              572
             ],
             [
-              388,
+              1471,
               697
             ],
             [
-              313,
-              797
+              1385,
+              794
             ],
             [
-              349,
-              946
+              1353,
+              945
             ],
             [
-              387,
-              1045
+              1342,
+              1044
             ]
           ],
           "labelBBox": {
-            "x": 389,
+            "x": 1472,
             "y": 760,
             "width": 155,
             "height": 55
           },
           "parent": null,
           "relations": [
-            "yhbt0h"
+            "to3i92"
           ],
           "color": "gray",
           "line": "solid",
@@ -8643,43 +8515,43 @@
           "label": "stamps the PR on the ticket with",
           "points": [
             [
-              625,
+              1017,
               877
             ],
             [
-              602,
-              895
+              1013,
+              915
             ],
             [
-              579,
-              916
+              1016,
+              958
             ],
             [
-              559,
-              937
+              1037,
+              992
             ],
             [
-              530,
-              969
+              1066,
+              1040
             ],
             [
-              503,
-              1009
+              1116,
+              1073
             ],
             [
-              482,
-              1045
+              1166,
+              1095
             ]
           ],
           "labelBBox": {
-            "x": 560,
+            "x": 1038,
             "y": 946,
             "width": 215,
             "height": 38
           },
           "parent": null,
           "relations": [
-            "nvt7zy"
+            "1vtbykd"
           ],
           "color": "gray",
           "line": "solid",
@@ -8688,49 +8560,49 @@
           "kind": "sync"
         },
         {
-          "id": "1ve7zng",
+          "id": "1i9ke6g",
           "source": "bifrost.docTools",
-          "target": "heimdall",
+          "target": "alfred",
           "label": "sends the summary\nof an audit with",
           "points": [
             [
-              3417,
+              1804,
               877
             ],
             [
-              3446,
-              896
-            ],
-            [
-              3475,
+              1784,
               916
             ],
             [
-              3501,
-              937
+              1755,
+              961
             ],
             [
-              3541,
-              970
+              1719,
+              992
             ],
             [
-              3582,
-              1010
+              1658,
+              1044
             ],
             [
-              3615,
-              1046
+              1576,
+              1079
+            ],
+            [
+              1504,
+              1103
             ]
           ],
           "labelBBox": {
-            "x": 3559,
+            "x": 1767,
             "y": 938,
             "width": 136,
             "height": 55
           },
           "parent": null,
           "relations": [
-            "c7uo0j"
+            "1ct20o6"
           ],
           "color": "gray",
           "line": "solid",
@@ -8745,31 +8617,31 @@
           "label": "reads the names of\nthe fleet repos from",
           "points": [
             [
-              4219,
+              3349,
               522
             ],
             [
-              4225,
-              572
+              3390,
+              573
             ],
             [
-              4232,
-              635
+              3441,
+              637
             ],
             [
-              4238,
-              687
+              3483,
+              689
             ]
           ],
           "labelBBox": {
-            "x": 4232,
+            "x": 3437,
             "y": 583,
             "width": 137,
             "height": 55
           },
           "parent": null,
           "relations": [
-            "1b5xxsv"
+            "vc3jn9"
           ],
           "color": "gray",
           "line": "solid",
