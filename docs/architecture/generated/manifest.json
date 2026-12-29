@@ -1,27 +1,27 @@
 {
-  "floorplan": "0.25.2",
+  "floorplan": "0.32.2",
   "inputs": {
     "floorplan.config.json": "3fadb3fc49f0030bdd90e94c613382a9c9fedb632f0a6194810c74a7f31c56ee",
     "kit/spec.c4": "c5e8072dc359300697dc2ee33a137439aff77e1ffca449ac1e57d62a69618544",
-    "model/model.c4": "c2eae2cccb8b5498b6483d4ab651af4d02496706e0d7793df6affbb8a8423a86",
+    "model/model.c4": "b16f296ffce51c944ac69fc8ccfa5f9fe4055f4198f1638eb9d38f0dde55175f",
     "model/scan/links.c4": "ef18fc3701fb7f340abf5ed911a726366ff7506026d2d678dfa3ed508b4eb6b1",
     "model/scan/logos.c4": "904069e8b26dd3daefe14bafd8ddd0618c3b878e6940cab03d04edce00c1e5a0",
     "model/scan/stack-views.c4": "d47a69bcafe911a326a667b19db85c9a6a1358fbe0d063509952df9961ac4377",
     "model/scan/stack.c4": "6fb17cedfa99c614a635bd2b8c9868b66317d8ec37c2e3353f6f729c58c3f018",
-    "model/views.c4": "d721c155a3a248ad256d27ec0b0d092354f73d74bc1c541c8fcfad72d5a38ee1"
+    "model/views.c4": "7a1a045e0f0c27cffeea8d8237beab00e6c68f0410b868f52426e27681f641ba"
   },
   "outputs": {
-    "generated/llms.txt": "a2d242f4ee47fb1d3ca17e27e53658d18d6300dd7c37a2eabb0372c847db9fad",
+    "generated/llms.txt": "61867949342bd1ff20cb002e0380691644080d28c07b23c7c3c49ea2af8e7393",
     "generated/mermaid/containers.mmd": "f5eb812e0c04dbdb91fa2d0c4e471eee7cec827b542e880ee534119828313cac",
-    "generated/mermaid/index.mmd": "5d8982f3cd4b42becc6a52c6d89c290af323ec9b0ba402f782f158a6095464a3",
+    "generated/mermaid/index.mmd": "b9a0cd3b17e120b703b1f8fd534242218e646e417c7a58a0471a716ae75257d1",
     "generated/mermaid/stack.mmd": "1700f6a64e8e177931bbbd938c927e36915676696faec104e2e73a80d3349c87",
-    "generated/mermaid/tools.mmd": "7d09b146265dae5a1d3bd91db9101652f658faa949524f764af211f714b8de31",
-    "generated/model.json": "2a07877ffdfafb8059b9fb073b24584825d2fb492dd2ea6a9496c33998a4aa08",
-    "generated/png/containers.png": "de0f54e1aa63071f65b363f4f7546109d67518cc79edc66974c239ea21b6a4da",
-    "generated/png/index.png": "bc0d680e4e9c01229dd47444e922c56970d4994230a35dc3571a20cf7eb91a5d",
-    "generated/png/stack.png": "bbf4d0c4c33cef0654e217d317e2323c55d1cc24112dc96e376765487457fcba",
-    "generated/png/tools.png": "1af2e30f758b6344ef83dc263d8a74d7536a9fef85769436d8a99654604e926d",
-    "generated/site/404.html": "9c2220f05147b6293abeeca9da503aedaa095a26e37c0f31480c91e491c8e874",
-    "generated/site/index.html": "9c2220f05147b6293abeeca9da503aedaa095a26e37c0f31480c91e491c8e874"
+    "generated/mermaid/tools.mmd": "214f2d8175a4b4167f97b2377271a3ef64f2d590a4cc9d6c8265632049e730c9",
+    "generated/model.json": "06b950ff67ea7a6c7387258ce0389a2b7ea4ca2487421455498b4b3f079ea832",
+    "generated/png/containers.png": "17f3ff549c6ec4284f366f2a691875cd85a66b608e8f950ebc166e6ddfcc1c78",
+    "generated/png/index.png": "77dccf1d9b11e6856e68c974004db3a1df6e00e2aba715ab8c30fcdb4cbdb5bb",
+    "generated/png/stack.png": "ab022499d7bc1feceaa0c983b1ab85162adf88203577db22f727eff2da325304",
+    "generated/png/tools.png": "73c7d81cec2536d37be5cbaebfd410948cd41092b2367d6d4ba55035f9d8b0a8",
+    "generated/site/404.html": "e66d2fe081a180132fcf4cf3ef0cee53d83265b4133f6551396e5c961d9f2c68",
+    "generated/site/index.html": "e66d2fe081a180132fcf4cf3ef0cee53d83265b4133f6551396e5c961d9f2c68"
   }
 }
