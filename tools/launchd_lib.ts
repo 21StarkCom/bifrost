@@ -1,7 +1,7 @@
 /**
  * launchd_lib — the weekly launchd job that a tool loads with
  * `--install-schedule` and removes with `--uninstall-schedule`: the plist, the
- * PATH the job runs with, the `launchctl` calls, and the heimdall push the job
+ * PATH the job runs with, the `launchctl` calls, and the Slack DM the job
  * sends. `ask_guard_metric.ts` and `rules_audit.ts` use it.
  */
 import { spawnSync } from "node:child_process";
@@ -136,8 +136,22 @@ export function uninstallJob(label: string): number {
   return 0;
 }
 
-/** Send one push with `heimdall send`: undefined when it went, else why it did not. */
-export function heimdallSend(title: string, body: string): string | undefined {
-  const s = spawnSync("heimdall", ["send", "--body", body, "--", title], { encoding: "utf8", timeout: 60_000 });
-  return s.status === 0 ? undefined : `heimdall send failed (${s.error?.message ?? `exit ${s.status}`}): ${(s.stderr ?? "").trim()}`;
+/** The operator's Slack id: `owner_user_id` of alfred's own config. */
+function slackOwner(): string | undefined {
+  const file = path.join(os.homedir(), ".config", "alfred", "config.toml");
+  try {
+    return /^\s*owner_user_id\s*=\s*"([UW][A-Z0-9]+)"/m.exec(fs.readFileSync(file, "utf8"))?.[1];
+  } catch {
+    return undefined;
+  }
+}
+
+/** Send one DM to the operator, as the alfred bot, with `alfred slack send`:
+ *  undefined when it went, else why it did not. Exit 3 says that the message
+ *  may have gone out, so it counts as sent and nobody sends it again. */
+export function slackSend(title: string, body: string): string | undefined {
+  const to = slackOwner();
+  if (!to) return "alfred slack send: ~/.config/alfred/config.toml names no owner_user_id";
+  const s = spawnSync("alfred", ["slack", "send", "--as", "alfred", "--to", to, "--title", title, "--", body], { encoding: "utf8", timeout: 60_000 });
+  return s.status === 0 || s.status === 3 ? undefined : `alfred slack send failed (${s.error?.message ?? `exit ${s.status}`}): ${(s.stderr ?? "").trim()}`;
 }

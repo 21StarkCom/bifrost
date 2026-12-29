@@ -39,9 +39,6 @@ views {
     include bifrost -> atlas with {
       technology ''
     }
-    include bifrost -> heimdall with {
-      technology ''
-    }
     include bifrost -> nastrond with {
       technology ''
     }
@@ -109,7 +106,6 @@ views {
       github,
       aiClis,
       alfred,
-      heimdall,
       ecosystemVault
   }
 }

@@ -196,13 +196,6 @@ model {
     }
   }
 
-  heimdall = externalSystem 'Heimdall' {
-    description 'Sends a push from the Mac to the iPhone, the iPad and the Watch of the operator.'
-    metadata {
-      fleetRepo 'heimdall'
-    }
-  }
-
   nastrond = externalSystem 'Náströnd' {
     description 'The code graveyard of the fleet: a git repo that keeps the retired code, one row for each burial in its index.'
     metadata {
@@ -336,7 +329,7 @@ model {
   bifrost.sessionTools -[sync]-> github 'reads the PR of the branch from' {
     technology 'HTTPS (gh CLI)'
   }
-  bifrost.docTools -[sync]-> heimdall 'sends the summary of an audit with' {
+  bifrost.docTools -[sync]-> alfred 'sends the summary of an audit with' {
     technology 'Child process'
   }
   bifrost.docTools -[sync]-> aiClis 'tests the descriptions of the skills on' {

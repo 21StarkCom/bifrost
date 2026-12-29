@@ -14,7 +14,7 @@
  * `--playbook` triages agent files against the agent-doc playbook instead
  * (`triage` in `rules_audit_lib.ts`): a repo, the fleet under `~/Code/21Stark`,
  * the auto-memory folders, or a list of files. `--notify` also sends its
- * summary with `heimdall send`. The weekly sweep runs on the devbox, not as a
+ * summary as a Slack DM from alfred. The weekly sweep runs on the devbox, not as a
  * Mac schedule.
  *
  * `--save <file>` writes the triage report as `--json` prints it, each path
@@ -53,7 +53,7 @@ import { fileURLToPath } from "node:url";
 
 import { spawnBounded } from "./bounded_spawn_lib.ts";
 import { precheckCli } from "./cli_args_lib.ts";
-import { heimdallSend } from "./launchd_lib.ts";
+import { slackSend } from "./launchd_lib.ts";
 import { isMainModule } from "./main_module_lib.ts";
 import {
   agentKind, auditRules, briefReport, formatBrief, formatText, formatTriage, instructionKind, newReds, notifySummary, triage,
@@ -105,7 +105,7 @@ none, the current repo.
                           stale repos. To stay under 45,000 chars, it drops
                           the last RED clauses, and "more" counts them; it
                           never cuts the rows or the stale repos
-  --notify                also send a summary with heimdall send: the RED
+  --notify                also send a summary as a Slack DM: the RED
                           files first, then the files over budget; a triage
                           that fails sends its error
   --settings              add effortLevel, model and modelSettings from
@@ -1038,14 +1038,14 @@ async function playbookMain(flags: Map<string, string | true>, extraStale: Stale
   return code;
 }
 
-/** Send one push; false, with the reason on stderr, when it did not go. */
+/** Send one DM; false, with the reason on stderr, when it did not go. */
 function send(title: string, body: string): boolean {
-  const failed = heimdallSend(title, body);
+  const failed = slackSend(title, body);
   if (failed) process.stderr.write(`rules_audit: ${failed}\n`);
   return !failed;
 }
 
-/** With `--notify`, a triage that fails still sends a push, so that an
+/** With `--notify`, a triage that fails still sends a DM, so that an
  *  unattended sweep does not fail in silence. */
 function playbookFailed(flags: Map<string, string | true>, e: unknown, code: number): number {
   const message = (e as Error).message;
