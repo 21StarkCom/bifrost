@@ -259,8 +259,8 @@
     {
       "name": "stark-write",
       "source": "./",
-      "description": "Long-form writing craft, from the author's reusable voice profile through story editing, adversarial sharpening, independent judging, and multi-model jury calibration.",
-      "version": "0.6.0",
+      "description": "Product positioning, campaign ideas, user guides and demos, plus voice, story editing and independent review of long-form writing.",
+      "version": "0.7.0",
       "author": {
         "name": "21 Stark AI",
         "email": "engineering@21stark.com"
@@ -271,6 +271,8 @@
         "storytelling",
         "blog",
         "editing",
+        "product-marketing",
+        "documentation",
         "humor"
       ],
       "skills": [
@@ -278,7 +280,11 @@
         "./skill/stark-story-edit",
         "./skill/stark-blog-sharpen",
         "./skill/stark-story-judge",
-        "./skill/stark-jury"
+        "./skill/stark-jury",
+        "./skill/stark-product-marketing",
+        "./skill/stark-creative-director",
+        "./skill/stark-product-docs",
+        "./skill/stark-product-demo"
       ],
       "strict": true
     },

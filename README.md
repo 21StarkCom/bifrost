@@ -1,6 +1,6 @@
 # Bifröst
 
-Sixty-one skills and the TypeScript tools they call, served straight from this tree as a ten-plugin Claude Code marketplace, beside four Claude Code mods. There is no build step: `skill/<name>/SKILL.md` is the artifact, and it ships when its PR merges.
+Sixty-five skills and the TypeScript tools they call, served straight from this tree as a ten-plugin Claude Code marketplace, beside four Claude Code mods. There is no build step: `skill/<name>/SKILL.md` is the artifact, and it ships when its PR merges.
 
 **Status:** a public repo and a one-user personal playground. It is not production, and nothing here promises support to anyone but its author.
 
@@ -150,7 +150,7 @@ Codex reads the same skills from a clone: idavoll links them in at session start
 
 ## Skills
 
-61 skills in ten plugins. Each skill's `SKILL.md` is its own documentation.
+65 skills in ten plugins. Each skill's `SKILL.md` is its own documentation.
 
 ### stark-plan: spec and ticket authoring
 
@@ -251,7 +251,7 @@ The weekly agent-doc sweep runs on the devbox, not as a Mac job. It triages the 
 | [`/stark-agent-docs`](skill/stark-agent-docs/SKILL.md) | How to write anything another agent reads, and where each line belongs: branch protection, a hook or a permission, CLAUDE.md, a `paths:` rule, a skill, memory, or nowhere. Loads on its own when an agent edits an instruction file, a skill or a doc they point to. |
 | [`/stark-persona`](skill/stark-persona/SKILL.md) | Picks a persona name for the session by weighted random selection; the voice of the session does not change. |
 
-### stark-write: long-form writing
+### stark-write: product communication and long-form writing
 
 | Skill | What it does |
 |---|---|
@@ -260,6 +260,15 @@ The weekly agent-doc sweep runs on the devbox, not as a Mac job. It triages the 
 | [`/stark-blog-sharpen`](skill/stark-blog-sharpen/SKILL.md) | An adversarial cut pass: removes padding and the tells of machine prose. |
 | [`/stark-story-judge`](skill/stark-story-judge/SKILL.md) | Cold judges, one per vendor, grade a post on an anchored rubric. Judges only; never edits. |
 | [`/stark-jury`](skill/stark-jury/SKILL.md) | Runs one of the four post skills across Claude, Codex and Gemini and reconciles the results. |
+| [`/stark-product-marketing`](skill/stark-product-marketing/SKILL.md) | Chooses an audience and writes a pitch, listing or landing page with evidence for the promise. |
+| [`/stark-creative-director`](skill/stark-creative-director/SKILL.md) | Develops different campaign ideas and turns one into a scene and copy. |
+| [`/stark-product-docs`](skill/stark-product-docs/SKILL.md) | Writes or checks user guides, tutorials, reference pages and explanations against the product. |
+| [`/stark-product-demo`](skill/stark-product-demo/SKILL.md) | Scripts, records or reviews a walkthrough that shows one result. |
+
+Start with any of the four product skills. Each can use existing `stark-product` notes or work from the product itself.
+For example, try `$stark-creative-director Give me three ways to sell this product to someone who still uses a spreadsheet.`
+Then try `$stark-product-demo Turn the strongest idea into a 20-second silent demo.`
+Use `/` in place of `$` in Claude Code. The [evidence guide](standards/product-evidence.md) describes what to pass between skills.
 
 ### stark-design: design systems and architecture
 
