@@ -183,6 +183,17 @@ These Markdown skills use [standard help](../../standards/help.md).
 | [team-task](../../skill/team-task/SKILL.md) | Key or intent, optional `--review` |
 | [team-bug](../../skill/team-bug/SKILL.md) | Key or intent, optional `--review` |
 
+### Product communication skills
+
+These Markdown skills use [standard help](../../standards/help.md) before any research, capture or edit.
+
+| Skill | Arguments |
+|---|---|
+| [stark-product-marketing](../../skill/stark-product-marketing/SKILL.md) | Product or draft, audience, channel or desired action |
+| [stark-creative-director](../../skill/stark-creative-director/SKILL.md) | Product, brief or idea, medium or number of ideas |
+| [stark-product-docs](../../skill/stark-product-docs/SKILL.md) | Task, page or folder, write, update or audit |
+| [stark-product-demo](../../skill/stark-product-demo/SKILL.md) | Product, task or footage, audience, duration and output |
+
 ### Explicit exclusions
 
 - `skill/stark-okf/okf-index.ts` runs on Bun, so the probes of `source_help.test.ts`,
