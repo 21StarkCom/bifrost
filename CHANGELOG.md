@@ -8,6 +8,8 @@ All notable changes to `bifrost`. The format follows [Keep a Changelog](https://
 - `rules_audit.ts --notify` and `ask_guard_metric.ts --notify` send their result as a Slack DM through alfred, since heimdall is retired (STARK-23880).
 
 ### Added
+<!-- idun:pr-merge pr=655 runId=655 sha=4f435844 -->
+- Factory board: press a worker ID to select its tab in Podium or cmux, with a reason shown when focus fails (`stark-factory-progress` 0.7.0).
 - Use `stark-write` to choose a product pitch, develop a campaign, check a user guide or create a demo from a real task (STARK-23990).
 <!-- idun:pr-merge pr=650 runId=650 sha=91b6b938 -->
 - Add the `stark-product` plugin: 18 skills that keep product context and docs in `.product/`, with a checker and a `migrate` command for the old Acumen layout.
