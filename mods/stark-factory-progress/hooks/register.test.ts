@@ -104,9 +104,9 @@ function stage(
     isMvFailing: false,
     /** Files that stay listed but whose read fails, as a read of a file mid-swap can. */
     failReads: new Set<string>(),
-    /** What `muxctl focus` answers, or `null` when muxctl cannot start, as on a host with an old install. */
+    /** What `env` returns for `muxctl focus`, or `null` when the process cannot start. */
     muxctl: { exitCode: 0, stderr: '' } as { exitCode: number; stderr: string } | null,
-    /** What `hermod focus`, muxctl's old name, answers, or `null` when it cannot start. */
+    /** What `env` returns for `hermod focus`, or `null` when the process cannot start. */
     hermod: { exitCode: 0, stderr: '' } as { exitCode: number; stderr: string } | null,
     /** What `ticketctl task show --json` answers: by default, no such ticket. */
     ticketctl: { exitCode: 1, stdout: '' },
@@ -149,9 +149,10 @@ function stage(
   on('process.run', (_$, e) => {
     const argv = [...e.argv]
     seen.runs.push(argv)
-    if (argv[0] === 'muxctl' || argv[0] === 'hermod') {
-      const answer = seen[argv[0]]
-      if (answer === null) throw new Error(`Executable not found in $PATH: "${argv[0]}"`)
+    const bin = argv[2]
+    if (argv[0] === '/usr/bin/env' && (bin === 'muxctl' || bin === 'hermod')) {
+      const answer = seen[bin]
+      if (answer === null) throw new Error('Could not start /usr/bin/env')
       return { value: { ...answer, stdout: '', isStdoutTruncated: false, isStderrTruncated: false } }
     }
     if (argv[0] === 'ticketctl') {
@@ -815,6 +816,10 @@ test("the GitHub tab draws each ticket's PR, its runs and its newest commit, and
 })
 
 const SURFACE = '0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D'
+const LEAF = '5d4e3c2b-1a09-48f7-8654-3210abcdef12'
+const CMUX_FOCUS = ['/usr/bin/env', 'MUXCTL_TRANSPORT=cli', 'muxctl', 'focus', SURFACE]
+const HERMOD_FOCUS = ['/usr/bin/env', 'MUXCTL_TRANSPORT=cli', 'hermod', 'focus', SURFACE]
+const focusRuns = (seen: { runs: string[][] }) => seen.runs.filter(argv => argv.includes('focus'))
 
 test("a ticket whose worker tab is open draws its id as a button that brings that tab to the front", async ($, on) => {
   const iso = (minutesAgo: number) => new Date(T0 - minutesAgo * MIN).toISOString()
@@ -844,42 +849,51 @@ test("a ticket whose worker tab is open draws its id as a button that brings tha
   expect(await pane.find({ type: 'Text', text: /^In this step since/ })).toBeDefined()
 
   await pane.press({ key: 'tab-STARK-1' })
-  expect(seen.runs.filter(argv => argv[1] === 'focus')).toEqual([['muxctl', 'focus', SURFACE]])
+  expect(focusRuns(seen)).toEqual([CMUX_FOCUS])
   expect(seen.toasts).toEqual([])
   // No button for a closed tab.
   expect((await pane.findAll({ type: 'Button' })).map(b => b.key)).not.toContain('tab-STARK-2')
 })
 
 /** An Orchestrator board with one open tab, STARK-1's, and the pane drawn. */
-async function oneOpenTab($: Engine, on: On) {
+async function oneOpenTab($: Engine, on: On, app?: 'cmux' | 'podium', env: Record<string, string> = {}) {
   const disk: Record<string, string> = {
     'run-STARK-10.json': JSON.stringify({ epic: 'STARK-10', session: 'orchestrator', tickets: ['STARK-1'] }),
     'STARK-1.json': ticket('STARK-1', 'pr'),
-    'STARK-1.beat.json': JSON.stringify({ updated: new Date(T0).toISOString(), lastActivity: null, running: null, minutes: [], recent: [], surface: SURFACE }),
+    'STARK-1.beat.json': JSON.stringify({ updated: new Date(T0).toISOString(), app, surface: app === 'podium' ? LEAF : SURFACE }),
   }
-  const seen = stage(on, disk, { session: 'orchestrator', root: '/r/.claude/worktrees/STARK-10' })
+  const seen = stage(on, disk, { session: 'orchestrator', root: '/r/.claude/worktrees/STARK-10', env })
   const clock = mock.clock(on, { now: T0 })
   await $.session.start({ cwd: '/r/.claude/worktrees/STARK-10', surface: 'terminal', isInteractive: true })
   await clock.advance(1000)
   return { seen, pane: await $.ui.mount(PANE) }
 }
 
-test('a press on a tab that muxctl cannot bring to the front says why, with no second try', async ($, on) => {
-  const { seen, pane } = await oneOpenTab($, on)
+test('a cmux board opens a Podium leaf and never tries hermod if muxctl is missing', async ($, on) => {
+  const { seen, pane } = await oneOpenTab($, on, 'podium', { CMUX_SURFACE_ID: SURFACE, MUXCTL_TRANSPORT: 'cli' })
+  const focus = ['/usr/bin/env', 'MUXCTL_TRANSPORT=podium', 'muxctl', 'focus', LEAF]
+  await pane.press({ key: 'tab-STARK-1' })
+  expect(focusRuns(seen)).toEqual([focus])
+  expect(seen.toasts).toEqual([])
+  seen.muxctl = { exitCode: 127, stderr: 'env: muxctl: No such file or directory' }
+  await pane.press({ key: 'tab-STARK-1' })
+  expect(focusRuns(seen)).toEqual([focus, focus])
+  expect(seen.toasts[0]).toContain('env: muxctl')
+})
+
+test('a Podium board uses the cmux transport and reports a failed focus without retrying', async ($, on) => {
+  const { seen, pane } = await oneOpenTab($, on, 'cmux', { TERM_PROGRAM: 'Podium', PODIUM_LEAF_ID: LEAF, MUXCTL_TRANSPORT: 'podium' })
   seen.muxctl = { exitCode: 2, stderr: 'surface not found\nmore' }
   await pane.press({ key: 'tab-STARK-1' })
   expect(seen.toasts).toEqual(['The tab of STARK-1 did not come to the front: surface not found'])
-  expect(seen.runs.filter(argv => argv[1] === 'focus')).toEqual([['muxctl', 'focus', SURFACE]])
+  expect(focusRuns(seen)).toEqual([CMUX_FOCUS])
 })
 
 test('a host with an old install and no muxctl brings the tab to the front with hermod', async ($, on) => {
   const { seen, pane } = await oneOpenTab($, on)
-  seen.muxctl = null
+  seen.muxctl = { exitCode: 127, stderr: 'env: muxctl: No such file or directory' }
   await pane.press({ key: 'tab-STARK-1' })
-  expect(seen.runs.filter(argv => argv[1] === 'focus')).toEqual([
-    ['muxctl', 'focus', SURFACE],
-    ['hermod', 'focus', SURFACE],
-  ])
+  expect(focusRuns(seen)).toEqual([CMUX_FOCUS, HERMOD_FOCUS])
   expect(seen.toasts).toEqual([])
 })
 
@@ -888,10 +902,7 @@ test('a host with neither muxctl nor hermod tries both, then says the tab did no
   seen.muxctl = null
   seen.hermod = null
   await pane.press({ key: 'tab-STARK-1' })
-  expect(seen.runs.filter(argv => argv[1] === 'focus')).toEqual([
-    ['muxctl', 'focus', SURFACE],
-    ['hermod', 'focus', SURFACE],
-  ])
+  expect(focusRuns(seen)).toEqual([CMUX_FOCUS, HERMOD_FOCUS])
   expect(seen.toasts).toHaveLength(1)
   expect(seen.toasts[0]).toStartWith('The tab of STARK-1 did not come to the front: ')
 })
@@ -905,13 +916,42 @@ test("a worker's tab writes its cmux surface into its heartbeat, and a keep-aliv
   const beatMoves = () => seen.runs.filter(argv => argv[0] === 'mv' && argv[3] === `${DIR}/STARK-1.beat.json`).length
   // The first poll says the tab is open, with no call yet.
   expect(beatMoves()).toBe(1)
-  expect(JSON.parse(disk['STARK-1.beat.json'] ?? '{}')).toMatchObject({ surface: SURFACE, lastActivity: null })
+  expect(JSON.parse(disk['STARK-1.beat.json'] ?? '{}')).toMatchObject({ app: 'cmux', surface: SURFACE, lastActivity: null })
   await clock.advance(30_000)
   expect(beatMoves()).toBe(1)
   await clock.advance(31_000)
   expect(beatMoves()).toBe(2)
   // 60 seconds after the first write, at the poll of T0 + 61 s.
   expect(JSON.parse(disk['STARK-1.beat.json'] ?? '{}').updated).toBe(new Date(T0 + 61_000).toISOString())
+})
+
+async function workerBeat($: Engine, on: On, env: Record<string, string>) {
+  const disk: Record<string, string> = { 'STARK-1.json': ticket('STARK-1', 'pr') }
+  stage(on, disk, { session: 'w', root: WORKTREE, env: { CMUX_SURFACE_ID: SURFACE, ...env } })
+  const clock = mock.clock(on, { now: T0 })
+  await $.session.start({ cwd: WORKTREE, surface: 'terminal', isInteractive: true })
+  await clock.advance(1000)
+  return JSON.parse(disk['STARK-1.beat.json'] ?? '{}')
+}
+
+test('a Podium worker records its leaf even with an inherited cmux surface', async ($, on) => {
+  const file = await workerBeat($, on, { TERM_PROGRAM: 'Podium', PODIUM_LEAF_ID: LEAF })
+  expect(file).toMatchObject({ app: 'podium', surface: LEAF })
+})
+
+test('a Podium team pane has a synthetic TMUX and no TERM_PROGRAM', async ($, on) => {
+  const file = await workerBeat($, on, { PODIUM_AGENT_TEAMS_TEAM_ID: 'team', TMUX: 'synthetic', PODIUM_LEAF_ID: LEAF })
+  expect(file).toMatchObject({ app: 'podium', surface: LEAF })
+})
+
+test('a Podium worker without a leaf never advertises an inherited cmux surface', async ($, on) => {
+  const file = await workerBeat($, on, { TERM_PROGRAM: 'Podium' })
+  expect(file).toMatchObject({ app: 'podium', surface: null })
+})
+
+test('a nested tmux worker never advertises an inherited team pane or cmux surface', async ($, on) => {
+  const file = await workerBeat($, on, { TERM_PROGRAM: 'tmux', TMUX: 'nested', PODIUM_AGENT_TEAMS_TEAM_ID: 'team', PODIUM_LEAF_ID: LEAF })
+  expect(file.surface).toBeNull()
 })
 
 /**
@@ -2403,7 +2443,7 @@ test('the Orchestrator pane draws its Overview as SVG on the desktop surface, an
   expect((await pane.find({ type: 'Button', key: 'tab-STARK-1' }))?.props.plain).toBeUndefined()
   expect(await pane.find({ type: 'Text', text: "Select a name to see more, or an id's button to go to its tab." })).toBeDefined()
   await pane.press({ key: 'tab-STARK-1' })
-  expect(seen.runs.filter(argv => argv[1] === 'focus')).toEqual([['muxctl', 'focus', SURFACE]])
+  expect(focusRuns(seen)).toEqual([CMUX_FOCUS])
   // A ticket not started or done is one line: its id in the app's accent, its name dim, its state in words.
   expect((await pane.find({ type: 'Text', text: /^\[STARK-2\]$/ }))?.props.color).toBe('suggestion')
   expect((await pane.find({ type: 'Text', text: /^\[STARK-3\]$/ }))?.props.color).toBe('suggestion')
@@ -2809,7 +2849,7 @@ test('after a reload, a /orchestrator-board tab keeps showing its run, drawn fro
     }
     if (e.key !== 'board') return next(e)
     seeded.add(e.key)
-    return { value: { value: { shape: 'board-7', value: stale }, version: 1 } }
+    return { value: { value: { shape: 'board-8', value: stale }, version: 1 } }
   })
   const clock = mock.clock(on, { now: T0 })
   // No /orchestrator-board in this load: the reload started the module over.

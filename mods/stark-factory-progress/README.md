@@ -367,12 +367,13 @@ a letter is not one cell wide, so there the app wraps the title itself.
 
 **An open worker tab.** A row whose worker tab is open draws its id as
 ` <ticket> `, bold, on the id's lavender (the pane's `#262626` on `#c9b3f5`,
-8.1:1; the app's accent elsewhere), as wide as `[<ticket>]`. It is a button: a
-press runs `muxctl focus <surface>`, which brings that cmux tab to the front,
-and a toast says why when muxctl fails. On a host whose install predates
-mux-control 0.53.0, a `muxctl` that cannot start falls back to `hermod focus`.
-A `hermod` that runs and fails gives the toast its own reason; when neither can
-start, the toast gives muxctl's. The title beside it is a button of its
+8.1:1; the app's accent elsewhere), as wide as `[<ticket>]`. Press the id to
+run `muxctl focus <surface>`. The board sets `MUXCTL_TRANSPORT` through
+`/usr/bin/env` for the worker's app (`podium` for Podium, `cli` for cmux).
+This works even when the board runs in the other app. If the command cannot
+start or `env` returns 127, only a cmux tab gets a second try with `hermod focus`.
+A toast shows the error from the command that ran, or the first error if
+neither command could start. The title beside it is a button of its
 own that opens the row's detail (`details` when no file names a title). A tab
 is open when the ticket's heartbeat is under 3 minutes old and names a
 surface: a worker's tab writes it at least once a minute, with no call too.
@@ -1279,7 +1280,7 @@ whose worker is a Claude session with the mod installed:
 { "id": "<ticket>", "session": "<the worker's session id>", "updated": "<ISO 8601>",
   "lastActivity": "<ISO 8601 or null>", "running": { "tool": "Bash", "since": "<ISO 8601>" },
   "minutes": [{ "at": 29872800, "calls": 6, "fails": 1 }], "recent": [false, true],
-  "surface": "<the tab's CMUX_SURFACE_ID, or null>" }
+  "app": "podium", "surface": "5d4e3c2b-1a09-48f7-8654-3210abcdef12" }
 ```
 
 The mod writes it in a worker's own tab, from that session's tool calls
@@ -1299,9 +1300,15 @@ lands in a newer round's file; the dropped round removes it. A keep-alive never 
 the heartbeat from another session whose tab lives (a second session in the
 worktree); that session's own calls still write it, as before 0.13.0. It writes only while the
 ticket's file exists; once the file is gone the mod removes the heartbeat.
-`surface` is the tab's `CMUX_SURFACE_ID`, `null` outside cmux, and absent in a
-heartbeat before 0.13.0; the Orchestrator pane passes it to `muxctl focus` only when it
-is a UUID.
+
+The worker writes `app: "podium"` and takes `surface` from `PODIUM_LEAF_ID`
+when `TERM_PROGRAM` is `Podium`. A Podium team pane identifies itself with
+`PODIUM_AGENT_TEAMS_TEAM_ID` when it has no `TERM_PROGRAM`. Other workers
+write `app: "cmux"` and use `CMUX_SURFACE_ID`. A missing id or a tmux
+session gives `surface: null`. The board reads an older heartbeat without
+`app` as cmux. It shows no button for an unknown app or a missing or
+invalid surface UUID.
+
 A Solo agent deletes its heartbeat and stats files itself at stand-down, with its
 ticket's file, since its tab can close before the mod's next poll. `lastActivity` is when a call last started or
 ended, `running` the oldest call still running or `null`, `minutes` the calls
@@ -1393,8 +1400,7 @@ write: its counts are in memory after that.
 - A Codex worker's ended session: it writes no heartbeat, so its row keeps its
   state, and never reads `TERMINATED`. Orchestrator learns of the death from
   the `exited` line of `valkyrie watch`.
-- A button to a worker tab in tmux or outside cmux: the heartbeat names only
-  a cmux surface.
+- A button to a worker tab outside cmux and Podium, including tmux.
 - A light-theme palette for the Orchestrator pane and the ticket pane in the terminal.
 - Stats for a Codex Orchestrator or worker, or for a Claude session's time before the
   mod loaded: the mod counts events as they happen and reads no transcript.
@@ -1405,7 +1411,7 @@ write: its counts are in memory after that.
   dollars.
 - Executors' steps on the Supervisor pane's Log tab: each Orchestrator's pane shows them.
 - A button on a Supervisor epic that brings its Orchestrator's tab to the front: an Orchestrator
-  writes no heartbeat that names its cmux surface.
+  writes no heartbeat that names its surface.
 - What Supervisor's tab kept of an ended epic, in a new session: the session's
   state holds it, and no file does.
 - On the GitHub tab: commits that are not pushed, a branch with no PR, reviews

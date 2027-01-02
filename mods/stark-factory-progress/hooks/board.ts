@@ -263,18 +263,16 @@ function runningOf(beat: Record<string, unknown> | null): { tool: string; since:
   return typeof running?.tool === 'string' && since !== null ? { tool: running.tool, since } : null
 }
 
-/** A cmux surface id: a UUID, so a value from a file never reads as a flag. */
+/** Both cmux surfaces and Podium leaves use UUIDs, so a value from a file never reads as a flag. */
 const SURFACE = /^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$/
 
-/**
- * The cmux surface of a ticket's worker tab while it is open: the worker's mod
- * writes its heartbeat at least once a minute while its tab lives, so one
- * under LIVE_MIN old says the tab is open.
- */
-export function tabOf(beat: Record<string, unknown> | null, now: number): string | null {
-  const surface = beat?.surface
+/** Only a missing app identifies a legacy cmux heartbeat. Reject unknown apps. */
+export function tabOf(beat: Record<string, unknown> | null, now: number): BoardRow['tab'] {
+  if (!beat || !tabIsLive(beat, now)) return null
+  const { app = 'cmux', surface } = beat
+  if (app !== 'cmux' && app !== 'podium') return null
 
-  return typeof surface === 'string' && SURFACE.test(surface) && tabIsLive(beat, now) ? surface : null
+  return typeof surface === 'string' && SURFACE.test(surface) ? { app, surface } : null
 }
 
 /** Whether a heartbeat says its worker's tab lives: it was written under LIVE_MIN ago. */
