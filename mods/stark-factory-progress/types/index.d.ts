@@ -40,7 +40,7 @@ export type RunFile = {
   tickets: string[]
   /** The launch's `--max-workers` and Executor runtime; absent in a v1 file. */
   maxWorkers?: number
-  executorAgent?: 'claude' | 'codex'
+  executorAgent?: OrchestratorSettings['executorAgent']
 }
 
 /**
@@ -53,11 +53,13 @@ export type OrchestratorSettings = {
   decideForMe: boolean
   maxWorkers: number
   followUps: boolean
-  executorAgent: 'claude' | 'codex'
+  executorAgent: 'claude' | 'codex' | 'agy'
 }
 
 /** One minute of a heartbeat: `at` is the minute since the epoch. */
 export type BeatMinute = { at: number; calls: number; fails: number }
+
+export type WorkerApp = 'cmux' | 'podium'
 
 /**
  * `~/.cache/stark-factory/<ticket>.beat.json`, the activity of a worker's own
@@ -71,7 +73,9 @@ export type BeatFile = {
   lastActivity: string | null
   /** The oldest tool call still running. */
   running: { tool: string; since: string } | null
-  /** The cmux surface of the worker's tab, from `CMUX_SURFACE_ID`; null outside cmux, absent before 0.13.0. */
+  /** Older heartbeats without an app name a cmux surface. */
+  app?: WorkerApp
+  /** The worker's cmux surface or Podium leaf, null when unavailable. */
   surface?: string | null
   /** Calls and failures per minute, for the last 60 minutes. */
   minutes: BeatMinute[]
@@ -242,8 +246,8 @@ export type BoardRow = {
   detail: string[]
   /** The last hour in 12 cells of 5 minutes, as the band draws it; its row shows it opened. */
   cells: Cell[]
-  /** The cmux surface of its worker's tab while that tab is open (a heartbeat under 3 min old), else null. */
-  tab: string | null
+  /** A validated target from a heartbeat under 3 min old. */
+  tab: { app: WorkerApp; surface: string } | null
   /** The last hour by the minute, for the pane's pictures; null with no heartbeat. */
   hour: RowHour | null
   /** When its worker started: its log's oldest line, else when its stats began; null with neither. */

@@ -61,7 +61,7 @@ test('the verdict follows the milestone age, and idle wins over it', () => {
 })
 
 test('a hold reads as held, over idle and stalled, and never over closed or blocked', () => {
-  const t = { title: '', stage: 'review' as const, pr: null, updated: NOW - 100 * MIN, hold: 'merge' as const }
+  const t = { title: '', stage: 'review' as const, pr: null, updated: NOW - 100 * MIN, hold: 'merge' as const, deferred: false }
   const quiet = { lastActivity: NOW - 30 * MIN, running: null, minutes: new Map(), recent: [] }
   expect(verdict(t, quiet, [NOW - 100 * MIN], NOW)).toEqual({ word: 'held', text: 'held · merge', tone: 'warn' })
   expect(verdict({ ...t, stage: 'closed' }, null, [], NOW).word).toBe('done')

@@ -76,7 +76,7 @@ const TICKET_PANE = 'factory-ticket-board'
 const SUPERVISOR_PANE = 'supervisor-board'
 
 const view = atom({ plugin: 'stark-factory-progress', key: 'view' } as const, null, { shape: 'view-2' })
-const board = atom({ plugin: 'stark-factory-progress', key: 'board' } as const, null, { shape: 'board-8' })
+const board = atom({ plugin: 'stark-factory-progress', key: 'board' } as const, null, { shape: 'board-9' })
 const tabAtom = atom({ plugin: 'stark-factory-progress', key: 'tab' } as const, 'overview' as PaneTab)
 const focusAtom = atom({ plugin: 'stark-factory-progress', key: 'focus' } as const, '')
 const ghFocusAtom = atom({ plugin: 'stark-factory-progress', key: 'ghFocus' } as const, '')
@@ -141,8 +141,6 @@ let isSeeded = false
 let isDirty = false
 let lastFlush = 0
 let calls = 0
-/** This tab's cmux surface, from `CMUX_SURFACE_ID`; the heartbeat carries it, so the Orchestrator pane can bring the tab to the front. */
-let surface: string | null = null
 
 // Every session counts its stats in memory from its start; a worker's tab and
 // Orchestrator's tab write them to their stats file, seeded once from what that file
@@ -403,10 +401,18 @@ export const register: Register = on => {
       const stored = await $.store.get(PICTURES).catch(() => undefined)
       if (typeof stored === 'boolean') await update($, picturesAtom, () => stored)
     })
-    surface = (await $.env.get('CMUX_SURFACE_ID').catch(() => undefined)) || null
+    // Podium team panes clear TERM_PROGRAM. Never use a cmux id inherited by Podium.
+    const program = (await $.env.get('TERM_PROGRAM').catch(() => undefined))?.trim()
+    const team = !program && (await $.env.get('PODIUM_AGENT_TEAMS_TEAM_ID').catch(() => undefined))?.trim()
+    const app = program === 'Podium' || team ? 'podium' : 'cmux'
+    const id = app === 'podium'
+      ? await $.env.get('PODIUM_LEAF_ID').catch(() => undefined)
+      : await $.env.get('CMUX_SURFACE_ID').catch(() => undefined)
+    const tmux = await $.env.get('TMUX').catch(() => undefined)
+    const surface = app === 'cmux' && (tmux || program === 'tmux') ? null : id || null
     // Inside tmux the panes start as text: tmux holds the pictures back unless its passthrough is on, and the probe
     // then finds them. A reload keeps the probe's answer.
-    if (await $.env.get('TMUX').catch(() => undefined)) await update($, showsAtom, s => (s === 'unknown' ? 'tmux' : s))
+    if (tmux) await update($, showsAtom, s => (s === 'unknown' ? 'tmux' : s))
     const home = await $.env.get('HOME')
     if (!home) return next(e)
     const dir = `${home}/.cache/stark-factory`
@@ -586,7 +592,7 @@ export const register: Register = on => {
           // A keep-alive never takes the heartbeat from another session whose tab lives (a second session in the worktree).
           const onDisk = parse(files[name])
           const isMine = onDisk === null || onDisk.session === session || !tabIsLive(onDisk, now)
-          const text = JSON.stringify(beatFile(beat, own, session, now, surface))
+          const text = JSON.stringify(beatFile(beat, own, session, now, surface, app))
           files[name] = text
           // A call's change at most every BEAT_MS; with no call, a keep-alive every ALIVE_MS (the first poll's at once).
           if ((isDirty && now - lastFlush >= BEAT_MS) || (isMine && now - lastFlush >= ALIVE_MS)) {
@@ -808,25 +814,26 @@ export const register: Register = on => {
         await update($, pickAtom, () => launchId)
         await pollNow()
       },
-      // The worker's own cmux tab, by the surface its heartbeat names, as the board is now.
+      // Use the worker's app even when the board runs in the other one.
       openTab: async id => {
         const tab = (await read($, board))?.rows.find(r => r.id === id)?.tab ?? null
         if (tab === null) {
           await $.ui.toast(`The tab of ${id} is not open.`)
           return
         }
-        // muxctl is mux-control's command. A host whose install predates 0.53.0 has only `hermod`,
-        // so a muxctl run that throws (as one that cannot start does) falls back to it. A hermod that runs
-        // gives the toast its own reason; when neither can start, the toast gives muxctl's.
-        const focus = (bin: string) => $.process.run([bin, 'focus', tab], { timeoutMs: 10_000 })
-        const focused = await focus('muxctl').catch((err: unknown) =>
-          focus('hermod').catch(() => ({
-            exitCode: -1,
-            stderr: err instanceof Error ? err.message : String(err),
-          })),
-        )
+        const transport = tab.app === 'podium' ? 'podium' : 'cli'
+        const run = (args: string[]) =>
+          $.process.run(['/usr/bin/env', `MUXCTL_TRANSPORT=${transport}`, ...args], { timeoutMs: 10_000 })
+            .catch((err: unknown) => ({ exitCode: 127, stdout: '', stderr: err instanceof Error ? err.message : String(err) }))
+        let focused = await run(['muxctl', 'focus', tab.surface, '--json'])
+        // env returns 127 for a missing command. Only old cmux installs can use hermod.
+        if (focused.exitCode === 127 && tab.app === 'cmux') {
+          const fallback = await run(['HERMOD_TRANSPORT=cli', 'hermod', 'focus', tab.surface])
+          if (fallback.exitCode !== 127) focused = fallback
+        }
         if (focused.exitCode !== 0) {
-          const why = focused.stderr.trim().split('\n')[0] ?? ''
+          const error = parse(focused.stdout)?.error
+          const why = (typeof error === 'string' ? error : focused.stderr).trim().split('\n')[0] ?? ''
           await $.ui.toast(`The tab of ${id} did not come to the front${why === '' ? '.' : `: ${why}`}`)
         }
       },
