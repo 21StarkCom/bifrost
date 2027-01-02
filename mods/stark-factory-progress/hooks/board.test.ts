@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { buildBoard, clockOf, nameOf, runsOf, settingsOf, startOf, stepCounts, summaryOf } from './board'
+import { buildBoard, clockOf, nameOf, runsOf, settingsOf, startOf, stepCounts, summaryOf, tabOf } from './board'
 import { isRunName } from './view'
 
 const T0 = Date.parse('2026-10-29T12:00:00Z')
@@ -300,7 +300,7 @@ test("a ticket whose worker's session ended reads terminated at its station, hel
   expect(relaunched?.terminated).toBe(2)
 })
 
-test("a ticket's tab is open while its heartbeat is under 3 minutes old and names a cmux surface", () => {
+test("a ticket's tab is open while its heartbeat is under 3 minutes old and names a valid surface", () => {
   const SURFACE = '0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D'
   const beat = (updatedMin: number, surface: unknown) =>
     JSON.stringify({ updated: iso(updatedMin), lastActivity: iso(1), running: null, minutes: [], recent: [], surface })
@@ -315,7 +315,7 @@ test("a ticket's tab is open while its heartbeat is under 3 minutes old and name
     // A heartbeat 3 min old: the tab closed, or its session ended.
     'STARK-2.json': ticket('STARK-2', 'pr'),
     'STARK-2.beat.json': beat(3, SURFACE),
-    // Outside cmux, and a heartbeat from before the surface, name no tab.
+    // A missing surface, including a heartbeat from before the field, names no tab.
     'STARK-3.json': ticket('STARK-3', 'pr'),
     'STARK-3.beat.json': beat(0, null),
     'STARK-4.json': ticket('STARK-4', 'pr'),
@@ -325,7 +325,17 @@ test("a ticket's tab is open while its heartbeat is under 3 minutes old and name
     'STARK-5.beat.json': beat(0, '--help'),
   }
   const board = buildBoard('orchestrator', '', T0, files, new Map(), {})
-  expect(board?.rows.map(r => r.tab)).toEqual([SURFACE, null, null, null, null])
+  expect(board?.rows.map(r => r.tab)).toEqual([{ app: 'cmux', surface: SURFACE }, null, null, null, null])
+})
+
+test('only a known app or a legacy heartbeat can open a tab', () => {
+  const surface = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d'
+  const beat = { updated: iso(1), surface }
+  expect(tabOf({ ...beat, app: 'podium' }, T0)).toEqual({ app: 'podium', surface })
+  expect(tabOf({ ...beat, app: 'cmux' }, T0)).toEqual({ app: 'cmux', surface })
+  for (const app of ['cli', 'tmux', '', null, 1]) expect(tabOf({ ...beat, app }, T0)).toBeNull()
+  expect(tabOf({ ...beat, app: 'podium', surface: '--help' }, T0)).toBeNull()
+  expect(tabOf({ ...beat, app: 'podium', updated: iso(3) }, T0)).toBeNull()
 })
 
 test("a closed ticket's call still marked running is stale: no long call in its hour, no Running line", () => {
