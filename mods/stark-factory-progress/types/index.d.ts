@@ -40,7 +40,7 @@ export type RunFile = {
   tickets: string[]
   /** The launch's `--max-workers` and Executor runtime; absent in a v1 file. */
   maxWorkers?: number
-  executorAgent?: 'claude' | 'codex'
+  executorAgent?: OrchestratorSettings['executorAgent']
 }
 
 /**
@@ -53,7 +53,7 @@ export type OrchestratorSettings = {
   decideForMe: boolean
   maxWorkers: number
   followUps: boolean
-  executorAgent: 'claude' | 'codex'
+  executorAgent: 'claude' | 'codex' | 'agy'
 }
 
 /** One minute of a heartbeat: `at` is the minute since the epoch. */
