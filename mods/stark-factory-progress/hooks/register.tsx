@@ -408,10 +408,11 @@ export const register: Register = on => {
     const id = app === 'podium'
       ? await $.env.get('PODIUM_LEAF_ID').catch(() => undefined)
       : await $.env.get('CMUX_SURFACE_ID').catch(() => undefined)
-    const surface = program === 'tmux' ? null : id || null
+    const tmux = await $.env.get('TMUX').catch(() => undefined)
+    const surface = app === 'cmux' && (tmux || program === 'tmux') ? null : id || null
     // Inside tmux the panes start as text: tmux holds the pictures back unless its passthrough is on, and the probe
     // then finds them. A reload keeps the probe's answer.
-    if (await $.env.get('TMUX').catch(() => undefined)) await update($, showsAtom, s => (s === 'unknown' ? 'tmux' : s))
+    if (tmux) await update($, showsAtom, s => (s === 'unknown' ? 'tmux' : s))
     const home = await $.env.get('HOME')
     if (!home) return next(e)
     const dir = `${home}/.cache/stark-factory`
@@ -821,17 +822,18 @@ export const register: Register = on => {
           return
         }
         const transport = tab.app === 'podium' ? 'podium' : 'cli'
-        const focus = (bin: string) =>
-          $.process.run(['/usr/bin/env', `MUXCTL_TRANSPORT=${transport}`, bin, 'focus', tab.surface], { timeoutMs: 10_000 })
-            .catch((err: unknown) => ({ exitCode: 127, stderr: err instanceof Error ? err.message : String(err) }))
-        let focused = await focus('muxctl')
+        const run = (args: string[]) =>
+          $.process.run(['/usr/bin/env', `MUXCTL_TRANSPORT=${transport}`, ...args], { timeoutMs: 10_000 })
+            .catch((err: unknown) => ({ exitCode: 127, stdout: '', stderr: err instanceof Error ? err.message : String(err) }))
+        let focused = await run(['muxctl', 'focus', tab.surface, '--json'])
         // env returns 127 for a missing command. Only old cmux installs can use hermod.
         if (focused.exitCode === 127 && tab.app === 'cmux') {
-          const fallback = await focus('hermod')
+          const fallback = await run(['HERMOD_TRANSPORT=cli', 'hermod', 'focus', tab.surface])
           if (fallback.exitCode !== 127) focused = fallback
         }
         if (focused.exitCode !== 0) {
-          const why = focused.stderr.trim().split('\n')[0] ?? ''
+          const error = parse(focused.stdout)?.error
+          const why = (typeof error === 'string' ? error : focused.stderr).trim().split('\n')[0] ?? ''
           await $.ui.toast(`The tab of ${id} did not come to the front${why === '' ? '.' : `: ${why}`}`)
         }
       },

@@ -105,7 +105,7 @@ function stage(
     /** Files that stay listed but whose read fails, as a read of a file mid-swap can. */
     failReads: new Set<string>(),
     /** What `env` returns for `muxctl focus`, or `null` when the process cannot start. */
-    muxctl: { exitCode: 0, stderr: '' } as { exitCode: number; stderr: string } | null,
+    muxctl: { exitCode: 0, stderr: '' } as { exitCode: number; stdout?: string; stderr: string } | null,
     /** What `env` returns for `hermod focus`, or `null` when the process cannot start. */
     hermod: { exitCode: 0, stderr: '' } as { exitCode: number; stderr: string } | null,
     /** What `ticketctl task show --json` answers: by default, no such ticket. */
@@ -149,11 +149,11 @@ function stage(
   on('process.run', (_$, e) => {
     const argv = [...e.argv]
     seen.runs.push(argv)
-    const bin = argv[2]
+    const bin = argv[2] === 'HERMOD_TRANSPORT=cli' ? argv[3] : argv[2]
     if (argv[0] === '/usr/bin/env' && (bin === 'muxctl' || bin === 'hermod')) {
       const answer = seen[bin]
       if (answer === null) throw new Error('Could not start /usr/bin/env')
-      return { value: { ...answer, stdout: '', isStdoutTruncated: false, isStderrTruncated: false } }
+      return { value: { stdout: '', ...answer, isStdoutTruncated: false, isStderrTruncated: false } }
     }
     if (argv[0] === 'ticketctl') {
       return { value: { ...seen.ticketctl, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
@@ -817,8 +817,8 @@ test("the GitHub tab draws each ticket's PR, its runs and its newest commit, and
 
 const SURFACE = '0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D'
 const LEAF = '5d4e3c2b-1a09-48f7-8654-3210abcdef12'
-const CMUX_FOCUS = ['/usr/bin/env', 'MUXCTL_TRANSPORT=cli', 'muxctl', 'focus', SURFACE]
-const HERMOD_FOCUS = ['/usr/bin/env', 'MUXCTL_TRANSPORT=cli', 'hermod', 'focus', SURFACE]
+const CMUX_FOCUS = ['/usr/bin/env', 'MUXCTL_TRANSPORT=cli', 'muxctl', 'focus', SURFACE, '--json']
+const HERMOD_FOCUS = ['/usr/bin/env', 'MUXCTL_TRANSPORT=cli', 'HERMOD_TRANSPORT=cli', 'hermod', 'focus', SURFACE]
 const focusRuns = (seen: { runs: string[][] }) => seen.runs.filter(argv => argv.includes('focus'))
 
 test("a ticket whose worker tab is open draws its id as a button that brings that tab to the front", async ($, on) => {
@@ -871,7 +871,7 @@ async function oneOpenTab($: Engine, on: On, app?: 'cmux' | 'podium', env: Recor
 
 test('a cmux board opens a Podium leaf and never tries hermod if muxctl is missing', async ($, on) => {
   const { seen, pane } = await oneOpenTab($, on, 'podium', { CMUX_SURFACE_ID: SURFACE, MUXCTL_TRANSPORT: 'cli' })
-  const focus = ['/usr/bin/env', 'MUXCTL_TRANSPORT=podium', 'muxctl', 'focus', LEAF]
+  const focus = ['/usr/bin/env', 'MUXCTL_TRANSPORT=podium', 'muxctl', 'focus', LEAF, '--json']
   await pane.press({ key: 'tab-STARK-1' })
   expect(focusRuns(seen)).toEqual([focus])
   expect(seen.toasts).toEqual([])
@@ -879,6 +879,14 @@ test('a cmux board opens a Podium leaf and never tries hermod if muxctl is missi
   await pane.press({ key: 'tab-STARK-1' })
   expect(focusRuns(seen)).toEqual([focus, focus])
   expect(seen.toasts[0]).toContain('env: muxctl')
+})
+
+test('the board reports a Podium failure from muxctl JSON on stdout', async ($, on) => {
+  const { seen, pane } = await oneOpenTab($, on, 'podium')
+  seen.muxctl = { exitCode: 1, stdout: '{"error":"Podium is not running"}\n', stderr: '' }
+  await pane.press({ key: 'tab-STARK-1' })
+  expect(seen.toasts).toEqual(['The tab of STARK-1 did not come to the front: Podium is not running'])
+  expect(focusRuns(seen)).toHaveLength(1)
 })
 
 test('a Podium board uses the cmux transport and reports a failed focus without retrying', async ($, on) => {
@@ -890,7 +898,7 @@ test('a Podium board uses the cmux transport and reports a failed focus without 
 })
 
 test('a host with an old install and no muxctl brings the tab to the front with hermod', async ($, on) => {
-  const { seen, pane } = await oneOpenTab($, on)
+  const { seen, pane } = await oneOpenTab($, on, undefined, { HERMOD_TRANSPORT: 'tmux' })
   seen.muxctl = { exitCode: 127, stderr: 'env: muxctl: No such file or directory' }
   await pane.press({ key: 'tab-STARK-1' })
   expect(focusRuns(seen)).toEqual([CMUX_FOCUS, HERMOD_FOCUS])
@@ -951,6 +959,11 @@ test('a Podium worker without a leaf never advertises an inherited cmux surface'
 
 test('a nested tmux worker never advertises an inherited team pane or cmux surface', async ($, on) => {
   const file = await workerBeat($, on, { TERM_PROGRAM: 'tmux', TMUX: 'nested', PODIUM_AGENT_TEAMS_TEAM_ID: 'team', PODIUM_LEAF_ID: LEAF })
+  expect(file.surface).toBeNull()
+})
+
+test('a tmux worker without TERM_PROGRAM ignores an inherited cmux surface', async ($, on) => {
+  const file = await workerBeat($, on, { TMUX: 'nested' })
   expect(file.surface).toBeNull()
 })
 

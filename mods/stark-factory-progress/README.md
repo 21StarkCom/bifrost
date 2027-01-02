@@ -368,10 +368,13 @@ a letter is not one cell wide, so there the app wraps the title itself.
 **An open worker tab.** A row whose worker tab is open draws its id as
 ` <ticket> `, bold, on the id's lavender (the pane's `#262626` on `#c9b3f5`,
 8.1:1; the app's accent elsewhere), as wide as `[<ticket>]`. Press the id to
-run `muxctl focus <surface>`. The board sets `MUXCTL_TRANSPORT` through
+run `muxctl focus <surface> --json`. The board sets `MUXCTL_TRANSPORT` through
 `/usr/bin/env` for the worker's app (`podium` for Podium, `cli` for cmux).
-This works even when the board runs in the other app. If the command cannot
-start or `env` returns 127, only a cmux tab gets a second try with `hermod focus`.
+This works even when the board runs in the other app. The board needs the
+cmux CLI for cmux tabs. For a separate Podium profile, start the board with
+that profile's `PODIUM_USER_DATA_PATH` and `PODIUM_CLI_BIN_DIR`.
+If the command cannot start or `env` returns 127, only a cmux tab gets a
+second try with `hermod focus` and `HERMOD_TRANSPORT=cli`.
 A toast shows the error from the command that ran, or the first error if
 neither command could start. The title beside it is a button of its
 own that opens the row's detail (`details` when no file names a title). A tab
